@@ -272,8 +272,12 @@ processed_data <- processed_data |>
     bean_yield_adj_kg_ha =
       bean_yield_adj_lbs_acre * .env$lb_ac_to_kg_ha,
 
-    # Seed weight is already in grams per 100 seeds
-    seed_weight_g_100 = seed_weight
+    # Seed weight: retain measured g per 100 seeds and standardize to
+    # 13% moisture using the same near-zero initial moisture assumption as yield.
+    # Seed moisture was not measured; this is an assumed-moisture correction.
+    seed_weight_g_100 = seed_weight,
+    seed_weight_13pct_g_100 =
+      seed_weight_g_100 * .env$yield_moisture_factor
   )
 ```
 

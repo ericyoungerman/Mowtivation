@@ -1,0 +1,234 @@
+---
+title: "Mowtivation Data Preparation"
+output:
+  github_document:
+    toc: true
+always_allow_html: true
+---
+
+This document imports the raw Mowtivation plot-level dataset, checks its
+structure, applies documented data preparation steps, and saves the processed
+dataset used by the outcome-specific analyses.
+
+# Setup
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE
+)
+```
+
+# Packages
+
+```{r packages}
+library(tidyverse)
+library(readxl)
+library(janitor)
+library(here)
+```
+
+# File paths
+
+```{r paths}
+raw_file <- here(
+  "data", "raw", "All Treatments", "combined_raw.xlsx"
+)
+
+processed_dir <- here("data", "processed")
+
+stopifnot(file.exists(raw_file))
+```
+
+# Import raw data
+
+```{r import-raw-data}
+raw_data <- read_excel(raw_file) |>
+  clean_names()
+
+glimpse(raw_data)
+```
+
+# Initial data checks
+
+## Site-year structure
+
+```{r site-year-checks}
+raw_data |>
+  count(location, year)
+
+raw_data |>
+  count(location, year, treatment)
+```
+
+## Identifier checks
+
+```{r identifier-checks}
+raw_data |>
+  summarise(
+    n_rows = n(),
+    n_unique_ids = n_distinct(id),
+    n_unique_plot_records = n_distinct(location, year, block, plot),
+    duplicate_ids = sum(duplicated(id)),
+    duplicate_plot_records = sum(
+      duplicated(paste(location, year, block, plot, sep = "_"))
+    )
+  )
+```
+
+## Missing values
+
+```{r missing-values}
+raw_data |>
+  summarise(across(everything(), ~ sum(is.na(.)))) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "variable",
+    values_to = "n_missing"
+  ) |>
+  filter(n_missing > 0)
+```
+
+# Prepare dataset
+
+
+```{r prepare-data}
+processed_data <- raw_data |>
+  mutate(
+    cereal_rye_variety = recode(
+      cereal_rye_variety,
+      "aroostook" = "Aroostook",
+      "nd gardner" = "ND Gardner"
+    ),
+    site_year = paste(location, year, sep = "_"),
+    treatment = factor(
+      treatment,
+      levels = c("RNO", "RIM", "RIC", "TIM", "TIC")
+    ),
+    location = factor(location, levels = c("V", "O2W", "O2E")),
+    year = as.integer(year),
+    block = as.factor(block),
+    plot = as.integer(plot)
+  )
+```
+
+# Conversions
+
+```{r convert-units}
+# Conversion constants
+biomass_sample_area_m2 <- 0.5
+row_spacing_m <- 0.762               # 30-inch rows
+ha_to_ac <- 2.47105
+kg_ha_to_lb_ac <- 0.892179
+lb_ac_to_kg_ha <- 1.12085
+lb_per_bu <- 60
+g_per_lb <- 454
+sqft_per_ac <- 43560
+bean_yield_area_ft2 <- 16.4          # 2 m of 30-inch row
+
+yield_moisture_factor <-
+  (100 - 0.00001) / (100 - 13)
+
+# Ensure measurement columns are numeric before calculating.
+# Blank cells and common text-coded missing values become NA.
+numeric_source_cols <- c(
+  "bean_emergence",
+  "bean_biomass",
+  "inrow_weed_biomass",
+  "interrow_weed_biomass",
+  "weed_biomass",
+  "inrow_mulch_biomass",
+  "interrow_mulch_biomass",
+  "mulch_biomass",
+  "bean_population",
+  "bean_yield",
+  "seed_weight"
+)
+
+processed_data <- processed_data |>
+  mutate(
+    across(
+      all_of(numeric_source_cols),
+      ~ {
+        x <- as.character(.x)
+        x[x %in% c("", "NA", "N/A")] <- NA_character_
+        as.numeric(x)
+      }
+    )
+  ) |>
+  mutate(
+    # Biomass: all measurements converted using the 0.5 m2 basis
+    bean_biomass_kg_ha =
+      (bean_biomass / .env$biomass_sample_area_m2) * 10,
+    bean_biomass_lb_ac =
+      bean_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    weed_biomass_kg_ha =
+      (weed_biomass / .env$biomass_sample_area_m2) * 10,
+    weed_biomass_lb_ac =
+      weed_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    inrow_weed_biomass_kg_ha =
+      (inrow_weed_biomass / .env$biomass_sample_area_m2) * 10,
+    inrow_weed_biomass_lb_ac =
+      inrow_weed_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    interrow_weed_biomass_kg_ha =
+      (interrow_weed_biomass / .env$biomass_sample_area_m2) * 10,
+    interrow_weed_biomass_lb_ac =
+      interrow_weed_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    mulch_biomass_kg_ha =
+      (mulch_biomass / .env$biomass_sample_area_m2) * 10,
+    mulch_biomass_lb_ac =
+      mulch_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    inrow_mulch_biomass_kg_ha =
+      (inrow_mulch_biomass / .env$biomass_sample_area_m2) * 10,
+    inrow_mulch_biomass_lb_ac =
+      inrow_mulch_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    interrow_mulch_biomass_kg_ha =
+      (interrow_mulch_biomass / .env$biomass_sample_area_m2) * 10,
+    interrow_mulch_biomass_lb_ac =
+      interrow_mulch_biomass_kg_ha * .env$kg_ha_to_lb_ac,
+
+    # Counts: plants per meter of row to plants per hectare and acre
+    bean_emergence_plants_ha =
+      (bean_emergence / .env$row_spacing_m) * 10000,
+    bean_emergence_plants_ac =
+      bean_emergence_plants_ha / .env$ha_to_ac,
+
+    bean_population_plants_ha =
+      (bean_population / .env$row_spacing_m) * 10000,
+    bean_population_plants_ac =
+      bean_population_plants_ha / .env$ha_to_ac,
+
+    # Yield: adjust near-zero-moisture sample weight to 13% moisture
+    bean_yield_adj_lbs_acre =
+      ((bean_yield / .env$g_per_lb) /
+         (.env$bean_yield_area_ft2 / .env$sqft_per_ac)) *
+      .env$yield_moisture_factor,
+
+    bean_yield_adj_bu_acre =
+      bean_yield_adj_lbs_acre / .env$lb_per_bu,
+
+    bean_yield_adj_kg_ha =
+      bean_yield_adj_lbs_acre * .env$lb_ac_to_kg_ha,
+
+    # Seed weight is already in grams per 100 seeds
+    seed_weight_g_100 = seed_weight
+  )
+```
+
+# Save procecessed data
+
+```{r save-processed-data}
+dir.create(processed_dir, showWarnings = FALSE, recursive = TRUE)
+
+saveRDS(
+  processed_data,
+  file = file.path(processed_dir, "combined_processed.rds")
+)
+```
