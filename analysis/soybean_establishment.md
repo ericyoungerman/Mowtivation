@@ -12,6 +12,8 @@ Soybean stand establishment
 - [Tests and overall estimates](#tests-and-overall-estimates)
 - [Final figure: observed main-plot means ±
   SE](#final-figure-observed-main-plot-means--se)
+- [Observed termination-method means and SE for manuscript Table
+  2](#observed-termination-method-means-and-se-for-manuscript-table-2)
 - [Results summary](#results-summary)
 - [Appendix: supporting analyses](#appendix-supporting-analyses)
   - [Sensitivity to blocking and unequal
@@ -449,6 +451,46 @@ dir.create(here("figures", "soybean_establishment"), showWarnings = FALSE, recur
 ggsave(
   here("figures", "soybean_establishment", "termination_method_observed.png"),
   plot = fig_termination_method, width = 10, height = 8, dpi = 300, bg = "white"
+)
+```
+
+# Observed termination-method means and SE for manuscript Table 2
+
+The overall summary uses the 12 **main-plot means** per termination
+method (four blocks in each of three site-years), rather than treating
+subplot observations as independent replicates. Values are observed
+arithmetic means and descriptive standard errors; model-based inference
+is reported separately. The same data are used for the final
+establishment figure above.
+
+``` r
+establishment_table2 <- figure_data |>
+  transmute(
+    termination_method,
+    n_main_plots,
+    mean_plants_ha = mean_stand,
+    se_plants_ha = se_stand
+  )
+show_table(
+  establishment_table2,
+  "Observed soybean establishment by termination method: mean and SE (plants/ha)",
+  digits = 1
+)
+```
+
+| termination_method | n_main_plots | mean_plants_ha | se_plants_ha |
+|:-------------------|-------------:|---------------:|-------------:|
+| Roller-crimper     |           12 |       553732.9 |      13420.6 |
+| Moldboard plow     |           12 |       602034.1 |       8916.6 |
+
+Observed soybean establishment by termination method: mean and SE
+(plants/ha)
+
+``` r
+readr::write_csv(
+  establishment_table2,
+  here("output", "tables", "soybean_establishment",
+       "termination_method_raw_means_se_for_manuscript.csv")
 )
 ```
 

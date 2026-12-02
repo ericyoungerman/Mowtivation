@@ -324,35 +324,6 @@ ggsave(
 ```
 
 
-# Observed termination-method means and SE for manuscript Table 2
-
-The overall summary uses the 12 **main-plot means** per termination method
-(four blocks in each of three site-years), rather than treating subplot
-observations as independent replicates. Values are observed arithmetic means
-and descriptive standard errors; model-based inference is reported separately.
-The same data are used for the final establishment figure above.
-
-```{r raw-means-se-for-manuscript}
-establishment_table2 <- figure_data |>
-  transmute(
-    termination_method,
-    n_main_plots,
-    mean_plants_ha = mean_stand,
-    se_plants_ha = se_stand
-  )
-show_table(
-  establishment_table2,
-  "Observed soybean establishment by termination method: mean and SE (plants/ha)",
-  digits = 1
-)
-readr::write_csv(
-  establishment_table2,
-  here("output", "tables", "soybean_establishment",
-       "termination_method_raw_means_se_for_manuscript.csv")
-)
-```
-
-
 # Results summary
 
 Across the three site-years, estimated establishment was `r fmt_stand(overall_means$emmean[overall_means$termination_method == "Roller-crimper"])` plants/ha under roller-crimping and `r fmt_stand(overall_means$emmean[overall_means$termination_method == "Moldboard plow"])` plants/ha under moldboard plowing. The overall plow-minus-roller-crimper difference was `r fmt_stand(overall_difference$estimate)` plants/ha (95% CI: `r fmt_stand(overall_difference$lower.CL)` to `r fmt_stand(overall_difference$upper.CL)`; p `r fmt_p(overall_difference$p.value)`). The interaction test gave p `r fmt_p(anova_table[["Pr(>F)"]][anova_table$Effect == "termination_method:site_year"])`.
