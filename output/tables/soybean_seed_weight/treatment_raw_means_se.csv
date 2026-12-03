@@ -1,0 +1,6 @@
+weed_trt,n,raw_mean,raw_se,cld,treatment_code
+"Rolled, no control",12,20.046214470474137,0.2797610232495881,c,RNO
+"Rolled, mowing",12,20.290227856034484,0.24124552273005262,bc,RIM
+"Rolled, high-residue cultivation",12,20.634097553448274,0.1743843778293418,ab,RIC
+"Tilled, mowing",12,20.734432792456897,0.2887209250326292,ab,TIM
+"Tilled, cultivation",12,21.096262258189654,0.30806707724933424,a,TIC
