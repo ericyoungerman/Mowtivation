@@ -6,7 +6,8 @@ Soybean stand establishment
 - [Import and validate](#import-and-validate)
 - [Prepare main-plot means](#prepare-main-plot-means)
 - [Describe the observations](#describe-the-observations)
-- [Fit the primary model](#fit-the-primary-model)
+- [Fit the supporting mixed-effects
+  model](#fit-the-supporting-mixed-effects-model)
 - [Check assumptions and block
   variance](#check-assumptions-and-block-variance)
 - [Tests and overall estimates](#tests-and-overall-estimates)
@@ -18,8 +19,8 @@ Soybean stand establishment
 - [Appendix: supporting analyses](#appendix-supporting-analyses)
   - [Sensitivity to blocking and unequal
     variance](#sensitivity-to-blocking-and-unequal-variance)
-  - [Site-year estimates from the primary
-    model](#site-year-estimates-from-the-primary-model)
+  - [Site-year estimates from the supporting
+    model](#site-year-estimates-from-the-supporting-model)
   - [R session](#r-session)
 
 # Question and experimental design
@@ -31,7 +32,13 @@ and whether that difference varied among site-years. Stand was measured
 emergence alone. The comparison also includes differences in seedbed
 conditions resulting from the two termination methods.
 
-Within each block, termination method was randomized to whole plots.
+Termination method was randomized to whole plots within blocks in the
+original layout, which was reused across three physically separate field
+areas. Independent randomization across site-years therefore cannot be
+assumed. The model-based analyses assume independent errors across field
+areas and no systematic association between treatment placement and
+underlying field gradients after accounting for the design; this
+limitation will be discussed with Matt before manuscript finalization.
 Roller-crimped whole plots contained three subplots, and
 moldboard-plowed whole plots contained two. Because follow-up
 weed-control treatments had not occurred when stand was measured,
@@ -41,9 +48,10 @@ site-years. Analyses of later responses will also account for the
 applied subplot treatments.
 
 Site-year is treated as a fixed effect, with blocks nested within
-site-years treated as random effects. The overall termination-method
-comparison weights the three site-years equally and describes the
-average difference across these observed site-years.
+site-years treated as random effects. The primary overall
+termination-method comparison uses paired differences within blocks,
+weights the three site-years equally, and allows the variance of paired
+differences to differ among site-years.
 
 # Setup
 
@@ -223,15 +231,15 @@ ggplot(stand_data, aes(termination_method, stand_mean)) +
 
 ![](soybean_establishment_files/figure-gfm/observed-figure-1.png)<!-- -->
 
-# Fit the primary model
+# Fit the supporting mixed-effects model
 
 The termination-method-by-site-year interaction allows the method
 difference to vary among site-years. A random intercept accounts for
 blocks nested within site-years. Since there is one averaged observation
 per main plot, no separate main-plot random intercept is fitted. The
 model assumes a common residual variance across site-years and
-termination methods. The overall contrast averages the three site-year
-differences equally while retaining the interaction.
+termination methods. The model provides the interaction test and a
+common-variance comparison for sensitivity analysis.
 
 ``` r
 stand_model <- lmerTest::lmer(
@@ -303,10 +311,11 @@ ggplot(diag_data, aes(site_year, residual, color = termination_method)) +
 
 # Tests and overall estimates
 
-The overall contrast describes the average termination-method difference
-across the three site-years. The interaction tests whether that
-difference varies among site-years; a nonsignificant interaction does
-not establish identical effects.
+The primary paired contrast describes the average termination-method
+difference across the three site-years, allowing unequal variance. The
+supporting mixed-effects model provides the interaction test. The
+interaction tests whether that difference varies among site-years; a
+nonsignificant interaction does not establish identical effects.
 
 ``` r
 anova_table <- anova(stand_model, type = 3, ddf = "Satterthwaite") |>
@@ -331,7 +340,7 @@ plants_ha <- function(x) {
                          "asymp.LCL", "asymp.UCL"), names(x))) x[[nm]] <- x[[nm]] * 1000
   x
 }
-# Calculate once: use this same object for the overall table and final figure.
+# Retain common-variance estimates for supporting analyses.
 emm_termination_method <- emmeans(stand_model, ~ termination_method, weights = "equal",
                                lmer.df = "satterthwaite")
 ```
@@ -351,18 +360,72 @@ show_table(overall_means, "Overall estimated stand (plants/ha; equal site-year w
 Overall estimated stand (plants/ha; equal site-year weights)
 
 ``` r
-overall_difference <- plants_ha(summary(
+model_difference <- plants_ha(summary(
   contrast(emm_termination_method, method = method_difference),
   infer = c(TRUE, TRUE), adjust = "none"
 ))
-show_table(overall_difference, "Overall plow minus roller-crimper difference (plants/ha; 95% CI)", digits = 3)
+show_table(model_difference, "Supporting mixed-model plow minus roller-crimper difference (plants/ha; 95% CI)", digits = 3)
 ```
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
 | Moldboard plow - Roller-crimper | 48301.25 | 12937.88 | 18 | 21119.77 | 75482.73 | 3.733 | 0.002 |
 
-Overall plow minus roller-crimper difference (plants/ha; 95% CI)
+Supporting mixed-model plow minus roller-crimper difference (plants/ha;
+95% CI)
+
+The primary comparison uses one plow-minus-roller difference per block.
+Site-year means receive equal weight, with independent paired
+differences assumed within and across site-years and separate variance
+estimates for each site-year. The confidence interval and two-sided test
+use Welch–Satterthwaite degrees of freedom.
+
+``` r
+paired_stand <- stand_data |>
+  select(site_year, block_id, termination_method, stand_mean) |>
+  pivot_wider(names_from = termination_method, values_from = stand_mean) |>
+  mutate(difference = `Moldboard plow` - `Roller-crimper`)
+paired_summary <- paired_stand |>
+  group_by(site_year) |>
+  summarise(n_blocks = n(), mean_difference = mean(difference),
+            variance_difference = var(difference), .groups = "drop")
+stopifnot(nrow(paired_stand) == 12L, nrow(paired_summary) == 3L,
+          all(paired_summary$n_blocks == 4L),
+          all(is.finite(paired_stand$difference)))
+w <- 1 / nrow(paired_summary)
+v <- w^2 * paired_summary$variance_difference / paired_summary$n_blocks
+estimate <- mean(paired_summary$mean_difference)
+SE <- sqrt(sum(v))
+df <- sum(v)^2 / sum(v^2 / (paired_summary$n_blocks - 1))
+t_ratio <- estimate / SE
+critical_t <- qt(0.975, df)
+overall_difference <- tibble(
+  contrast = "Moldboard plow - Roller-crimper",
+  estimate = estimate, SE = SE, df = df,
+  lower.CL = estimate - critical_t * SE,
+  upper.CL = estimate + critical_t * SE,
+  t.ratio = t_ratio, p.value = 2 * pt(-abs(t_ratio), df)
+)
+show_table(paired_summary, "Paired differences by site-year (plants/ha)", digits = 1)
+```
+
+| site_year | n_blocks | mean_difference | variance_difference |
+|:----------|---------:|----------------:|--------------------:|
+| V_2023    |        4 |         74092.3 |            72058400 |
+| O2E_2024  |        4 |         47298.8 |          1911491092 |
+| O2W_2024  |        4 |         23512.7 |          4421575201 |
+
+Paired differences by site-year (plants/ha)
+
+``` r
+show_table(overall_difference, "Primary paired plow minus roller-crimper difference (plants/ha; 95% CI)", digits = 3)
+```
+
+| contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
+|:---|---:|---:|---:|---:|---:|---:|:---|
+| Moldboard plow - Roller-crimper | 48301.25 | 13338.67 | 5.303 | 14593.91 | 82008.6 | 3.621 | 0.014 |
+
+Primary paired plow minus roller-crimper difference (plants/ha; 95% CI)
 
 ``` r
 dir.create(here("output", "tables", "soybean_establishment"),
@@ -376,9 +439,10 @@ readr::write_csv(overall_difference,
 
 Points show observed arithmetic means across 12 main plots per
 termination method (four blocks in each of three site-years); error bars
-are descriptive SEs across main plots. The bracket uses the
-**model-based** overall contrast averaged equally across site-years. The
-descriptive SEs do not represent uncertainty in that contrast.
+are descriptive SEs across main plots. The bracket uses the **paired**
+overall contrast averaged equally across site-years with unequal
+variances. The descriptive SEs do not represent uncertainty in that
+contrast.
 
 ``` r
 figure_data <- stand_data |>
@@ -431,7 +495,7 @@ fig_termination_method <- ggplot(
     title = "Soybean establishment by cereal rye termination method",
     caption = paste(
       "Points and SEs are observed main-plot summaries (n = 12 per method).",
-      paste("Bracket: model-based, equally weighted site-year comparison;", bracket_definition),
+      paste("Bracket: paired, equally weighted site-year comparison with unequal variances;", bracket_definition),
       sep = "\n"
     )
   ) +
@@ -459,9 +523,9 @@ ggsave(
 The overall summary uses the 12 **main-plot means** per termination
 method (four blocks in each of three site-years), rather than treating
 subplot observations as independent replicates. Values are observed
-arithmetic means and descriptive standard errors; model-based inference
-is reported separately. The same data are used for the final
-establishment figure above.
+arithmetic means and descriptive standard errors; paired inference is
+reported separately. The same data are used for the final establishment
+figure above.
 
 ``` r
 establishment_table2 <- figure_data |>
@@ -496,11 +560,12 @@ readr::write_csv(
 
 # Results summary
 
-Across the three site-years, estimated establishment was 553,733
+Across the three site-years, observed mean establishment was 553,733
 plants/ha under roller-crimping and 602,034 plants/ha under moldboard
-plowing. The overall plow-minus-roller-crimper difference was 48,301
-plants/ha (95% CI: 21,120 to 75,483; p = 0.002). The interaction test
-gave p = 0.303.
+plowing. The equally weighted paired plow-minus-roller-crimper
+difference was 48,301 plants/ha (95% CI: 14,594 to 82,009; p = 0.014).
+The supporting common-variance mixed-model interaction test gave p =
+0.303.
 
 This comparison includes seedbed differences associated with the
 termination methods. The appendix documents sensitivity to block and
@@ -510,10 +575,10 @@ residual-variance specifications.
 
 ## Sensitivity to blocking and unequal variance
 
-The primary fit estimated zero block variance, and observed spread was
-smaller in 2023. These checks retain blocks as fixed effects and compare
-common versus site-year-specific residual variance. Block IDs absorb
-site-year main effects, so the fixed-block models use
+The supporting mixed-model fit estimated zero block variance, and
+observed spread was smaller in 2023. These checks retain blocks as fixed
+effects and compare common versus site-year-specific residual variance.
+Block IDs absorb site-year main effects, so the fixed-block models use
 method-by-site-year slopes without an additional aliased site-year main
 effect.
 
@@ -565,8 +630,10 @@ extract_method_slopes <- function(model, label) {
          SE = sqrt(as.numeric(t(w) %*% V[idx, idx, drop = FALSE] %*% w)) * 1000)
 }
 sensitivity_summary <- bind_rows(
-  tibble(model = "Primary random-block model",
+  tibble(model = "Primary paired, unequal variance",
          difference = overall_difference$estimate, SE = overall_difference$SE),
+  tibble(model = "Random-block model, common variance",
+         difference = model_difference$estimate, SE = model_difference$SE),
   extract_method_slopes(fixed_interaction, "Fixed blocks, common variance"),
   extract_method_slopes(gls_unequal, "Fixed blocks, variance by site-year")
 )
@@ -576,7 +643,8 @@ show_table(sensitivity_summary,
 
 | model                               | difference |      SE |
 |:------------------------------------|-----------:|--------:|
-| Primary random-block model          |    48301.3 | 12937.9 |
+| Primary paired, unequal variance    |    48301.3 | 13338.7 |
+| Random-block model, common variance |    48301.3 | 12937.9 |
 | Fixed blocks, common variance       |    48301.3 | 13338.7 |
 | Fixed blocks, variance by site-year |    48301.3 | 13338.7 |
 
@@ -589,14 +657,14 @@ Similar overall SEs do not establish equal residual variances: in this
 balanced design, the overall average can be stable while uncertainty
 within individual site-years changes substantially.
 
-## Site-year estimates from the primary model
+## Site-year estimates from the supporting model
 
 Model-estimated stand and method differences by site-year are retained
 as descriptive context. The primary hypothesis concerns the equally
 weighted overall difference; without using a separate site-year omnibus
 test as a gate, we do not add a separate family of site-year post-hoc
 significance tests. These pointwise confidence intervals rely on the
-primary model’s common-variance assumption.
+supporting model’s common-variance assumption.
 
 ``` r
 stand_emmeans <- emmeans(stand_model, ~ termination_method | site_year,
