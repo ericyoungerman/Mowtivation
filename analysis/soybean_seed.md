@@ -9,7 +9,7 @@ Soybean 100-seed weight
   - [Variance components and model
     selection](#variance-components-and-model-selection)
 - [Residual diagnostics](#residual-diagnostics)
-- [Split-plot sensitivity analysis](#split-plot-sensitivity-analysis)
+- [Split-plot ANOVA](#split-plot-anova)
 - [Tests and overall estimates](#tests-and-overall-estimates)
 - [Estimated means and planned
   comparisons](#estimated-means-and-planned-comparisons)
@@ -39,6 +39,14 @@ within each system. There were three rolled treatments (no supplemental
 control, inter-row mowing, and high-residue cultivation) and two tilled
 treatments (inter-row mowing and cultivation). The trial includes three
 site-years: 2023 Field V, 2024 O2 East, and 2024 O2 West.
+
+The original randomized treatment layout was reused across three
+physically separate field areas. Independent randomization across
+site-years therefore cannot be assumed. Model-based inference assumes
+independent errors across field areas and no systematic association
+between treatment placement and underlying field gradients after
+accounting for the design. This limitation will be discussed with Matt
+before manuscript finalization.
 
 The primary analysis includes all site-years. Site-year is fixed because
 these three specific environments are of interest. The initial mixed
@@ -337,11 +345,10 @@ independently also produced singular fits. A linear model with the same
 fixed effects produced identical coefficient estimates, standard errors,
 and residual variance.
 
-The linear model was selected for estimated means and pooled omnibus
-tests, retaining the management system-by-site-year interaction. A
-conventional split-plot ANOVA evaluates the consequences of pooling
-error strata; final pairwise inference uses the separate design-based
-error strata.
+The linear model was selected for estimated means and supporting
+pooled-error tests, retaining the management system-by-site-year
+interaction. Primary omnibus and final pairwise inference use separate
+split-plot error strata.
 
 ``` r
 # Full split-plot mixed-effects model
@@ -548,14 +555,12 @@ seed_weight_residuals |>
 
 ![](soybean_seed_files/figure-gfm/residual-diagnostics-2.png)<!-- -->
 
-# Split-plot sensitivity analysis
+# Split-plot ANOVA
 
 Because both random-effect variances were estimated at zero, the
-selected linear model pools the experimental error strata. A
-conventional split-plot ANOVA is used as a sensitivity analysis to
-assess whether retaining separate error strata changes the broad
-conclusions regarding management system and its interaction with
-site-year.
+selected linear model pools the experimental error strata. The
+conventional split-plot ANOVA retains separate error strata and provides
+the primary omnibus tests.
 
 ``` r
 seed_weight_aov <- aov(
@@ -591,17 +596,17 @@ summary(seed_weight_aov)
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
-The split-plot sensitivity analysis supported the same broad conclusions
-as the selected linear model. Management effects were significant in
-both the whole-plot and subplot strata, whereas neither component of the
+The split-plot ANOVA supported the same broad conclusions as the
+selected linear model. Management effects were significant in both the
+whole-plot and subplot strata, whereas neither component of the
 management-by-site-year interaction was significant.
 
 # Tests and overall estimates
 
-Evaluate the fixed effects of management system, site-year, and their
-interaction using Type III F-tests. Retain the interaction when
-estimating overall treatment means, with equal weighting across
-site-years.
+For comparison, evaluate the fixed effects of management system,
+site-year, and their interaction using pooled-error Type III F-tests.
+Retain the interaction when estimating overall treatment means, with
+equal weighting across site-years.
 
 ``` r
 seed_weight_anova <- car::Anova(seed_weight_mod, type = 3)
@@ -1575,21 +1580,20 @@ readr::write_csv(seed_weight_table2,
 
 # Results summary
 
-Soybean 100-seed weight differed among management systems (p \< 0.001)
-and site-years (p \< 0.001) in the selected linear model. The
-management-by-site-year interaction was not significant (p = 0.141).
+The design-based split-plot ANOVA indicated significant management
+effects in both the whole-plot (p = 0.00484) and subplot (p = 0.0250)
+strata. Neither the whole-plot-by-site-year (p = 0.445) nor the
+subplot-by-site-year (p = 0.139) interaction was significant. The
+site-year effect was evaluated using the block error stratum (p \<
+0.001).
 
 Both random-effect variance components were estimated at zero in the
 initial mixed-effects model; each was also zero when retained
 independently. The linear model produced identical fixed-effect
-estimates and standard errors.
-
-The split-plot sensitivity analysis supported the broad conclusions of
-the linear model. The results below use unadjusted design-based tests.
+estimates and standard errors and supported the same broad conclusions.
 However, two cross-system pairwise comparisons were sensitive to pooling
-the experimental error strata. Final pairwise treatment comparisons and
-compact letter displays therefore use the design-based split-plot error
-strata.
+the experimental error strata. Final pairwise comparisons and compact
+letter displays use unadjusted design-based split-plot tests.
 
 Across site-years, high-residue cultivation increased seed weight
 relative to no supplemental weed control within the rolled system.

@@ -3,36 +3,72 @@ title: "Pre-termination cereal rye biomass"
 output:
   github_document:
     toc: true
-    df_print: kable
-  html_document:
-    toc: true
-    code_folding: hide
+always_allow_html: true
 ---
 
 # Question and sampling design
 
-How did cereal rye biomass immediately before termination differ among the three Mowtivation site-years? Rye was sampled within four blocks per site-year before tillage and again, on a later date, before roller-crimping. These are **different sampling occasions**, not a randomized comparison of termination methods. Analyze site-year differences **separately** for each occasion. Results describe the three observed site-years; they cannot isolate effects of rye variety, weather, or termination date.
+How did cereal rye biomass immediately before termination differ among the three Mowtivation site-years? Rye was sampled from one 0.5-m² quadrat per block (four blocks per site-year) before tillage and, on a later date, before roller-crimping. The two sampling events are **not randomized termination treatments**. We test site-year differences separately for each event; results describe the observed site-years, not the isolated effects of rye variety, weather, or sampling date.
 
 # Setup
 
-```{r setup, message=FALSE, warning=FALSE}
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = TRUE, message = FALSE)
+```
+
+```{r packages-and-settings, message=FALSE}
 library(tidyverse)
 library(here)
 library(emmeans)
-library(WrensBookshelf)
+library(conflicted)
 
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(dplyr::select)
 theme_set(theme_classic(base_size = 16))
 
-out_dir <- here("output", "tables", "pretermination_rye_biomass")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-
-site_levels <- c("V_2023", "O2E_2024", "O2W_2024")
+site_labels <- c(
+  V_2023 = "2023 – Field V",
+  O2E_2024 = "2024 – Field O2 East",
+  O2W_2024 = "2024 – Field O2 West"
+)
 event_levels <- c("pre-tillage", "pre-rolling")
+tab_dir <- here("output", "tables", "pretermination_rye_biomass")
+dir.create(tab_dir, recursive = TRUE, showWarnings = FALSE)
+
+show_table <- function(x, caption, digits = 1) {
+  x <- as.data.frame(x)
+  p_cols <- intersect(names(x), c("p.value", "p_value", "Pr(>F)"))
+  for (nm in p_cols) {
+    x[[nm]] <- ifelse(is.na(x[[nm]]), NA_character_,
+                      ifelse(x[[nm]] < 0.001, "<0.001", sprintf("%.3f", x[[nm]])))
+  }
+  knitr::kable(x, digits = digits, caption = caption)
+}
+
+# Accept both ISO (2024-04-29) and month/day/year (4/29/24 or 4/29/2024).
+parse_sampling_date <- function(x) {
+  x <- trimws(as.character(x))
+  result <- as.Date(rep(NA_character_, length(x)))
+  formats <- list(
+    list(pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", format = "%Y-%m-%d"),
+    list(pattern = "^[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}$", format = "%m/%d/%Y"),
+    list(pattern = "^[0-9]{1,2}/[0-9]{1,2}/[0-9]{2}$", format = "%m/%d/%y")
+  )
+  for (spec in formats) {
+    matching <- !is.na(x) & grepl(spec$pattern, x)
+    result[matching] <- as.Date(x[matching], format = spec$format)
+  }
+  if (anyNA(result)) {
+    stop("Unrecognized sampling date(s): ",
+         paste(unique(x[is.na(result)]), collapse = ", "))
+  }
+  result
+}
 ```
 
-# Import, convert, and validate
+# Import and validate
 
-The raw file contains quadrat dry biomass in grams and sampled area in square meters. Conversion: `kg/ha = g / m2 * 10` (equivalent to `g * 20` for a 0.5-m2 quadrat).
+Raw biomass is recorded in grams from 0.5-m² quadrats. Conversion is `g / area_m2 * 10`, or **g × 20** for the specified quadrat size. The CSV may contain an already converted column; we calculate biomass directly from the raw grams to avoid double conversion.
 
 ```{r import-validate}
 raw <- readr::read_csv(here("data", "raw", "pretermination_rye_biomass.csv"),
@@ -40,38 +76,52 @@ raw <- readr::read_csv(here("data", "raw", "pretermination_rye_biomass.csv"),
 required <- c("site_year", "block", "sampling_date", "event",
               "cereal_rye_variety", "sampling_area_m2", "cereal_rye_biomass_g")
 missing_columns <- setdiff(required, names(raw))
-if (length(missing_columns)) stop("Missing columns: ", paste(missing_columns, collapse = ", "))
+if (length(missing_columns)) {
+  stop("Missing raw-data columns: ", paste(missing_columns, collapse = ", "))
+}
 
 rye <- raw |>
-  mutate(
-    site_year = factor(as.character(site_year), levels = site_levels),
+  transmute(
+    site_year = factor(trimws(as.character(site_year)), levels = names(site_labels)),
     block = factor(block),
+    sampling_date = parse_sampling_date(sampling_date),
     event = factor(trimws(as.character(event)), levels = event_levels),
-    sampling_date = as.Date(sampling_date),
-    biomass_kg_ha = cereal_rye_biomass_g / sampling_area_m2 * 10
+    cereal_rye_variety = trimws(as.character(cereal_rye_variety)),
+    sampling_area_m2 = as.numeric(sampling_area_m2),
+    cereal_rye_biomass_g = as.numeric(cereal_rye_biomass_g)
+  ) |>
+  mutate(
+    biomass_kg_ha = cereal_rye_biomass_g / sampling_area_m2 * 10,
+    block_id = interaction(site_year, block, drop = TRUE)
   ) |>
   arrange(site_year, event, block)
 
 stopifnot(
   nrow(rye) == 24L,
-  !anyNA(rye[, c("site_year", "block", "event", "sampling_date",
-                  "cereal_rye_variety", "sampling_area_m2",
-                  "cereal_rye_biomass_g", "biomass_kg_ha")]),
+  !anyNA(rye),
   all(rye$sampling_area_m2 == 0.5),
-  all(rye$biomass_kg_ha > 0),
+  all(rye$cereal_rye_biomass_g > 0),
   all(as.vector(table(rye$site_year, rye$event)) == 4L),
-  all(as.vector(table(rye$site_year, rye$event, rye$block)) == 1L)
+  all(as.vector(table(rye$site_year, rye$event, rye$block)) == 1L),
+  all(as.integer(format(rye$sampling_date, "%Y")) ==
+        as.integer(sub(".*_", "", as.character(rye$site_year))))
 )
 
-readr::write_csv(rye, file.path(out_dir, "block_level_biomass_kg_ha.csv"))
-knitr::kable(rye |> count(site_year, event), caption = "Validated quadrat observations")
+group_checks <- rye |>
+  group_by(site_year, event) |>
+  summarise(n_dates = n_distinct(sampling_date),
+            n_varieties = n_distinct(cereal_rye_variety), .groups = "drop")
+stopifnot(all(group_checks$n_dates == 1L), all(group_checks$n_varieties == 1L))
+
+show_table(rye |> count(site_year, event), "Validated block-level rye observations")
+readr::write_csv(rye, file.path(tab_dir, "block_level_biomass_kg_ha.csv"))
 ```
 
-# Descriptive summaries
+# Describe the observations
 
-All means, SDs, and SEs are calculated from **four observed block values** per site-year and sampling event. These SEs are descriptive, not model-based.
+Observed means, SDs, and SEs use four block-level measurements per site-year and sampling event. These summaries are descriptive; statistical comparisons are based on the models below.
 
-```{r summaries}
+```{r descriptive-summaries}
 summary_long <- rye |>
   group_by(site_year, event) |>
   summarise(
@@ -84,107 +134,197 @@ summary_long <- rye |>
     .groups = "drop"
   )
 
-group_checks <- rye |>
-  group_by(site_year, event) |>
-  summarise(n_dates = n_distinct(sampling_date),
-            n_varieties = n_distinct(cereal_rye_variety), .groups = "drop")
-stopifnot(all(group_checks$n_dates == 1L),
-          all(group_checks$n_varieties == 1L))
-
-summary_wide <- summary_long |>
-  mutate(
-    sampling_event = recode(as.character(event),
-                            `pre-tillage` = "before_tillage",
-                            `pre-rolling` = "before_rolling")
-  ) |>
-  select(site_year, cereal_rye_variety, sampling_event,
-         sampling_date, n_blocks, mean_kg_ha, sd_kg_ha, se_kg_ha) |>
-  pivot_wider(
-    names_from = sampling_event,
-    values_from = c(sampling_date, n_blocks, mean_kg_ha, sd_kg_ha, se_kg_ha),
-    names_glue = "{sampling_event}_{.value}"
-  )
-
-readr::write_csv(summary_long, file.path(out_dir, "rye_biomass_summary_long.csv"))
-readr::write_csv(summary_wide, file.path(out_dir, "rye_biomass_site_year_table.csv"))
-knitr::kable(summary_long |> mutate(across(ends_with("kg_ha"), ~ round(.x, 1))),
-             caption = "Observed pre-termination rye biomass (kg/ha)")
-knitr::kable(summary_wide |> mutate(across(ends_with("kg_ha"), ~ round(.x, 1))),
-             caption = "Wide site-year summary for manuscript table")
+show_table(summary_long, "Observed pre-termination rye biomass (kg/ha)")
+readr::write_csv(summary_long, file.path(tab_dir, "rye_biomass_summary_long.csv"))
 ```
 
-# Site-year comparisons
+# Fit the site-year models
 
-Fit separate one-way linear models for the two events. Block is the observational replicate within each site-year (four blocks per site-year). Since each block contributes only one observation *within an event*, adding a block random intercept to these separate models would be unidentifiable from residual variance. We do not interpret differences between event dates as termination effects.
+Fit separate Gaussian linear models for pre-tillage and pre-rolling biomass. Each event has 12 independent block-level sampling units, with one observation per block within a site-year. A block random intercept cannot be estimated separately from residual variance in these **event-specific** models. No pre-tillage versus pre-rolling treatment comparison is conducted.
 
-```{r site-year-models}
+```{r models}
 fit_event <- function(event_name) {
   dat <- rye |> filter(event == event_name) |> droplevels()
   model <- lm(biomass_kg_ha ~ site_year, data = dat)
   test <- anova(model) |>
     as.data.frame() |>
-    tibble::rownames_to_column("effect") |>
-    filter(effect == "site_year") |>
-    transmute(event = event_name, effect, df = Df,
-              F_value = `F value`, p_value = `Pr(>F)`)
+    tibble::rownames_to_column("Effect") |>
+    filter(Effect == "site_year") |>
+    transmute(event = event_name, Effect, NumDF = Df,
+              DenDF = df.residual(model), `F value` = `F value`,
+              `Pr(>F)` = `Pr(>F)`)
   means <- as.data.frame(confint(emmeans(model, ~ site_year))) |>
     mutate(event = event_name, .before = 1)
   list(model = model, test = test, means = means)
 }
 
 models <- setNames(lapply(event_levels, fit_event), event_levels)
-anova_results <- bind_rows(lapply(models, `[[`, "test"))
+anova_table <- bind_rows(lapply(models, `[[`, "test"))
 model_means <- bind_rows(lapply(models, `[[`, "means"))
-
-knitr::kable(anova_results, digits = 4,
-             caption = "Separate site-year ANOVAs by sampling event")
-readr::write_csv(anova_results, file.path(out_dir, "site_year_anova.csv"))
-readr::write_csv(model_means, file.path(out_dir, "site_year_model_means.csv"))
 ```
 
-# Residual checks
+# Check assumptions
 
-With just four blocks per site-year, assess unusually influential observations or marked changes in spread cautiously. The standard linear-model assumptions apply to the **within-event** site-year tests.
+Review residual-versus-fitted and Q-Q plots for each event, with particular attention to marked heterogeneity or outlying blocks. With only four observations per site-year, formal normality testing has limited power.
 
-```{r diagnostics}
-diag_summary <- purrr::imap_dfr(models, function(obj, event_name) {
-  tibble(
-    event = event_name,
-    residual_sd = sigma(obj$model),
-    max_abs_standardized_residual = max(abs(rstandard(obj$model))),
-    shapiro_p = shapiro.test(resid(obj$model))$p.value
-  )
+```{r diagnostics, fig.width=10, fig.height=5}
+diagnostics <- purrr::imap_dfr(models, function(obj, event_name) {
+  tibble(event = event_name, site_year = model.frame(obj$model)$site_year,
+         fitted = fitted(obj$model), residual = resid(obj$model),
+         standardized_residual = rstandard(obj$model))
 })
-knitr::kable(diag_summary, digits = 3,
-             caption = "Simple residual diagnostics (Shapiro test is low-powered at n=12)")
+
+ggplot(diagnostics, aes(fitted, residual, color = site_year)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_point(size = 2.5) +
+  facet_wrap(~ event, scales = "free_x") +
+  labs(x = "Fitted biomass (kg/ha)", y = "Residual (kg/ha)", color = "Site-year")
+
+ggplot(diagnostics, aes(sample = standardized_residual)) +
+  stat_qq(size = 2) + stat_qq_line() +
+  facet_wrap(~ event) +
+  labs(x = "Theoretical quantiles", y = "Standardized residual quantiles")
 ```
 
-# Post-hoc site-year comparisons
+```{r diagnostics-summary}
+residual_spread <- diagnostics |>
+  group_by(event, site_year) |>
+  summarise(residual_sd = sd(residual), .groups = "drop")
+show_table(residual_spread, "Residual SD by sampling event and site-year (kg/ha)")
+```
 
-Use unadjusted Fisher's LSD-style pairwise tests **only when the corresponding site-year omnibus test is significant** (p < 0.05). These comparisons apply to site-years *within the same sampling event*. Do not compare pre-tillage against pre-rolling as though they were randomized treatments.
+## Unequal-variance sensitivity check
 
-```{r posthoc}
-pair_tables <- list()
+The primary site-year ANOVAs assume a common residual variance across the three site-years. As a sensitivity check, Welch's one-way ANOVA allows the site-year variances to differ. We also report unadjusted Welch pairwise comparisons within each sampling event, with pointwise 95% confidence intervals, to assess whether conclusions depend on the common-variance assumption. These checks do **not** replace the primary ANOVA or its Fisher's LSD-style CLDs.
+
+```{r unequal-variance-sensitivity}
+welch_anova <- list()
+welch_pairs <- list()
+
 for (event_name in event_levels) {
-  if (models[[event_name]]$test$p_value < 0.05) {
+  dat <- rye |>
+    filter(event == event_name) |>
+    droplevels()
+
+  wt <- oneway.test(biomass_kg_ha ~ site_year, data = dat, var.equal = FALSE)
+  welch_anova[[event_name]] <- tibble(
+    event = event_name,
+    F_value = unname(wt$statistic),
+    numerator_df = unname(wt$parameter[1]),
+    denominator_df = unname(wt$parameter[2]),
+    p.value = wt$p.value
+  )
+
+  levels_site <- levels(dat$site_year)
+  pair_ids <- combn(levels_site, 2, simplify = FALSE)
+  welch_pairs[[event_name]] <- purrr::map_dfr(pair_ids, function(ids) {
+    x <- dat$biomass_kg_ha[dat$site_year == ids[1]]
+    y <- dat$biomass_kg_ha[dat$site_year == ids[2]]
+    test <- t.test(x, y, var.equal = FALSE)
+    tibble(
+      event = event_name,
+      contrast = paste(ids, collapse = " - "),
+      estimate = unname(diff(rev(test$estimate))),
+      df = unname(test$parameter),
+      lower.CL = unname(test$conf.int[1]),
+      upper.CL = unname(test$conf.int[2]),
+      p.value = test$p.value
+    )
+  })
+}
+
+welch_anova_table <- dplyr::bind_rows(welch_anova)
+welch_pairs_table <- dplyr::bind_rows(welch_pairs)
+
+show_table(welch_anova_table, "Welch site-year ANOVA sensitivity checks", digits = 3)
+show_table(welch_pairs_table,
+           "Unadjusted Welch pairwise sensitivity comparisons (95% pointwise CIs)",
+           digits = 3)
+
+readr::write_csv(welch_anova_table,
+                 file.path(tab_dir, "site_year_welch_anova_sensitivity.csv"))
+readr::write_csv(welch_pairs_table,
+                 file.path(tab_dir, "site_year_welch_pairs_sensitivity.csv"))
+```
+
+# Tests and site-year estimates
+
+Report each site-year omnibus F test. If significant at α = 0.05, use unadjusted Fisher's LSD-style pairwise site-year tests and model-based lowercase grouping letters. Comparisons are **within** sampling events only.
+
+```{r site-year-tests}
+show_table(anova_table, "Separate site-year ANOVAs", digits = 3)
+show_table(model_means, "Model-estimated site-year means (kg/ha)")
+readr::write_csv(anova_table, file.path(tab_dir, "site_year_anova.csv"))
+readr::write_csv(model_means, file.path(tab_dir, "site_year_model_means.csv"))
+```
+
+```{r posthoc-site-year, results='asis'}
+pair_tables <- list()
+letter_tables <- list()
+for (event_name in event_levels) {
+  p <- models[[event_name]]$test[["Pr(>F)"]]
+  cat("\n\n### ", event_name, "\n\n", sep = "")
+  if (p < 0.05) {
     emm <- emmeans(models[[event_name]]$model, ~ site_year)
     tab <- as.data.frame(summary(pairs(emm, adjust = "none"),
                                  infer = c(TRUE, TRUE))) |>
       mutate(event = event_name, .before = 1)
     pair_tables[[event_name]] <- tab
-    cat("\n\n### ", event_name, "\n\n", sep = "")
-    print(knitr::kable(tab, digits = 3,
-                       caption = paste("Site-year comparisons:", event_name)))
+    print(show_table(tab, paste("Fisher's LSD-style comparisons:", event_name), 3))
+    letters_event <- multcomp::cld(emm, adjust = "none", Letters = letters,
+                                  reversed = TRUE) |>
+      as.data.frame() |>
+      transmute(event = event_name, site_year,
+                cld = gsub("\\s+", "", .group))
+    letter_tables[[event_name]] <- letters_event
   } else {
-    cat("\n\n", event_name, ": omnibus site-year test not significant; no post-hoc tests.\n", sep = "")
+    cat("No post-hoc comparisons: omnibus site-year test not significant.\n\n")
   }
 }
 if (length(pair_tables)) {
   readr::write_csv(bind_rows(pair_tables),
-                   file.path(out_dir, "site_year_fisher_lsd.csv"))
+                   file.path(tab_dir, "site_year_fisher_lsd.csv"))
+}
+if (length(letter_tables)) {
+  readr::write_csv(bind_rows(letter_tables),
+                   file.path(tab_dir, "site_year_cld_unadjusted.csv"))
 }
 ```
 
-# Interpretation
+# Final table for manuscript
 
-Use the wide descriptive table in the site-year characteristics section. Report significant differences **within each sampling event** if supported by the model and residual checks. Site-year is an observational comparison combining field, year, rye variety, and management timing; the results are not causal estimates of any of those factors. Do not interpret the difference between early and late termination samples as a termination-method effect or a direct estimate of rye growth.
+One row per site-year, with pre-tillage and pre-rolling biomass in separate columns. Means and SEs are **raw descriptive summaries**; any lowercase letters are derived from the event-specific models. Keep the numeric CSV for subsequent table construction.
+
+```{r manuscript-table}
+all_letters <- if (length(letter_tables)) bind_rows(letter_tables) else
+  tibble(event = character(), site_year = factor(levels = names(site_labels)),
+         cld = character())
+
+summary_with_letters <- summary_long |>
+  left_join(all_letters, by = c("site_year", "event"))
+
+summary_wide <- summary_with_letters |>
+  mutate(sampling_event = recode(as.character(event),
+                                 `pre-tillage` = "before_tillage",
+                                 `pre-rolling` = "before_rolling")) |>
+  select(site_year, cereal_rye_variety, sampling_event, sampling_date,
+         n_blocks, mean_kg_ha, sd_kg_ha, se_kg_ha, cld) |>
+  pivot_wider(names_from = sampling_event,
+              values_from = c(sampling_date, n_blocks, mean_kg_ha,
+                              sd_kg_ha, se_kg_ha, cld),
+              names_glue = "{sampling_event}_{.value}") |>
+  arrange(site_year)
+
+show_table(summary_wide, "Site-year characteristics: pre-termination rye biomass")
+readr::write_csv(summary_wide, file.path(tab_dir, "rye_biomass_site_year_table.csv"))
+```
+
+# Interpretation notes
+
+Pre-termination rye biomass is a useful measure of potential rye mulch production and a site-year characteristic relevant to weed suppression. Site-year contrasts combine differences in field, weather, variety, and sampling timing; these models do not isolate any of those factors. Because pre-tillage and pre-rolling measurements are taken on different dates and in distinct management areas, do not interpret their difference as a termination-method effect. The unequal-variance sensitivity checks are reported separately and do not determine the primary CLDs. No presentation figure is required.
+
+# R session
+
+```{r session-info}
+sessionInfo()
+```

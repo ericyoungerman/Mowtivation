@@ -7,8 +7,7 @@ Pre-termination cereal rye biomass
 - [Describe the observations](#describe-the-observations)
 - [Fit the site-year models](#fit-the-site-year-models)
 - [Check assumptions](#check-assumptions)
-  - [Unequal-variance sensitivity
-    check](#unequal-variance-sensitivity-check)
+  - [Unequal-variance tests](#unequal-variance-tests)
 - [Tests and site-year estimates](#tests-and-site-year-estimates)
   - [pre-tillage](#pre-tillage)
   - [pre-rolling](#pre-rolling)
@@ -186,9 +185,11 @@ readr::write_csv(summary_long, file.path(tab_dir, "rye_biomass_summary_long.csv"
 # Fit the site-year models
 
 Fit separate Gaussian linear models for pre-tillage and pre-rolling
-biomass. Each event has 12 independent block-level sampling units, with
-one observation per block within a site-year. A block random intercept
-cannot be estimated separately from residual variance in these
+biomass for diagnostics and common-variance estimates. Primary inference
+uses Welch tests for pre-tillage and the common-variance model for
+pre-rolling. Each event has 12 independent block-level sampling units,
+with one observation per block within a site-year. A block random
+intercept cannot be estimated separately from residual variance in these
 **event-specific** models. No pre-tillage versus pre-rolling treatment
 comparison is conducted.
 
@@ -263,15 +264,15 @@ show_table(residual_spread, "Residual SD by sampling event and site-year (kg/ha)
 
 Residual SD by sampling event and site-year (kg/ha)
 
-## Unequal-variance sensitivity check
+## Unequal-variance tests
 
-The primary site-year ANOVAs assume a common residual variance across
-the three site-years. As a sensitivity check, Welch’s one-way ANOVA
-allows the site-year variances to differ. We also report unadjusted
-Welch pairwise comparisons within each sampling event, with pointwise
-95% confidence intervals, to assess whether conclusions depend on the
-common-variance assumption. These checks do **not** replace the primary
-ANOVA or its Fisher’s LSD-style CLDs.
+Pre-tillage residual variability differs markedly among site-years, so
+Welch’s one-way ANOVA and unadjusted Welch pairwise comparisons provide
+the primary inference for that event. Pre-rolling residual spreads are
+similar, so the common-variance ANOVA and Fisher’s protected LSD
+comparisons are retained. Welch tests for pre-rolling are supporting
+sensitivity checks. Pairwise confidence intervals are pointwise 95%
+intervals.
 
 ``` r
 welch_anova <- list()
@@ -312,7 +313,7 @@ for (event_name in event_levels) {
 welch_anova_table <- dplyr::bind_rows(welch_anova)
 welch_pairs_table <- dplyr::bind_rows(welch_pairs)
 
-show_table(welch_anova_table, "Welch site-year ANOVA sensitivity checks", digits = 3)
+show_table(welch_anova_table, "Welch site-year ANOVAs (primary for pre-tillage; sensitivity for pre-rolling)", digits = 3)
 ```
 
 | event       | F_value | numerator_df | denominator_df | p.value |
@@ -320,11 +321,12 @@ show_table(welch_anova_table, "Welch site-year ANOVA sensitivity checks", digits
 | pre-tillage |  17.113 |            2 |          5.121 | 0.005   |
 | pre-rolling |   7.076 |            2 |          5.978 | 0.027   |
 
-Welch site-year ANOVA sensitivity checks
+Welch site-year ANOVAs (primary for pre-tillage; sensitivity for
+pre-rolling)
 
 ``` r
 show_table(welch_pairs_table,
-           "Unadjusted Welch pairwise sensitivity comparisons (95% pointwise CIs)",
+           "Unadjusted Welch pairwise comparisons (95% pointwise CIs)",
            digits = 3)
 ```
 
@@ -337,7 +339,7 @@ show_table(welch_pairs_table,
 | pre-rolling | V_2023 - O2W_2024   |  3453.95 | 5.886 | 1311.099 | 5596.801 | 0.008   |
 | pre-rolling | O2E_2024 - O2W_2024 |  2097.25 | 5.993 | -140.910 | 4335.410 | 0.062   |
 
-Unadjusted Welch pairwise sensitivity comparisons (95% pointwise CIs)
+Unadjusted Welch pairwise comparisons (95% pointwise CIs)
 
 ``` r
 readr::write_csv(welch_anova_table,
@@ -348,13 +350,34 @@ readr::write_csv(welch_pairs_table,
 
 # Tests and site-year estimates
 
-Report each site-year omnibus F test. If significant at α = 0.05, use
-unadjusted Fisher’s LSD-style pairwise site-year tests and model-based
-lowercase grouping letters. Comparisons are **within** sampling events
-only.
+Report the primary omnibus F test for each event. If significant at α =
+0.05, use unadjusted Welch pairwise tests for pre-tillage and Fisher’s
+protected LSD for pre-rolling, with lowercase grouping letters.
+Comparisons are **within** sampling events only.
 
 ``` r
-show_table(anova_table, "Separate site-year ANOVAs", digits = 3)
+primary_anova <- bind_rows(
+  welch_anova_table |>
+    filter(event == "pre-tillage") |>
+    transmute(event, Effect = "site_year", method = "Welch",
+              NumDF = numerator_df, DenDF = denominator_df,
+              `F value` = F_value, `Pr(>F)` = p.value),
+  anova_table |>
+    filter(event == "pre-rolling") |>
+    mutate(method = "Common variance", .after = Effect)
+)
+show_table(primary_anova, "Primary event-specific site-year ANOVAs", digits = 3)
+```
+
+| event       | Effect    | method          | NumDF | DenDF | F value | Pr(\>F) |
+|:------------|:----------|:----------------|------:|------:|--------:|:--------|
+| pre-tillage | site_year | Welch           |     2 | 5.121 |  17.113 | 0.005   |
+| pre-rolling | site_year | Common variance |     2 | 9.000 |   7.810 | 0.011   |
+
+Primary event-specific site-year ANOVAs
+
+``` r
+show_table(anova_table, "Common-variance ANOVAs (supporting for pre-tillage)", digits = 3)
 ```
 
 | event       | Effect    | NumDF | DenDF | F value | Pr(\>F) |
@@ -362,10 +385,10 @@ show_table(anova_table, "Separate site-year ANOVAs", digits = 3)
 | pre-tillage | site_year |     2 |     9 |  14.077 | 0.002   |
 | pre-rolling | site_year |     2 |     9 |   7.810 | 0.011   |
 
-Separate site-year ANOVAs
+Common-variance ANOVAs (supporting for pre-tillage)
 
 ``` r
-show_table(model_means, "Model-estimated site-year means (kg/ha)")
+show_table(model_means, "Common-variance model-estimated site-year means (kg/ha; supporting for pre-tillage)")
 ```
 
 | event       | site_year | emmean |    SE |  df | lower.CL | upper.CL |
@@ -377,10 +400,11 @@ show_table(model_means, "Model-estimated site-year means (kg/ha)")
 | pre-rolling | O2E_2024  | 8529.1 | 622.7 |   9 |   7120.5 |   9937.7 |
 | pre-rolling | O2W_2024  | 6431.8 | 622.7 |   9 |   5023.3 |   7840.4 |
 
-Model-estimated site-year means (kg/ha)
+Common-variance model-estimated site-year means (kg/ha; supporting for
+pre-tillage)
 
 ``` r
-readr::write_csv(anova_table, file.path(tab_dir, "site_year_anova.csv"))
+readr::write_csv(primary_anova, file.path(tab_dir, "site_year_anova.csv"))
 readr::write_csv(model_means, file.path(tab_dir, "site_year_model_means.csv"))
 ```
 
@@ -388,9 +412,33 @@ readr::write_csv(model_means, file.path(tab_dir, "site_year_model_means.csv"))
 pair_tables <- list()
 letter_tables <- list()
 for (event_name in event_levels) {
-  p <- models[[event_name]]$test[["Pr(>F)"]]
+  p <- primary_anova[["Pr(>F)"]][primary_anova$event == event_name]
   cat("\n\n### ", event_name, "\n\n", sep = "")
-  if (p < 0.05) {
+  if (p < 0.05 && event_name == "pre-tillage") {
+    tab <- welch_pairs_table |> filter(event == event_name)
+    pair_tables[[event_name]] <- tab
+    print(show_table(tab, "Unadjusted Welch comparisons: pre-tillage", 3))
+    ordered_sites <- summary_long |>
+      filter(event == event_name) |>
+      arrange(desc(mean_kg_ha)) |>
+      pull(site_year) |>
+      as.character()
+    p_matrix <- matrix(1, nrow = length(ordered_sites),
+                       ncol = length(ordered_sites),
+                       dimnames = list(ordered_sites, ordered_sites))
+    for (i in seq_len(nrow(tab))) {
+      ids <- strsplit(tab$contrast[i], " - ", fixed = TRUE)[[1]]
+      p_matrix[ids[1], ids[2]] <- tab$p.value[i]
+      p_matrix[ids[2], ids[1]] <- tab$p.value[i]
+    }
+    groups <- multcompView::multcompLetters(p_matrix, threshold = 0.05,
+                                          Letters = letters)$Letters
+    letter_tables[[event_name]] <- tibble(
+      event = event_name,
+      site_year = factor(ordered_sites, levels = names(site_labels)),
+      cld = unname(groups[ordered_sites])
+    )
+  } else if (p < 0.05) {
     emm <- emmeans(models[[event_name]]$model, ~ site_year)
     tab <- as.data.frame(summary(pairs(emm, adjust = "none"),
                                  infer = c(TRUE, TRUE))) |>
@@ -411,13 +459,13 @@ for (event_name in event_levels) {
 
 ### pre-tillage
 
-| event | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
-|:---|:---|---:|---:|---:|---:|---:|---:|:---|
-| pre-tillage | V_2023 - O2E_2024 | 1046.5 | 406.996 | 9 | 125.812 | 1967.188 | 2.571 | 0.030 |
-| pre-tillage | V_2023 - O2W_2024 | 2159.2 | 406.996 | 9 | 1238.512 | 3079.888 | 5.305 | \<0.001 |
-| pre-tillage | O2E_2024 - O2W_2024 | 1112.7 | 406.996 | 9 | 192.012 | 2033.388 | 2.734 | 0.023 |
+| event       | contrast            | estimate |    df | lower.CL | upper.CL | p.value |
+|:------------|:--------------------|---------:|------:|---------:|---------:|:--------|
+| pre-tillage | V_2023 - O2E_2024   |   1046.5 | 4.085 |   26.814 | 2066.186 | 0.046   |
+| pre-tillage | V_2023 - O2W_2024   |   2159.2 | 4.122 | 1158.477 | 3159.923 | 0.004   |
+| pre-tillage | O2E_2024 - O2W_2024 |   1112.7 | 5.998 |  -52.838 | 2278.238 | 0.058   |
 
-Fisher’s LSD-style comparisons: pre-tillage
+Unadjusted Welch comparisons: pre-tillage
 
 ### pre-rolling
 
@@ -431,8 +479,14 @@ Fisher’s LSD-style comparisons: pre-rolling
 
 ``` r
 if (length(pair_tables)) {
-  readr::write_csv(bind_rows(pair_tables),
-                   file.path(tab_dir, "site_year_fisher_lsd.csv"))
+  primary_pairs <- bind_rows(pair_tables) |>
+    mutate(method = if_else(event == "pre-tillage", "Welch", "Fisher LSD"),
+           .after = event)
+  readr::write_csv(primary_pairs, file.path(tab_dir, "site_year_primary_pairs.csv"))
+  if ("pre-rolling" %in% names(pair_tables)) {
+    readr::write_csv(pair_tables[["pre-rolling"]],
+                     file.path(tab_dir, "site_year_fisher_lsd.csv"))
+  }
 }
 if (length(letter_tables)) {
   readr::write_csv(bind_rows(letter_tables),
@@ -443,9 +497,10 @@ if (length(letter_tables)) {
 # Final table for manuscript
 
 One row per site-year, with pre-tillage and pre-rolling biomass in
-separate columns. Means and SEs are **raw descriptive summaries**; any
-lowercase letters are derived from the event-specific models. Keep the
-numeric CSV for subsequent table construction.
+separate columns. Means and SEs are **raw descriptive summaries**;
+lowercase letters are derived from the event-specific primary tests
+(Welch for pre-tillage; Fisher’s protected LSD for pre-rolling). Keep
+the numeric CSV for subsequent table construction.
 
 ``` r
 all_letters <- if (length(letter_tables)) bind_rows(letter_tables) else
@@ -474,7 +529,7 @@ show_table(summary_wide, "Site-year characteristics: pre-termination rye biomass
 |:---|:---|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|:---|
 | V_2023 | Aroostook | 2023-05-15 | 2023-05-31 | 4 | 4 | 6260.9 | 9885.8 | 294.0 | 1143.6 | 147.0 | 571.8 | a | a |
 | O2E_2024 | ND Gardner | 2024-04-29 | 2024-05-21 | 4 | 4 | 5214.4 | 8529.1 | 679.7 | 1270.3 | 339.8 | 635.1 | b | a |
-| O2W_2024 | Aroostook | 2024-04-29 | 2024-05-21 | 4 | 4 | 4101.7 | 6431.8 | 667.4 | 1315.7 | 333.7 | 657.8 | c | b |
+| O2W_2024 | Aroostook | 2024-04-29 | 2024-05-21 | 4 | 4 | 4101.7 | 6431.8 | 667.4 | 1315.7 | 333.7 | 657.8 | b | b |
 
 Site-year characteristics: pre-termination rye biomass
 
@@ -490,9 +545,11 @@ Site-year contrasts combine differences in field, weather, variety, and
 sampling timing; these models do not isolate any of those factors.
 Because pre-tillage and pre-rolling measurements are taken on different
 dates and in distinct management areas, do not interpret their
-difference as a termination-method effect. The unequal-variance
-sensitivity checks are reported separately and do not determine the
-primary CLDs. No presentation figure is required.
+difference as a termination-method effect. The primary pre-tillage
+letters use Welch comparisons because residual variance differs among
+site-years. Pre-rolling letters retain the common-variance Fisher’s
+protected LSD comparisons; Welch results for pre-rolling are supporting
+sensitivity checks. No presentation figure is required.
 
 # R session
 
