@@ -15,7 +15,7 @@ High-residue cultivation (RIC) versus RNO is a secondary planned comparison.
 
 Only the three rolled treatments have mulch measurements. Total mulch biomass
 was measured in 2023 Field V, 2024 O2 East, and 2024 O2 West, with four
-randomized blocks per site-year. Each rolled subplot contributes one observation (3 site-years × 4 blocks ×
+blocks per site-year. Each rolled subplot contributes one observation (3 site-years × 4 blocks ×
 3 treatments = 36 subplots), with subplots grouped within 12 rolled main plots. The response
 is **remaining mulch biomass**, not a direct pre/post estimate of biomass
 removed by an operation.
@@ -139,9 +139,15 @@ show_table(summary_site_year, "Observed mulch biomass by site-year, averaged wit
 ```
 
 The across-site-year raw SE above includes between-site-year variability.
-Because treatment was randomized *within* site-year and block, that SE is
-descriptive and should not be used to test treatment differences. Inference
-comes from the blocked model below.
+That SE is descriptive and should not be used to test treatment differences.
+The original randomized treatment layout was reused across three physically
+separate field areas, so independent randomization across site-years cannot
+be assumed. The blocked model below assumes that errors at corresponding
+positions across fields are independent after accounting for the fitted
+effects, and that treatment placement is not systematically associated with
+underlying field gradients after accounting for the design. This limitation
+primarily qualifies management-system inference and will be discussed with
+Matt before manuscript finalization.
 
 # Fit the primary model
 
