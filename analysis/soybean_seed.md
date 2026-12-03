@@ -317,7 +317,7 @@ observed_seed_weight_fig <- seed_weight_dat |>
 observed_seed_weight_fig
 ```
 
-![](soybean_seed_weight_reviewed_files/figure-gfm/observed-figure-1.png)<!-- -->
+![](soybean_seed_files/figure-gfm/observed-figure-1.png)<!-- -->
 
 ``` r
 ggsave(file.path(fig_dir, "observed_by_site_year.png"),
@@ -509,7 +509,7 @@ qqnorm(resid(seed_weight_mod), main = "Normal Q-Q plot")
 qqline(resid(seed_weight_mod))
 ```
 
-![](soybean_seed_weight_reviewed_files/figure-gfm/residual-diagnostics-1.png)<!-- -->
+![](soybean_seed_files/figure-gfm/residual-diagnostics-1.png)<!-- -->
 
 ``` r
 par(mfrow = c(1, 1))
@@ -546,7 +546,7 @@ seed_weight_residuals |>
   theme_classic(base_size = 16)
 ```
 
-![](soybean_seed_weight_reviewed_files/figure-gfm/residual-diagnostics-2.png)<!-- -->
+![](soybean_seed_files/figure-gfm/residual-diagnostics-2.png)<!-- -->
 
 # Split-plot sensitivity analysis
 
@@ -1334,7 +1334,7 @@ site_year_fig <- ggplot(
 site_year_fig
 ```
 
-![](soybean_seed_weight_reviewed_files/figure-gfm/site-year-figure-1.png)<!-- -->
+![](soybean_seed_files/figure-gfm/site-year-figure-1.png)<!-- -->
 
 ``` r
 # Save figure
@@ -1434,7 +1434,7 @@ treatment_fig <- ggplot(
 treatment_fig
 ```
 
-![](soybean_seed_weight_reviewed_files/figure-gfm/overall-treatment-figure-1.png)<!-- -->
+![](soybean_seed_files/figure-gfm/overall-treatment-figure-1.png)<!-- -->
 
 ``` r
 # Save figure
@@ -1514,7 +1514,7 @@ sy_treatment_fig <- ggplot(
 sy_treatment_fig
 ```
 
-![](soybean_seed_weight_reviewed_files/figure-gfm/treatment-by-site-year-figure-1.png)<!-- -->
+![](soybean_seed_files/figure-gfm/treatment-by-site-year-figure-1.png)<!-- -->
 
 ``` r
 # Save figure
