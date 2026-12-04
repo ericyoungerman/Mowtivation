@@ -1,9 +1,9 @@
 site_year,treatment,cld
 V_2023,TIM,a
-V_2023,RNO,a
-V_2023,RIC,a
-V_2023,RIM,a
-V_2023,TIC,b
+V_2023,RNO,ab
+V_2023,RIC,ab
+V_2023,RIM,b
+V_2023,TIC,c
 O2E_2024,TIM,a
 O2E_2024,RNO,a
 O2E_2024,TIC,ab
