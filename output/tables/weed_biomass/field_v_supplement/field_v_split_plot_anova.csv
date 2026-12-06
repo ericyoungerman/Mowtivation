@@ -1,0 +1,13 @@
+scale,response,effect,numerator_df,denominator_df,F_value,p.value
+Raw,Total,Cropping system (whole plot),1,3,54.891838393344116,0.005086691443607687
+Raw,Total,Weed management within cropping system (subplot),3,9,1.1125094012773211,0.39386982542745125
+Raw,In-row,Cropping system (whole plot),1,3,94.15838659180226,0.0023244597625699977
+Raw,In-row,Weed management within cropping system (subplot),3,9,0.7365617960421021,0.556182176174276
+Raw,Inter-row,Cropping system (whole plot),1,3,0.07427841095347873,0.8028889263953062
+Raw,Inter-row,Weed management within cropping system (subplot),3,9,5.551638037044691,0.019581676338266324
+Square root,Total,Cropping system (whole plot),1,3,58.078853207470544,0.004689844861645714
+Square root,Total,Weed management within cropping system (subplot),3,9,1.0150975231983912,0.43031537226272404
+Square root,In-row,Cropping system (whole plot),1,3,1141.5654364463492,5.699695410495005e-5
+Square root,In-row,Weed management within cropping system (subplot),3,9,1.8967308208721634,0.2006497886768564
+Square root,Inter-row,Cropping system (whole plot),1,3,4.572195149618084,0.12205257362120946
+Square root,Inter-row,Weed management within cropping system (subplot),3,9,10.734791642827863,0.002493377463115913
