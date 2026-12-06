@@ -180,6 +180,39 @@ show_table(raw_summary, "Observed soybean yield: mean and SD (kg/ha)", digits = 
 readr::write_csv(raw_summary, file.path(tab_dir, "raw_summary.csv"))
 ```
 
+## Observed management-system means and SE for manuscript Table 2
+
+The table below reports observed means and standard errors across the three
+site-years, using the same subplot-level observations as the overall yield
+figure. These SEs are descriptive; treatment inference is based on the
+mixed-effects model.
+
+```{r treatment-raw-means-for-manuscript}
+yield_table2 <- yield_dat |>
+  group_by(weed_trt) |>
+  summarise(
+    n = n(),
+    mean_kg_ha = mean(yield_kg_ha),
+    sd_kg_ha = sd(yield_kg_ha),
+    se_kg_ha = sd_kg_ha / sqrt(n),
+    .groups = "drop"
+  ) |>
+  mutate(
+    management_system = treatment_codes[match(as.character(weed_trt), trt_levels)]
+  ) |>
+  select(management_system, n, mean_kg_ha, sd_kg_ha, se_kg_ha)
+
+show_table(
+  yield_table2,
+  "Observed soybean grain yield by management system: mean and SE (kg/ha at 13% moisture)",
+  digits = 1
+)
+readr::write_csv(
+  yield_table2,
+  file.path(tab_dir, "treatment_raw_means_se_for_manuscript.csv")
+)
+```
+
 ```{r observed-figure, fig.width=11, fig.height=5}
 observed_yield_fig <- yield_dat |>
   mutate(treatment_code = factor(treatment_codes[as.integer(weed_trt)],

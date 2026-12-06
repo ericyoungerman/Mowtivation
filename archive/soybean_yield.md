@@ -5,6 +5,8 @@ Soybean yield
 - [Setup](#setup)
 - [Data preparation](#data-preparation)
 - [Observed yield summaries](#observed-yield-summaries)
+  - [Observed management-system means and SE for manuscript Table
+    2](#observed-management-system-means-and-se-for-manuscript-table-2)
 - [Primary model](#primary-model)
 - [Model diagnostics and variance
   components](#model-diagnostics-and-variance-components)
@@ -282,6 +284,53 @@ Observed soybean yield: mean and SD (kg/ha)
 
 ``` r
 readr::write_csv(raw_summary, file.path(tab_dir, "raw_summary.csv"))
+```
+
+## Observed management-system means and SE for manuscript Table 2
+
+The table below reports observed means and standard errors across the
+three site-years, using the same subplot-level observations as the
+overall yield figure. These SEs are descriptive; treatment inference is
+based on the mixed-effects model.
+
+``` r
+yield_table2 <- yield_dat |>
+  group_by(weed_trt) |>
+  summarise(
+    n = n(),
+    mean_kg_ha = mean(yield_kg_ha),
+    sd_kg_ha = sd(yield_kg_ha),
+    se_kg_ha = sd_kg_ha / sqrt(n),
+    .groups = "drop"
+  ) |>
+  mutate(
+    management_system = treatment_codes[match(as.character(weed_trt), trt_levels)]
+  ) |>
+  select(management_system, n, mean_kg_ha, sd_kg_ha, se_kg_ha)
+
+show_table(
+  yield_table2,
+  "Observed soybean grain yield by management system: mean and SE (kg/ha at 13% moisture)",
+  digits = 1
+)
+```
+
+| management_system |   n | mean_kg_ha | sd_kg_ha | se_kg_ha |
+|:------------------|----:|-----------:|---------:|---------:|
+| RNO               |  12 |     4470.4 |    681.5 |    196.7 |
+| RIM               |  12 |     4594.4 |    593.0 |    171.2 |
+| RIC               |  12 |     4568.3 |    684.6 |    197.6 |
+| TIM               |  12 |     4316.1 |    756.2 |    218.3 |
+| TIC               |  12 |     4680.3 |    730.3 |    210.8 |
+
+Observed soybean grain yield by management system: mean and SE (kg/ha at
+13% moisture)
+
+``` r
+readr::write_csv(
+  yield_table2,
+  file.path(tab_dir, "treatment_raw_means_se_for_manuscript.csv")
+)
 ```
 
 ``` r

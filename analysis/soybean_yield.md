@@ -7,14 +7,18 @@ Soybean yield
 - [Observed yield summaries](#observed-yield-summaries)
   - [Observed management-system means and SE for manuscript Table
     2](#observed-management-system-means-and-se-for-manuscript-table-2)
+  - [Internal reference: subplot yield by management system and
+    site-year](#internal-reference-subplot-yield-by-management-system-and-site-year)
 - [Primary model](#primary-model)
 - [Model diagnostics and variance
   components](#model-diagnostics-and-variance-components)
 - [Tests and overall estimates](#tests-and-overall-estimates)
 - [Estimated means and planned
   comparisons](#estimated-means-and-planned-comparisons)
-- [Final figure: Observed soybean yield by management
-  system](#final-figure-observed-soybean-yield-by-management-system)
+  - [Internal reference: observed yield by
+    site-year](#internal-reference-observed-yield-by-site-year)
+  - [Internal reference: observed soybean yield by management
+    system](#internal-reference-observed-soybean-yield-by-management-system)
 - [Yield estimates in bushels per
   acre](#yield-estimates-in-bushels-per-acre)
 - [Results summary](#results-summary)
@@ -23,6 +27,8 @@ Soybean yield
   effect](#appendix-sensitivity-to-the-singular-block-effect)
 - [Appendix: exploratory noninferiority and
   equivalence](#appendix-exploratory-noninferiority-and-equivalence)
+  - [Candidate supplementary table: exploratory noninferiority and
+    equivalence](#candidate-supplementary-table-exploratory-noninferiority-and-equivalence)
   - [Secondary treatment comparisons against tilled
     cultivation](#secondary-treatment-comparisons-against-tilled-cultivation)
 - [R session](#r-session)
@@ -48,6 +54,10 @@ is not a complete system-by-weed-control factorial. Consequently, a
 rolled-versus-tilled contrast averages over *different* weed-control
 treatment sets and should be interpreted as a comparison of the tested
 management packages, not a pure termination-method effect.
+
+Statistical inference remains provisional pending review of the reused
+randomized experimental layout with Matt. The current model and
+contrasts are retained unchanged for this revision.
 
 # Setup
 
@@ -117,9 +127,9 @@ trt_labels <- c("Rolled,\nno control", "Rolled,\nmowing",
                 "Tilled,\ncultivation")
 treatment_codes <- c("RNO", "RIM", "RIC", "TIM", "TIC")
 experiment_labels <- c(
-  V_2023 = "2023 – Field V",
-  O2E_2024 = "2024 – Field O2 East",
-  O2W_2024 = "2024 – Field O2 West"
+  V_2023 = "2023 Field V",
+  O2E_2024 = "2024 Field O2 East",
+  O2W_2024 = "2024 Field O2 West"
 )
 # Treatment colors match the other Mowtivation analyses.
 treatment_colors <- setNames(
@@ -127,6 +137,7 @@ treatment_colors <- setNames(
                             type = "discrete"), treatment_codes
 )
 fill_cols <- setNames(unname(treatment_colors), trt_levels)
+yield_axis_label <- expression("Soybean yield (kg " * ha^{-1} * ", 13% moisture)")
 theme_set(theme_classic(base_size = 16))
 emm_options(lmer.df = "satterthwaite")
 # Format displayed p-values only; CSV exports retain numeric precision.
@@ -180,7 +191,7 @@ show_table(
 
 | input                                 | MD5                              |
 |:--------------------------------------|:---------------------------------|
-| data/processed/combined_processed.rds | 217fbf0aa2d75c95b9463ee4a0f0bbb8 |
+| data/processed/combined_processed.rds | 961d925f8e3687b4b7fdf68df99c66b8 |
 
 Processed-data provenance
 
@@ -333,6 +344,12 @@ readr::write_csv(
 )
 ```
 
+## Internal reference: subplot yield by management system and site-year
+
+Colored points represent individual subplot observations; black diamonds
+are observed treatment means. This descriptive figure is retained for
+internal reference rather than planned manuscript inclusion.
+
 ``` r
 observed_yield_fig <- yield_dat |>
   mutate(treatment_code = factor(treatment_codes[as.integer(weed_trt)],
@@ -340,20 +357,18 @@ observed_yield_fig <- yield_dat |>
   ggplot(aes(treatment_code, yield_kg_ha)) +
   geom_point(aes(color = treatment_code),
              position = position_jitter(width = 0.08, height = 0, seed = 123),
-             size = 2.5, alpha = 0.8) +
+             size = 2.3, alpha = 0.7) +
   stat_summary(fun = mean, geom = "point", shape = 18, size = 3.8,
                color = "black") +
   facet_wrap(~ site_year, nrow = 1,
              labeller = labeller(site_year = experiment_labels)) +
   scale_color_manual(values = treatment_colors, guide = "none") +
   scale_y_continuous(labels = scales::label_comma()) +
-  labs(x = "Management system", y = "Soybean yield (kg/ha at 13% moisture)",
-       caption = "Colored points are subplot observations; black diamonds are treatment means.") +
+  labs(x = "Management system", y = yield_axis_label) +
   theme_classic(base_size = 16) +
   theme(strip.background = element_blank(),
         strip.text = element_text(face = "bold", size = 14),
-        axis.text.x = element_text(size = 13),
-        plot.caption = element_text(size = 10, hjust = 0))
+        axis.text.x = element_text(size = 13))
 
 observed_yield_fig
 ```
@@ -572,6 +587,13 @@ readr::write_csv(system_table, file.path(tab_dir, "rolled_vs_tilled.csv"))
 readr::write_csv(mowing_table, file.path(tab_dir, "mowing_system_comparison.csv"))
 ```
 
+## Internal reference: observed yield by site-year
+
+Bars show observed means ± SE. Different lowercase letters indicate
+differences among site-years from unadjusted model-based pairwise
+comparisons at alpha = 0.05. The figure is retained for internal
+reference.
+
 ``` r
 # Calculate observed yield means and SE by site-year
 site_year_fig_df <- yield_dat |>
@@ -604,19 +626,14 @@ site_year_cld <- emmeans(yield_mod, ~ site_year) |>
 site_year_fig_df <- site_year_fig_df |>
   left_join(site_year_cld, by = "site_year")
 
-# Use three colors from the existing project palette
-site_year_cols <- setNames(
-  unname(fill_cols)[1:3],
-  levels(yield_dat$site_year)
-)
-
 # Figure: observed means ± SE
 site_year_fig <- ggplot(
   site_year_fig_df,
-  aes(site_year, mean_yield, fill = site_year)
+  aes(site_year, mean_yield)
 ) +
   geom_col(
     width = 0.65,
+    fill = "grey70",
     color = "black",
     linewidth = 0.3
   ) +
@@ -635,22 +652,14 @@ site_year_fig <- ggplot(
     ),
     size = 6
   ) +
-  scale_fill_manual(
-    values = site_year_cols,
-    guide = "none"
-  ) +
+  scale_x_discrete(labels = experiment_labels) +
   scale_y_continuous(
     labels = scales::label_comma(),
     expand = expansion(mult = c(0, 0.12))
   ) +
   labs(
     x = "Site-year",
-    y = "Soybean yield (kg/ha at 13% moisture)",
-    caption = paste(
-      "Observed means ±1 SE.",
-      "Different letters indicate significant differences",
-      "among site-years (Fisher's LSD, p < 0.05)."
-    )
+    y = yield_axis_label
   ) +
   theme_classic(base_size = 16) +
   theme(
@@ -659,10 +668,6 @@ site_year_fig <- ggplot(
     ),
     axis.title.y = element_text(
       margin = margin(r = 8)
-    ),
-    plot.caption = element_text(
-      size = 10,
-      hjust = 0
     )
   )
 
@@ -682,12 +687,13 @@ ggsave(
 )
 ```
 
-# Final figure: Observed soybean yield by management system
+## Internal reference: observed soybean yield by management system
 
 Bars represent observed treatment means averaged across three
 site-years. Error bars indicate ±1 SE calculated from observed yields.
 Statistical comparisons were conducted using the mixed-effects model
-described above.
+described above. Table 2 and the Results text are the planned manuscript
+presentation; this figure is retained for internal reference.
 
 ``` r
 # Calculate observed treatment means and standard errors
@@ -713,19 +719,14 @@ yield_fig <- ggplot(
     linewidth = 0.8
   ) +
   scale_fill_manual(values = fill_cols, guide = "none") +
-  scale_x_discrete(labels = trt_labels) +
+  scale_x_discrete(labels = setNames(treatment_codes, trt_levels)) +
   scale_y_continuous(
     labels = scales::label_comma(),
     expand = expansion(mult = c(0, 0.08))
   ) +
   labs(
     x = "Management system",
-    y = "Soybean yield (kg/ha at 13% moisture)",
-    caption = paste(
-      "Observed means averaged across three site-years;",
-      "error bars: ±1 SE.",
-      sep = "\n"
-    )
+    y = yield_axis_label
   ) +
   theme_classic(base_size = 16) +
   theme(
@@ -733,8 +734,7 @@ yield_fig <- ggplot(
       lineheight = 0.95,
       margin = margin(t = 8)
     ),
-    axis.title.y = element_text(margin = margin(r = 8)),
-    plot.caption = element_text(size = 10, hjust = 0)
+    axis.title.y = element_text(margin = margin(r = 8))
   )
 
 yield_fig
@@ -1014,6 +1014,57 @@ readr::write_csv(equivalence_primary,
                  file.path(tab_dir, "exploratory_equivalence.csv"))
 readr::write_csv(margin_sensitivity,
                  file.path(tab_dir, "exploratory_margin_sensitivity.csv"))
+```
+
+## Candidate supplementary table: exploratory noninferiority and equivalence
+
+This table consolidates the existing package contrast, ordinary
+two-sided 90% confidence interval, and margin sensitivity results
+without refitting the model or repeating statistical tests. Positive
+estimates favor rolled packages. The noninferiority null boundary is the
+negative of the listed margin; the TOST equivalence boundaries are plus
+and minus that margin. The 450 kg/ha working margin is exploratory, as
+it was revisited after inspecting results. The three margins are
+sensitivity scenarios, not independent contrasts. All p-values are
+unadjusted. Manuscript inclusion remains provisional pending review of
+the experimental layout and agronomic justification of the margin.
+
+``` r
+stopifnot(nrow(ordinary_90ci) == 1L)
+
+noninferiority_equivalence_table <- margin_sensitivity |>
+  transmute(
+    contrast = as.character(ordinary_90ci$contrast[[1]]),
+    estimate_kg_ha = ordinary_90ci$estimate[[1]],
+    lower_90ci_kg_ha = ordinary_90ci$lower.CL[[1]],
+    upper_90ci_kg_ha = ordinary_90ci$upper.CL[[1]],
+    margin_kg_ha,
+    noninferiority_p,
+    equivalence_p
+  )
+
+show_table(
+  noninferiority_equivalence_table,
+  caption = "Exploratory noninferiority and equivalence of soybean yield: rolled minus tilled management packages (kg ha⁻¹ at 13% moisture; ordinary two-sided 90% CI)",
+  digits = 1
+)
+```
+
+| contrast | estimate_kg_ha | lower_90ci_kg_ha | upper_90ci_kg_ha | margin_kg_ha | noninferiority_p | equivalence_p |
+|:---|---:|---:|---:|---:|:---|:---|
+| Rolled minus tilled packages | 46.1 | -181.2 | 273.4 | 225 | 0.027 | 0.095 |
+| Rolled minus tilled packages | 46.1 | -181.2 | 273.4 | 450 | \<0.001 | 0.003 |
+| Rolled minus tilled packages | 46.1 | -181.2 | 273.4 | 675 | \<0.001 | \<0.001 |
+
+Exploratory noninferiority and equivalence of soybean yield: rolled
+minus tilled management packages (kg ha⁻¹ at 13% moisture; ordinary
+two-sided 90% CI)
+
+``` r
+readr::write_csv(
+  noninferiority_equivalence_table,
+  file.path(tab_dir, "noninferiority_equivalence_for_manuscript.csv")
+)
 ```
 
 ## Secondary treatment comparisons against tilled cultivation
