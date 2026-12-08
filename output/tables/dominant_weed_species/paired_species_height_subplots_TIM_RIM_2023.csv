@@ -1,0 +1,15 @@
+site_year,block,plot,treatment,species,common_name,height_in_row,height_inter_row,inter_minus_in_cm
+V_2023,2,203,RIM,Ambrosia artemisiifolia,Common ragweed,60,60,0
+V_2023,2,203,RIM,Lolium multiflorum,Annual ryegrass,75,45,-30
+V_2023,4,403,RIM,Lolium multiflorum,Annual ryegrass,20,35,15
+V_2023,3,304,RIM,Secale cereale,Cereal rye,35,12.5,-22.5
+V_2023,1,103,RIM,Taraxacum officinale,Common dandelion,45,12,-33
+V_2023,1,101,TIM,Ambrosia artemisiifolia,Common ragweed,60,62.5,2.5
+V_2023,2,205,TIM,Ambrosia artemisiifolia,Common ragweed,50,70,20
+V_2023,1,101,TIM,Cyperus esculentus,Yellow nutsedge,60,55,-5
+V_2023,1,101,TIM,Panicum capillare,Witchgrass,62.5,39,-23.5
+V_2023,4,405,TIM,Persicaria maculosa,Ladysthumb,90,20,-70
+V_2023,1,101,TIM,Plantago major,Broadleaf plantain,5,10,5
+V_2023,1,101,TIM,Setaria pumila,Yellow foxtail,7,26,19
+V_2023,3,301,TIM,Setaria pumila,Yellow foxtail,130,12,-118
+V_2023,4,405,TIM,Setaria pumila,Yellow foxtail,130,20,-110

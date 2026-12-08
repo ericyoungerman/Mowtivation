@@ -1,0 +1,9 @@
+site_year,plot,treatment_assigned,treatment_implemented,reason
+V_2023,104,RIC,RNO,High-residue cultivation applied to plot 105 instead of 104
+V_2023,105,RNO,RIC,High-residue cultivation applied to plot 105 instead of 104
+V_2023,401,RNO,RIC,High-residue cultivation applied to plot 401 instead of 402
+V_2023,402,RIC,RNO,High-residue cultivation applied to plot 401 instead of 402
+O2E_2024,401,RIC,RNO,High-residue cultivation applied to plot 402 instead of 401
+O2E_2024,402,RNO,RIC,High-residue cultivation applied to plot 402 instead of 401
+O2W_2024,401,RIC,RNO,High-residue cultivation applied to plot 402 instead of 401
+O2W_2024,402,RNO,RIC,High-residue cultivation applied to plot 402 instead of 401

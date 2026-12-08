@@ -1,0 +1,7 @@
+site_year,zone,n_quadrat_zones,missing_cover,zero_cover,positive_cover
+V_2023,in_row,40,0,2,38
+V_2023,inter_row,40,0,5,35
+O2E_2024,in_row,40,0,27,13
+O2E_2024,inter_row,40,0,19,21
+O2W_2024,in_row,40,0,21,19
+O2W_2024,inter_row,40,0,15,25

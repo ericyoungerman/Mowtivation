@@ -1,0 +1,73 @@
+site_year,n_zones,n_vegetated_zones,species,common_name,eppo_code,functional_group,n_dominant,frequency_pct,conditional_pct
+V_2023,80,73,Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,31,38.75,42.465753424657535
+V_2023,80,73,Setaria pumila,Yellow foxtail,SETPU,grass,15,18.75,20.54794520547945
+V_2023,80,73,Taraxacum officinale,Common dandelion,TAROF,broadleaf,14,17.5,19.17808219178082
+V_2023,80,73,Cyperus esculentus,Yellow nutsedge,CYPES,sedge,12,15,16.438356164383563
+V_2023,80,73,Lolium multiflorum,Annual ryegrass,LOLMU,grass,8,10,10.95890410958904
+V_2023,80,73,Panicum capillare,Witchgrass,PANCA,grass,8,10,10.95890410958904
+V_2023,80,73,Persicaria maculosa,Ladysthumb,POLPE,broadleaf,6,7.5,8.219178082191782
+V_2023,80,73,Plantago major,Broadleaf plantain,PLAMA,broadleaf,6,7.5,8.219178082191782
+V_2023,80,73,Secale cereale,Cereal rye,SECCE,cereal_rye,6,7.5,8.219178082191782
+V_2023,80,73,Setaria faberi,Giant foxtail,SETFA,grass,5,6.25,6.8493150684931505
+V_2023,80,73,Calystegia sepium,Hedge bindweed,CAGSE,broadleaf,4,5,5.47945205479452
+V_2023,80,73,Rumex crispus,Curly dock,RUMCR,broadleaf,3,3.75,4.109589041095891
+V_2023,80,73,Sonchus arvensis,Perennial sowthistle,SONAR,broadleaf,2,2.5,2.73972602739726
+V_2023,80,73,Cirsium arvense,Canada thistle,CIRAR,broadleaf,1,1.25,1.36986301369863
+V_2023,80,73,Fallopia convolvulus,Wild buckwheat,POLCO,broadleaf,1,1.25,1.36986301369863
+V_2023,80,73,Polygonum aviculare,Prostrate knotweed,POLAV,broadleaf,1,1.25,1.36986301369863
+V_2023,80,73,Acalypha rhomboidea,Virginia copperleaf,ACCRH,broadleaf,0,0,0
+V_2023,80,73,Amaranthus retroflexus,Redroot pigweed,AMARE,broadleaf,0,0,0
+V_2023,80,73,Convolvulus arvensis,Field bindweed,CONAR,broadleaf,0,0,0
+V_2023,80,73,Hibiscus trionum,Flower-of-an-hour,HIBTR,broadleaf,0,0,0
+V_2023,80,73,Lysimachia arvensis,Scarlet pimpernel,ANGAR,broadleaf,0,0,0
+V_2023,80,73,Medicago lupulina,Black medic,MEDLU,broadleaf,0,0,0
+V_2023,80,73,Oxalis stricta,Yellow woodsorrel,OXAST,broadleaf,0,0,0
+V_2023,80,73,Stellaria media,Common chickweed,STEME,broadleaf,0,0,0
+O2E_2024,80,34,Hibiscus trionum,Flower-of-an-hour,HIBTR,broadleaf,10,12.5,29.41176470588235
+O2E_2024,80,34,Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,7,8.75,20.58823529411765
+O2E_2024,80,34,Cirsium arvense,Canada thistle,CIRAR,broadleaf,5,6.25,14.705882352941176
+O2E_2024,80,34,Oxalis stricta,Yellow woodsorrel,OXAST,broadleaf,5,6.25,14.705882352941176
+O2E_2024,80,34,Cyperus esculentus,Yellow nutsedge,CYPES,sedge,4,5,11.764705882352942
+O2E_2024,80,34,Persicaria maculosa,Ladysthumb,POLPE,broadleaf,4,5,11.764705882352942
+O2E_2024,80,34,Setaria pumila,Yellow foxtail,SETPU,grass,4,5,11.764705882352942
+O2E_2024,80,34,Taraxacum officinale,Common dandelion,TAROF,broadleaf,4,5,11.764705882352942
+O2E_2024,80,34,Acalypha rhomboidea,Virginia copperleaf,ACCRH,broadleaf,3,3.75,8.823529411764707
+O2E_2024,80,34,Panicum capillare,Witchgrass,PANCA,grass,2,2.5,5.882352941176471
+O2E_2024,80,34,Plantago major,Broadleaf plantain,PLAMA,broadleaf,2,2.5,5.882352941176471
+O2E_2024,80,34,Polygonum aviculare,Prostrate knotweed,POLAV,broadleaf,1,1.25,2.9411764705882355
+O2E_2024,80,34,Amaranthus retroflexus,Redroot pigweed,AMARE,broadleaf,0,0,0
+O2E_2024,80,34,Calystegia sepium,Hedge bindweed,CAGSE,broadleaf,0,0,0
+O2E_2024,80,34,Convolvulus arvensis,Field bindweed,CONAR,broadleaf,0,0,0
+O2E_2024,80,34,Fallopia convolvulus,Wild buckwheat,POLCO,broadleaf,0,0,0
+O2E_2024,80,34,Lolium multiflorum,Annual ryegrass,LOLMU,grass,0,0,0
+O2E_2024,80,34,Lysimachia arvensis,Scarlet pimpernel,ANGAR,broadleaf,0,0,0
+O2E_2024,80,34,Medicago lupulina,Black medic,MEDLU,broadleaf,0,0,0
+O2E_2024,80,34,Rumex crispus,Curly dock,RUMCR,broadleaf,0,0,0
+O2E_2024,80,34,Secale cereale,Cereal rye,SECCE,cereal_rye,0,0,0
+O2E_2024,80,34,Setaria faberi,Giant foxtail,SETFA,grass,0,0,0
+O2E_2024,80,34,Sonchus arvensis,Perennial sowthistle,SONAR,broadleaf,0,0,0
+O2E_2024,80,34,Stellaria media,Common chickweed,STEME,broadleaf,0,0,0
+O2W_2024,80,44,Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,19,23.75,43.18181818181818
+O2W_2024,80,44,Hibiscus trionum,Flower-of-an-hour,HIBTR,broadleaf,15,18.75,34.09090909090909
+O2W_2024,80,44,Persicaria maculosa,Ladysthumb,POLPE,broadleaf,12,15,27.272727272727273
+O2W_2024,80,44,Cyperus esculentus,Yellow nutsedge,CYPES,sedge,8,10,18.181818181818183
+O2W_2024,80,44,Plantago major,Broadleaf plantain,PLAMA,broadleaf,6,7.5,13.636363636363637
+O2W_2024,80,44,Oxalis stricta,Yellow woodsorrel,OXAST,broadleaf,5,6.25,11.363636363636363
+O2W_2024,80,44,Medicago lupulina,Black medic,MEDLU,broadleaf,4,5,9.090909090909092
+O2W_2024,80,44,Panicum capillare,Witchgrass,PANCA,grass,4,5,9.090909090909092
+O2W_2024,80,44,Stellaria media,Common chickweed,STEME,broadleaf,3,3.75,6.818181818181818
+O2W_2024,80,44,Polygonum aviculare,Prostrate knotweed,POLAV,broadleaf,2,2.5,4.545454545454546
+O2W_2024,80,44,Acalypha rhomboidea,Virginia copperleaf,ACCRH,broadleaf,1,1.25,2.272727272727273
+O2W_2024,80,44,Amaranthus retroflexus,Redroot pigweed,AMARE,broadleaf,1,1.25,2.272727272727273
+O2W_2024,80,44,Convolvulus arvensis,Field bindweed,CONAR,broadleaf,1,1.25,2.272727272727273
+O2W_2024,80,44,Lysimachia arvensis,Scarlet pimpernel,ANGAR,broadleaf,1,1.25,2.272727272727273
+O2W_2024,80,44,Taraxacum officinale,Common dandelion,TAROF,broadleaf,1,1.25,2.272727272727273
+O2W_2024,80,44,Calystegia sepium,Hedge bindweed,CAGSE,broadleaf,0,0,0
+O2W_2024,80,44,Cirsium arvense,Canada thistle,CIRAR,broadleaf,0,0,0
+O2W_2024,80,44,Fallopia convolvulus,Wild buckwheat,POLCO,broadleaf,0,0,0
+O2W_2024,80,44,Lolium multiflorum,Annual ryegrass,LOLMU,grass,0,0,0
+O2W_2024,80,44,Rumex crispus,Curly dock,RUMCR,broadleaf,0,0,0
+O2W_2024,80,44,Secale cereale,Cereal rye,SECCE,cereal_rye,0,0,0
+O2W_2024,80,44,Setaria faberi,Giant foxtail,SETFA,grass,0,0,0
+O2W_2024,80,44,Setaria pumila,Yellow foxtail,SETPU,grass,0,0,0
+O2W_2024,80,44,Sonchus arvensis,Perennial sowthistle,SONAR,broadleaf,0,0,0

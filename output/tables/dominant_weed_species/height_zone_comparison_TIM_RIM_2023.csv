@@ -1,0 +1,26 @@
+treatment,species,common_name,zone,n_plots,n_heights,mean_height_cm,se_height_cm
+RIM,Ambrosia artemisiifolia,Common ragweed,in_row,1,1,60,NA
+RIM,Ambrosia artemisiifolia,Common ragweed,inter_row,1,1,60,NA
+RIM,Cirsium arvense,Canada thistle,inter_row,1,1,30,NA
+RIM,Cyperus esculentus,Yellow nutsedge,in_row,1,1,70,NA
+RIM,Lolium multiflorum,Annual ryegrass,in_row,3,3,51.666666666666664,16.41476300299351
+RIM,Lolium multiflorum,Annual ryegrass,inter_row,2,2,40,5
+RIM,Plantago major,Broadleaf plantain,inter_row,1,1,10,NA
+RIM,Rumex crispus,Curly dock,inter_row,1,1,40,NA
+RIM,Secale cereale,Cereal rye,in_row,1,1,35,NA
+RIM,Secale cereale,Cereal rye,inter_row,2,3,16.25,3.75
+RIM,Setaria pumila,Yellow foxtail,inter_row,1,1,65,NA
+RIM,Taraxacum officinale,Common dandelion,in_row,3,4,35.833333333333336,6.821127309893708
+RIM,Taraxacum officinale,Common dandelion,inter_row,1,1,12,NA
+TIM,Ambrosia artemisiifolia,Common ragweed,in_row,4,7,58.75,4.269562819149833
+TIM,Ambrosia artemisiifolia,Common ragweed,inter_row,2,3,66.25,3.75
+TIM,Cyperus esculentus,Yellow nutsedge,in_row,3,3,60,5.773502691896258
+TIM,Cyperus esculentus,Yellow nutsedge,inter_row,1,1,55,NA
+TIM,Panicum capillare,Witchgrass,in_row,2,3,56.25,6.25
+TIM,Panicum capillare,Witchgrass,inter_row,3,5,27.166666666666668,6.300352723811933
+TIM,Persicaria maculosa,Ladysthumb,in_row,2,2,70,20
+TIM,Persicaria maculosa,Ladysthumb,inter_row,1,2,20,NA
+TIM,Plantago major,Broadleaf plantain,in_row,1,1,5,NA
+TIM,Plantago major,Broadleaf plantain,inter_row,4,4,11,0.5773502691896257
+TIM,Setaria pumila,Yellow foxtail,in_row,4,5,89.25,28.992455915289412
+TIM,Setaria pumila,Yellow foxtail,inter_row,3,5,19.333333333333332,4.0551750201988135

@@ -1,0 +1,29 @@
+species,common_name,eppo_code,functional_group,species_key,eppo_url
+Acalypha rhomboidea,Virginia copperleaf,ACCRH,broadleaf,acalypha_rhomboidea,https://gd.eppo.int/taxon/ACCRH
+Amaranthus retroflexus,Redroot pigweed,AMARE,broadleaf,amaranthus_retroflexus,https://gd.eppo.int/taxon/AMARE
+Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,ambrosia_artemisiifolia,https://gd.eppo.int/taxon/AMBEL
+Calystegia sepium,Hedge bindweed,CAGSE,broadleaf,calystegia_sepium,https://gd.eppo.int/taxon/CAGSE
+Chenopodium album,Common lambsquarters,CHEAL,broadleaf,chenopodium_album,https://gd.eppo.int/taxon/CHEAL
+Cirsium arvense,Canada thistle,CIRAR,broadleaf,cirsium_arvense,https://gd.eppo.int/taxon/CIRAR
+Convolvulus arvensis,Field bindweed,CONAR,broadleaf,convolvulus_arvensis,https://gd.eppo.int/taxon/CONAR
+Cyperus esculentus,Yellow nutsedge,CYPES,sedge,cyperus_esculentus,https://gd.eppo.int/taxon/CYPES
+Fallopia convolvulus,Wild buckwheat,POLCO,broadleaf,fallopia_convolvulus,https://gd.eppo.int/taxon/POLCO
+Hibiscus trionum,Flower-of-an-hour,HIBTR,broadleaf,hibiscus_trionum,https://gd.eppo.int/taxon/HIBTR
+Lolium multiflorum,Annual ryegrass,LOLMU,grass,lolium_multiflorum,https://gd.eppo.int/taxon/LOLMU
+Lysimachia arvensis,Scarlet pimpernel,ANGAR,broadleaf,lysimachia_arvensis,https://gd.eppo.int/taxon/ANGAR
+Medicago lupulina,Black medic,MEDLU,broadleaf,medicago_lupulina,https://gd.eppo.int/taxon/MEDLU
+Oxalis stricta,Yellow woodsorrel,OXAST,broadleaf,oxalis_stricta,https://gd.eppo.int/taxon/OXAST
+Panicum capillare,Witchgrass,PANCA,grass,panicum_capillare,https://gd.eppo.int/taxon/PANCA
+Persicaria maculosa,Ladysthumb,POLPE,broadleaf,persicaria_maculosa,https://gd.eppo.int/taxon/POLPE
+Plantago major,Broadleaf plantain,PLAMA,broadleaf,plantago_major,https://gd.eppo.int/taxon/PLAMA
+Polygonum aviculare,Prostrate knotweed,POLAV,broadleaf,polygonum_aviculare,https://gd.eppo.int/taxon/POLAV
+Rumex crispus,Curly dock,RUMCR,broadleaf,rumex_crispus,https://gd.eppo.int/taxon/RUMCR
+Secale cereale,Cereal rye,SECCE,cereal_rye,secale_cereale,https://gd.eppo.int/taxon/SECCE
+Setaria faberi,Giant foxtail,SETFA,grass,setaria_faberi,https://gd.eppo.int/taxon/SETFA
+Setaria pumila,Yellow foxtail,SETPU,grass,setaria_pumila,https://gd.eppo.int/taxon/SETPU
+Setaria viridis,Green foxtail,SETVI,grass,setaria_viridis,https://gd.eppo.int/taxon/SETVI
+Sinapis arvensis,Wild mustard,SINAR,broadleaf,sinapis_arvensis,https://gd.eppo.int/taxon/SINAR
+Sonchus arvensis,Perennial sowthistle,SONAR,broadleaf,sonchus_arvensis,https://gd.eppo.int/taxon/SONAR
+Stellaria media,Common chickweed,STEME,broadleaf,stellaria_media,https://gd.eppo.int/taxon/STEME
+Taraxacum officinale,Common dandelion,TAROF,broadleaf,taraxacum_officinale,https://gd.eppo.int/taxon/TAROF
+Trifolium repens,White clover,TRFRE,broadleaf,trifolium_repens,https://gd.eppo.int/taxon/TRFRE

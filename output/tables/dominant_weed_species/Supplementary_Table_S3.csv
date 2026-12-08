@@ -1,0 +1,25 @@
+species,common_name,eppo_code,V_2023_n_dominant,V_2023_frequency_pct,O2E_2024_n_dominant,O2E_2024_frequency_pct,O2W_2024_n_dominant,O2W_2024_frequency_pct
+Acalypha rhomboidea,Virginia copperleaf,ACCRH,0,0,3,3.75,1,1.25
+Amaranthus retroflexus,Redroot pigweed,AMARE,0,0,0,0,1,1.25
+Ambrosia artemisiifolia,Common ragweed,AMBEL,31,38.75,7,8.75,19,23.75
+Calystegia sepium,Hedge bindweed,CAGSE,4,5,0,0,0,0
+Cirsium arvense,Canada thistle,CIRAR,1,1.25,5,6.25,0,0
+Convolvulus arvensis,Field bindweed,CONAR,0,0,0,0,1,1.25
+Cyperus esculentus,Yellow nutsedge,CYPES,12,15,4,5,8,10
+Fallopia convolvulus,Wild buckwheat,POLCO,1,1.25,0,0,0,0
+Hibiscus trionum,Flower-of-an-hour,HIBTR,0,0,10,12.5,15,18.75
+Lolium multiflorum,Annual ryegrass,LOLMU,8,10,0,0,0,0
+Lysimachia arvensis,Scarlet pimpernel,ANGAR,0,0,0,0,1,1.25
+Medicago lupulina,Black medic,MEDLU,0,0,0,0,4,5
+Oxalis stricta,Yellow woodsorrel,OXAST,0,0,5,6.25,5,6.25
+Panicum capillare,Witchgrass,PANCA,8,10,2,2.5,4,5
+Persicaria maculosa,Ladysthumb,POLPE,6,7.5,4,5,12,15
+Plantago major,Broadleaf plantain,PLAMA,6,7.5,2,2.5,6,7.5
+Polygonum aviculare,Prostrate knotweed,POLAV,1,1.25,1,1.25,2,2.5
+Rumex crispus,Curly dock,RUMCR,3,3.75,0,0,0,0
+Secale cereale,Cereal rye,SECCE,6,7.5,0,0,0,0
+Setaria faberi,Giant foxtail,SETFA,5,6.25,0,0,0,0
+Setaria pumila,Yellow foxtail,SETPU,15,18.75,4,5,0,0
+Sonchus arvensis,Perennial sowthistle,SONAR,2,2.5,0,0,0,0
+Stellaria media,Common chickweed,STEME,0,0,0,0,3,3.75
+Taraxacum officinale,Common dandelion,TAROF,14,17.5,4,5,1,1.25

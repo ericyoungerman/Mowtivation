@@ -1,0 +1,13 @@
+site_year,treatment,zone,n_zones,n_vegetated_zones,species,common_name,eppo_code,functional_group,n_dominant,frequency_pct,conditional_pct
+V_2023,TIM,in_row,8,8,Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,7,87.5,87.5
+V_2023,TIM,in_row,8,8,Setaria pumila,Yellow foxtail,SETPU,grass,5,62.5,62.5
+V_2023,TIM,in_row,8,8,Cyperus esculentus,Yellow nutsedge,CYPES,sedge,3,37.5,37.5
+V_2023,TIM,in_row,8,8,Panicum capillare,Witchgrass,PANCA,grass,3,37.5,37.5
+V_2023,TIM,in_row,8,8,Persicaria maculosa,Ladysthumb,POLPE,broadleaf,2,25,25
+V_2023,TIM,in_row,8,8,Plantago major,Broadleaf plantain,PLAMA,broadleaf,1,12.5,12.5
+V_2023,TIM,inter_row,8,8,Panicum capillare,Witchgrass,PANCA,grass,5,62.5,62.5
+V_2023,TIM,inter_row,8,8,Setaria pumila,Yellow foxtail,SETPU,grass,5,62.5,62.5
+V_2023,TIM,inter_row,8,8,Plantago major,Broadleaf plantain,PLAMA,broadleaf,4,50,50
+V_2023,TIM,inter_row,8,8,Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,3,37.5,37.5
+V_2023,TIM,inter_row,8,8,Persicaria maculosa,Ladysthumb,POLPE,broadleaf,2,25,25
+V_2023,TIM,inter_row,8,8,Cyperus esculentus,Yellow nutsedge,CYPES,sedge,1,12.5,12.5

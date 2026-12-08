@@ -1,0 +1,25 @@
+n_zones,n_vegetated_zones,species,common_name,eppo_code,functional_group,n_dominant,frequency_pct,conditional_pct
+240,151,Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,57,23.75,37.74834437086093
+240,151,Hibiscus trionum,Flower-of-an-hour,HIBTR,broadleaf,25,10.416666666666666,16.556291390728475
+240,151,Cyperus esculentus,Yellow nutsedge,CYPES,sedge,24,10,15.894039735099337
+240,151,Persicaria maculosa,Ladysthumb,POLPE,broadleaf,22,9.166666666666666,14.56953642384106
+240,151,Setaria pumila,Yellow foxtail,SETPU,grass,19,7.916666666666667,12.582781456953642
+240,151,Taraxacum officinale,Common dandelion,TAROF,broadleaf,19,7.916666666666667,12.582781456953642
+240,151,Panicum capillare,Witchgrass,PANCA,grass,14,5.833333333333333,9.271523178807946
+240,151,Plantago major,Broadleaf plantain,PLAMA,broadleaf,14,5.833333333333333,9.271523178807946
+240,151,Oxalis stricta,Yellow woodsorrel,OXAST,broadleaf,10,4.166666666666667,6.622516556291391
+240,151,Lolium multiflorum,Annual ryegrass,LOLMU,grass,8,3.3333333333333335,5.298013245033113
+240,151,Cirsium arvense,Canada thistle,CIRAR,broadleaf,6,2.5,3.9735099337748343
+240,151,Secale cereale,Cereal rye,SECCE,cereal_rye,6,2.5,3.9735099337748343
+240,151,Setaria faberi,Giant foxtail,SETFA,grass,5,2.0833333333333335,3.3112582781456954
+240,151,Acalypha rhomboidea,Virginia copperleaf,ACCRH,broadleaf,4,1.6666666666666667,2.6490066225165565
+240,151,Calystegia sepium,Hedge bindweed,CAGSE,broadleaf,4,1.6666666666666667,2.6490066225165565
+240,151,Medicago lupulina,Black medic,MEDLU,broadleaf,4,1.6666666666666667,2.6490066225165565
+240,151,Polygonum aviculare,Prostrate knotweed,POLAV,broadleaf,4,1.6666666666666667,2.6490066225165565
+240,151,Rumex crispus,Curly dock,RUMCR,broadleaf,3,1.25,1.9867549668874172
+240,151,Stellaria media,Common chickweed,STEME,broadleaf,3,1.25,1.9867549668874172
+240,151,Sonchus arvensis,Perennial sowthistle,SONAR,broadleaf,2,0.8333333333333334,1.3245033112582782
+240,151,Amaranthus retroflexus,Redroot pigweed,AMARE,broadleaf,1,0.4166666666666667,0.6622516556291391
+240,151,Convolvulus arvensis,Field bindweed,CONAR,broadleaf,1,0.4166666666666667,0.6622516556291391
+240,151,Fallopia convolvulus,Wild buckwheat,POLCO,broadleaf,1,0.4166666666666667,0.6622516556291391
+240,151,Lysimachia arvensis,Scarlet pimpernel,ANGAR,broadleaf,1,0.4166666666666667,0.6622516556291391

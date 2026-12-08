@@ -1,0 +1,10 @@
+site_year,zone_id,n_missing,recorded_cover_sum
+V_2023,V_2023_101_B_inter_row,0,60
+V_2023,V_2023_401_B_in_row,1,NA
+V_2023,V_2023_405_A_in_row,0,60
+V_2023,V_2023_405_A_inter_row,0,55
+O2E_2024,O2E_2024_102_B_in_row,3,NA
+O2E_2024,O2E_2024_305_A_inter_row,0,30
+O2W_2024,O2W_2024_301_A_inter_row,0,5
+O2W_2024,O2W_2024_305_A_inter_row,0,60
+O2W_2024,O2W_2024_401_B_inter_row,0,55

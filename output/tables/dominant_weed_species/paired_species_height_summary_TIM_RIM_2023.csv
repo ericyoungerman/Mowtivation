@@ -1,0 +1,11 @@
+treatment,species,common_name,n_paired_plots,mean_in_row_cm,mean_inter_row_cm,mean_inter_minus_in_cm,se_difference_cm
+RIM,Ambrosia artemisiifolia,Common ragweed,1,60,60,0,NA
+RIM,Lolium multiflorum,Annual ryegrass,2,47.5,40,-7.5,22.5
+RIM,Secale cereale,Cereal rye,1,35,12.5,-22.5,NA
+RIM,Taraxacum officinale,Common dandelion,1,45,12,-33,NA
+TIM,Ambrosia artemisiifolia,Common ragweed,2,55,66.25,11.25,8.75
+TIM,Cyperus esculentus,Yellow nutsedge,1,60,55,-5,NA
+TIM,Panicum capillare,Witchgrass,1,62.5,39,-23.5,NA
+TIM,Persicaria maculosa,Ladysthumb,1,90,20,-70,NA
+TIM,Plantago major,Broadleaf plantain,1,5,10,5,NA
+TIM,Setaria pumila,Yellow foxtail,3,89,19.333333333333332,-69.66666666666667,44.39344295926796

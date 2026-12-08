@@ -1,0 +1,11 @@
+site_year,plot,subsample,zone,species,source_sheet,source_row,species_height_cm,species_recorded_cover_pct
+V_2023,202,A,inter_row,Ambrosia artemisiifolia,dominant_weed_2023V,29,NA,30
+V_2023,202,A,inter_row,Taraxacum officinale,dominant_weed_2023V,30,NA,15
+V_2023,202,A,inter_row,Lolium multiflorum,dominant_weed_2023V,31,NA,5
+V_2023,204,A,in_row,Setaria faberi,dominant_weed_2023V,40,NA,15
+V_2023,401,B,in_row,Calystegia sepium,dominant_weed_2023V,60,40,NA
+O2E_2024,102,B,in_row,Ambrosia artemisiifolia,dominant_weed_2024O2E,7,65,NA
+O2E_2024,102,B,in_row,Persicaria maculosa,dominant_weed_2024O2E,8,25,NA
+O2E_2024,102,B,in_row,Hibiscus trionum,dominant_weed_2024O2E,9,25,NA
+O2E_2024,305,A,inter_row,Oxalis stricta,dominant_weed_2024O2E,42,NA,10
+O2E_2024,305,A,inter_row,Acalypha rhomboidea,dominant_weed_2024O2E,43,NA,20
