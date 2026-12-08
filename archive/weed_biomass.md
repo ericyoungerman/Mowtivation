@@ -17,12 +17,30 @@ Weed biomass
     diagnostics](#split-plot-tweedie-model-and-diagnostics)
   - [Joint tests, estimates, and
     contrasts](#joint-tests-estimates-and-contrasts)
+  - [Dispersion sensitivity](#dispersion-sensitivity)
   - [Inter-row weed biomass figure](#inter-row-weed-biomass-figure)
 - [In-row weed biomass: descriptive
   only](#in-row-weed-biomass-descriptive-only)
 - [Combined observed weed biomass
   figure](#combined-observed-weed-biomass-figure)
+- [Manuscript Table 3](#manuscript-table-3)
 - [Interpretation and limitations](#interpretation-and-limitations)
+- [Supplementary analysis: 2023 Field
+  V](#supplementary-analysis-2023-field-v)
+  - [Paired whole-plot cropping system
+    contrasts](#paired-whole-plot-cropping-system-contrasts)
+  - [Split-plot ANOVA](#split-plot-anova)
+  - [Field V observed weed biomass
+    figures](#field-v-observed-weed-biomass-figures)
+  - [Field V candidate manuscript
+    figures](#field-v-candidate-manuscript-figures)
+  - [Interpretation](#interpretation)
+- [Supplementary exploratory analysis: cropping system contrasts across
+  site-years](#supplementary-exploratory-analysis-cropping-system-contrasts-across-site-years)
+  - [Block-level differences and site-year
+    contrasts](#block-level-differences-and-site-year-contrasts)
+  - [Cropping system contrast figure across
+    site-years](#cropping-system-contrast-figure-across-site-years)
 - [Reproducibility](#reproducibility)
 
 # Question and experimental design
@@ -35,7 +53,7 @@ inferential models were unstable or showed residual problems.
 
 The experiment included three site-years and four blocks per site-year.
 Cereal rye termination was assigned to whole plots within blocks:
-roller-crimped (rolled) or moldboard-plowed (tilled). Within rolled
+rolled-crimped (rolled) or moldboard-plowed (tilled). Within rolled
 whole plots, management subplots received no supplemental weed control
 (RNO), inter-row mowing (RIM), or high-residue cultivation (RIC). Within
 tilled whole plots, subplots received mowing (TIM) or cultivation (TIC).
@@ -43,28 +61,37 @@ Thus, the five systems are not a fully crossed factorial. Comparisons
 involving different termination methods require whole-plot replication;
 comparisons within a termination method use subplot replication.
 
-In 2023, an operations error caused one subplot randomized to RNO to
-receive RIC (high-residue cultivation). The primary analysis retains its
-original randomized treatment label. RIC received one late cultivation
-rather than the intended repeated cultivation schedule. Interpretation
-therefore concerns management as implemented; subplot assignments should
-be cross-checked against the field randomization map.
+In 2023, an operations error involved the RNO and RIC subplots in one
+block. As previously documented, a subplot assigned to RNO received
+high-residue cultivation. The primary analysis retains the original
+randomized treatment labels. RIC received one late cultivation rather
+than the intended repeated cultivation schedule; interpretation accounts
+for this implementation deviation.
+
+The original randomized layout was reused across three physically
+separate field areas. Independent randomization across site-years cannot
+be assumed. Model-based inference assumes independent errors at
+corresponding positions across fields and no systematic association
+between treatment placement and unmodeled field gradients after
+accounting for the design. This limitation will be discussed with Matt
+before manuscript finalization.
 
 # Analysis overview
 
 Total weed biomass is the primary response, analyzed with a split-plot
 Tweedie GLMM with site-year-specific dispersion. Inter-row weed biomass
 is a secondary response analyzed with a full treatment × site-year
-Tweedie GLMM and common dispersion. In-row biomass is summarized
-descriptively because exploratory inferential fits were unstable or
-showed residual problems.
+Tweedie GLMM and site-year-specific dispersion; the common-dispersion
+fit is a sensitivity check. In-row biomass is summarized descriptively
+because exploratory inferential fits were unstable or showed residual
+problems.
 
 The three original hypothesis-driven comparisons are TIC versus TIM, RIM
 versus RNO, and RIC versus RNO. Because the treatment × site-year
 interactions are retained, these contrasts are estimated within
-site-years. They use unadjusted, two-sided Wald tests (LSD-style);
-exploratory all-pairs comparisons are used only to annotate figures with
-compact-letter displays (CLDs). These CLDs are unadjusted, not
+site-years. They use unadjusted, two-sided Wald tests; exploratory
+all-pairs comparisons are used to annotate figures and manuscript Table
+3 with compact-letter displays (CLDs). These CLDs are unadjusted, not
 familywise-error controlled, and do not establish equivalence.
 
 Observed means and SEs describe measurements, while estimated means and
@@ -89,9 +116,9 @@ conflicts_prefer(dplyr::select)
 method_levels <- c("Roller-crimper", "Moldboard plow")
 treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
 experiment_labels <- c(
-  V_2023 = "2023 – Field V",
-  O2E_2024 = "2024 – Field O2 East",
-  O2W_2024 = "2024 – Field O2 West"
+  V_2023 = "2023 Field V",
+  O2E_2024 = "2024 Field O2 East",
+  O2W_2024 = "2024 Field O2 West"
 )
 method_lookup <- c(
   RNO = "Roller-crimper", RIM = "Roller-crimper",
@@ -104,7 +131,7 @@ treatment_colors <- setNames(
 theme_set(theme_classic(base_size = 16))
 show_table <- function(x, caption, digits = 1) {
   # Format p-values for display only; CSV exports retain numeric precision.
-  p_cols <- intersect(names(x), c("p.value", "Pr(>Chisq)"))
+  p_cols <- intersect(names(x), c("p.value", "Pr(>Chisq)", "primary_p", "common_p"))
   for (nm in p_cols) {
     x[[nm]] <- ifelse(
       is.na(x[[nm]]), NA_character_,
@@ -122,7 +149,11 @@ dir.create(tab_dir, recursive = TRUE, showWarnings = FALSE)
 
 The processed data are assumed already converted to kg/ha. Do not
 convert these quantities again. Check the source and units against
-`data_prep.Rmd`.
+`data_prep.Rmd`. The independent audit confirmed that the combined
+workbook reconciled two 2023 Field V totals using their original zone
+masses: plot 103 (RIM), 3.92 to 7.84 g, and plot 303 (RIC), 20.92 to
+28.41 g. The zone masses were unchanged. The processed totals already
+reflect these reconciliations; no additional correction is applied here.
 
 ``` r
 processed_file <- here("data", "processed", "combined_processed.rds")
@@ -137,7 +168,7 @@ show_table(
 
 | input                                 | MD5                              |
 |:--------------------------------------|:---------------------------------|
-| data/processed/combined_processed.rds | 217fbf0aa2d75c95b9463ee4a0f0bbb8 |
+| data/processed/combined_processed.rds | 47c3f8580412ddc012033b8fe3b4dc58 |
 
 Processed-data provenance
 
@@ -249,14 +280,14 @@ show_table(total_summary, "Observed total weed biomass (kg/ha)")
 | V_2023    | RIC       |       4 |       0 |        463.4 |      108.4 |
 | V_2023    | TIM       |       4 |       0 |       1184.3 |      309.7 |
 | V_2023    | TIC       |       4 |       0 |        853.7 |      307.1 |
-| O2E_2024  | RNO       |       4 |       2 |        124.8 |      224.3 |
+| O2E_2024  | RNO       |       4 |       2 |        116.5 |      229.0 |
 | O2E_2024  | RIM       |       4 |       0 |         24.2 |       28.9 |
-| O2E_2024  | RIC       |       4 |       2 |          2.3 |        2.8 |
+| O2E_2024  | RIC       |       4 |       2 |         10.6 |       19.0 |
 | O2E_2024  | TIM       |       4 |       0 |        132.8 |      167.7 |
 | O2E_2024  | TIC       |       4 |       0 |         93.7 |      172.5 |
-| O2W_2024  | RNO       |       4 |       0 |        247.2 |      444.5 |
+| O2W_2024  | RNO       |       4 |       0 |        414.5 |      482.2 |
 | O2W_2024  | RIM       |       4 |       0 |         87.8 |      138.8 |
-| O2W_2024  | RIC       |       4 |       2 |        272.2 |      353.9 |
+| O2W_2024  | RIC       |       4 |       2 |        104.9 |      164.0 |
 | O2W_2024  | TIM       |       4 |       0 |        195.0 |       78.9 |
 | O2W_2024  | TIC       |       4 |       1 |         12.2 |       22.6 |
 
@@ -301,8 +332,8 @@ show_table(
 
 | model                 |  df |    AIC |
 |:----------------------|----:|-------:|
-| total_weed_model_full |  19 | 720.12 |
-| weed_model_disp       |  21 | 707.90 |
+| total_weed_model_full |  19 | 721.14 |
+| weed_model_disp       |  21 | 709.37 |
 
 Comparison of Tweedie dispersion specifications
 
@@ -317,11 +348,11 @@ anova(total_weed_model_full, weed_model_disp)
     ## weed_model_disp: weed_biomass_kg_ha ~ treatment * site_year + (1 | block_id) + , zi=~0, disp=~1
     ## weed_model_disp:     (1 | main_plot_id), zi=~0, disp=~site_year
     ##                       Df    AIC    BIC  logLik deviance  Chisq Chi Df
-    ## total_weed_model_full 19 720.12 759.92 -341.06   682.12              
-    ## weed_model_disp       21 707.90 751.88 -332.95   665.90 16.229      2
+    ## total_weed_model_full 19 721.14 760.93 -341.57   683.14              
+    ## weed_model_disp       21 709.37 753.35 -333.69   667.37 15.769      2
     ##                       Pr(>Chisq)    
     ## total_weed_model_full               
-    ## weed_model_disp        0.0002992 ***
+    ## weed_model_disp        0.0003766 ***
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
@@ -348,15 +379,15 @@ print(VarCorr(weed_model_disp))
     ## 
     ## Conditional model:
     ##  Groups       Name        Std.Dev.  
-    ##  block_id     (Intercept) 2.9423e-05
-    ##  main_plot_id (Intercept) 3.8893e-05
+    ##  block_id     (Intercept) 3.4876e-05
+    ##  main_plot_id (Intercept) 4.1560e-05
 
 ``` r
 print(glmmTMB::family_params(weed_model_disp))
 ```
 
     ## Tweedie power 
-    ##      1.738035
+    ##      1.733518
 
 ``` r
 set.seed(123)
@@ -377,7 +408,7 @@ DHARMa::testDispersion(total_weed_resid)
     ##  simulated
     ## 
     ## data:  simulationOutput
-    ## dispersion = 0.70205, p-value = 0.488
+    ## dispersion = 0.6295, p-value = 0.326
     ## alternative hypothesis: two.sided
 
 ``` r
@@ -391,7 +422,7 @@ DHARMa::testZeroInflation(total_weed_resid)
     ##  simulation under H0 = fitted model
     ## 
     ## data:  simulationOutput
-    ## ratioObsSim = 0.91027, p-value = 0.954
+    ## ratioObsSim = 0.90276, p-value = 0.966
     ## alternative hypothesis: two.sided
 
 ``` r
@@ -404,7 +435,7 @@ DHARMa::testUniformity(total_weed_resid)
     ##  Exact one-sample Kolmogorov-Smirnov test
     ## 
     ## data:  simulationOutput$scaledResiduals
-    ## D = 0.064, p-value = 0.9534
+    ## D = 0.062, p-value = 0.9642
     ## alternative hypothesis: two-sided
 
 ``` r
@@ -417,11 +448,11 @@ DHARMa::plotResiduals(total_weed_resid, form = weed_data$site_year)
 
 The Type III tests assess treatment, site-year, and their interaction.
 The three original hypothesis-driven comparisons are evaluated within
-site-years using unadjusted, two-sided Wald tests (LSD-style). The
-contrasts are specified in the same direction as the soybean biomass
-Rmd. Model estimates are ratios after back-transformation because the
-Tweedie models use a log link. These tests do not control the familywise
-error rate, and tests involving different termination methods rely on
+site-years using unadjusted, two-sided Wald tests. The contrasts are
+specified in the same direction as the soybean biomass Rmd. Model
+estimates are ratios after back-transformation because the Tweedie
+models use a log link. These tests do not control the familywise error
+rate, and tests involving different termination methods rely on
 whole-plot replication.
 
 ``` r
@@ -433,10 +464,10 @@ show_table(as.data.frame(total_weed_anova) |>
 
 | Effect              |   Chisq |  Df | Pr(\>Chisq) |
 |:--------------------|--------:|----:|:------------|
-| (Intercept)         | 845.201 |   1 | \<0.001     |
-| treatment           |  14.321 |   4 | 0.006       |
-| site_year           |  66.700 |   2 | \<0.001     |
-| treatment:site_year |  21.439 |   8 | 0.006       |
+| (Intercept)         | 902.778 |   1 | \<0.001     |
+| treatment           |  14.550 |   4 | 0.006       |
+| site_year           |  60.866 |   2 | \<0.001     |
+| treatment:site_year |  17.493 |   8 | 0.025       |
 
 Total weed biomass: Type III tests
 
@@ -452,21 +483,21 @@ show_table(
 
 | treatment | site_year | response |     SE |  df | asymp.LCL | asymp.UCL |
 |:----------|:----------|---------:|-------:|----:|----------:|----------:|
-| RNO       | V_2023    |   419.55 | 102.84 | Inf |    259.49 |    678.33 |
-| RIM       | V_2023    |   257.75 |  67.35 | Inf |    154.45 |    430.13 |
-| RIC       | V_2023    |   463.35 | 112.11 | Inf |    288.37 |    744.51 |
-| TIM       | V_2023    |  1184.35 | 253.42 | Inf |    778.65 |   1801.43 |
-| TIC       | V_2023    |   853.72 | 190.68 | Inf |    551.06 |   1322.62 |
-| RNO       | O2E_2024  |   124.75 |  82.21 | Inf |     34.28 |    453.95 |
-| RIM       | O2E_2024  |    24.22 |  19.79 | Inf |      4.89 |    120.10 |
-| RIC       | O2E_2024  |     2.27 |   2.53 | Inf |      0.26 |     20.17 |
-| TIM       | O2E_2024  |   132.85 |  86.83 | Inf |     36.90 |    478.33 |
-| TIC       | O2E_2024  |    93.73 |  64.13 | Inf |     24.52 |    358.29 |
-| RNO       | O2W_2024  |   247.20 | 162.09 | Inf |     68.37 |    893.72 |
-| RIM       | O2W_2024  |    87.77 |  65.92 | Inf |     20.14 |    382.47 |
-| RIC       | O2W_2024  |   272.25 | 176.28 | Inf |     76.53 |    968.52 |
-| TIM       | O2W_2024  |   195.00 | 131.90 | Inf |     51.79 |    734.18 |
-| TIC       | O2W_2024  |    12.15 |  11.82 | Inf |      1.80 |     81.81 |
+| RNO       | V_2023    |   419.55 | 102.78 | Inf |    259.57 |    678.12 |
+| RIM       | V_2023    |   257.75 |  67.38 | Inf |    154.41 |    430.24 |
+| RIC       | V_2023    |   463.35 | 112.02 | Inf |    288.49 |    744.21 |
+| TIM       | V_2023    |  1184.35 | 252.67 | Inf |    779.62 |   1799.18 |
+| TIC       | V_2023    |   853.72 | 190.25 | Inf |    551.60 |   1321.32 |
+| RNO       | O2E_2024  |   116.48 |  81.17 | Inf |     29.72 |    456.51 |
+| RIM       | O2E_2024  |    24.22 |  20.81 | Inf |      4.50 |    130.48 |
+| RIC       | O2E_2024  |    10.55 |  10.13 | Inf |      1.61 |     69.21 |
+| TIM       | O2E_2024  |   132.85 |  90.98 | Inf |     34.71 |    508.47 |
+| TIC       | O2E_2024  |    93.72 |  67.24 | Inf |     22.97 |    382.38 |
+| RNO       | O2W_2024  |   414.52 | 244.41 | Inf |    130.52 |   1316.50 |
+| RIM       | O2W_2024  |    87.77 |  63.64 | Inf |     21.19 |    363.55 |
+| RIC       | O2W_2024  |   104.92 |  74.29 | Inf |     26.19 |    420.31 |
+| TIM       | O2W_2024  |   195.00 | 127.13 | Inf |     54.34 |    699.77 |
+| TIC       | O2W_2024  |    12.15 |  11.47 | Inf |      1.91 |     77.24 |
 
 Estimated total weed biomass by treatment and site-year
 
@@ -490,15 +521,15 @@ show_table(total_weed_targeted_table,
 
 | contrast  | site_year | ratio |    SE |  df | asymp.LCL | asymp.UCL | null | z.ratio | p.value |
 |:----------|:----------|------:|------:|----:|----------:|----------:|-----:|--------:|:--------|
-| TIC / TIM | V_2023    | 0.721 | 0.223 | Inf |     0.393 |     1.322 |    1 |  -1.058 | 0.290   |
+| TIC / TIM | V_2023    | 0.721 | 0.222 | Inf |     0.394 |     1.320 |    1 |  -1.061 | 0.289   |
 | RIM / RNO | V_2023    | 0.614 | 0.220 | Inf |     0.304 |     1.240 |    1 |  -1.360 | 0.174   |
-| RIC / RNO | V_2023    | 1.104 | 0.380 | Inf |     0.562 |     2.169 |    1 |   0.288 | 0.773   |
-| TIC / TIM | O2E_2024  | 0.705 | 0.668 | Inf |     0.110 |     4.507 |    1 |  -0.369 | 0.712   |
-| RIM / RNO | O2E_2024  | 0.194 | 0.204 | Inf |     0.025 |     1.519 |    1 |  -1.562 | 0.118   |
-| RIC / RNO | O2E_2024  | 0.018 | 0.024 | Inf |     0.001 |     0.230 |    1 |  -3.095 | 0.002   |
-| TIC / TIM | O2W_2024  | 0.062 | 0.074 | Inf |     0.006 |     0.636 |    1 |  -2.342 | 0.019   |
-| RIM / RNO | O2W_2024  | 0.355 | 0.354 | Inf |     0.050 |     2.506 |    1 |  -1.039 | 0.299   |
-| RIC / RNO | O2W_2024  | 1.101 | 1.015 | Inf |     0.181 |     6.704 |    1 |   0.105 | 0.917   |
+| RIC / RNO | V_2023    | 1.104 | 0.380 | Inf |     0.563 |     2.168 |    1 |   0.289 | 0.773   |
+| TIC / TIM | O2E_2024  | 0.705 | 0.700 | Inf |     0.101 |     4.928 |    1 |  -0.352 | 0.725   |
+| RIM / RNO | O2E_2024  | 0.208 | 0.230 | Inf |     0.024 |     1.818 |    1 |  -1.419 | 0.156   |
+| RIC / RNO | O2E_2024  | 0.091 | 0.107 | Inf |     0.009 |     0.926 |    1 |  -2.025 | 0.043   |
+| TIC / TIM | O2W_2024  | 0.062 | 0.071 | Inf |     0.007 |     0.590 |    1 |  -2.420 | 0.016   |
+| RIM / RNO | O2W_2024  | 0.212 | 0.198 | Inf |     0.034 |     1.322 |    1 |  -1.661 | 0.097   |
+| RIC / RNO | O2W_2024  | 0.253 | 0.233 | Inf |     0.042 |     1.540 |    1 |  -1.491 | 0.136   |
 
 Hypothesis-driven total weed biomass comparisons (unadjusted)
 
@@ -555,14 +586,14 @@ show_table(
 | V_2023    | RIC       |       4 |       0 |        293.3 |      171.4 |
 | V_2023    | TIM       |       4 |       0 |        522.1 |      258.7 |
 | V_2023    | TIC       |       4 |       2 |          3.8 |        7.0 |
-| O2E_2024  | RNO       |       4 |       2 |        124.8 |      224.3 |
+| O2E_2024  | RNO       |       4 |       2 |        116.5 |      229.0 |
 | O2E_2024  | RIM       |       4 |       0 |         24.1 |       29.0 |
-| O2E_2024  | RIC       |       4 |       2 |          1.7 |        2.8 |
+| O2E_2024  | RIC       |       4 |       2 |         10.0 |       19.3 |
 | O2E_2024  | TIM       |       4 |       1 |        116.0 |      162.0 |
 | O2E_2024  | TIC       |       4 |       2 |         30.4 |       58.0 |
-| O2W_2024  | RNO       |       4 |       0 |        220.8 |      391.8 |
+| O2W_2024  | RNO       |       4 |       0 |        384.2 |      443.4 |
 | O2W_2024  | RIM       |       4 |       0 |         22.8 |       23.9 |
-| O2W_2024  | RIC       |       4 |       2 |        214.5 |      347.9 |
+| O2W_2024  | RIC       |       4 |       2 |         51.1 |       63.2 |
 | O2W_2024  | TIM       |       4 |       0 |        146.0 |       57.1 |
 | O2W_2024  | TIC       |       4 |       2 |          0.5 |        0.7 |
 
@@ -595,7 +626,14 @@ Inter-row weed biomass: zero observations
 
 ## Split-plot Tweedie model and diagnostics
 
-The retained treatment × site-year Tweedie model uses common dispersion.
+The primary treatment × site-year Tweedie model allows dispersion to
+vary by site-year. The independent audit found moderate likelihood
+support for this structure (AIC 610.28 versus 613.36; likelihood-ratio p
+= 0.0291), with clean convergence and satisfactory simulation
+diagnostics in both fits. BIC slightly favored pooling. Model selection
+is based on the variance structure, not the significance of individual
+contrasts. The common-dispersion model is retained for sensitivity
+analysis.
 
 ``` r
 interrow_weed_model_full <- glmmTMB(
@@ -607,52 +645,113 @@ interrow_weed_model_full <- glmmTMB(
   data = weed_data
 )
 
-# Convergence checks (fail early if the retained model is not regular)
-stopifnot(interrow_weed_model_full$fit$convergence == 0L)
-stopifnot(isTRUE(interrow_weed_model_full$sdr$pdHess))
-cat("Optimizer message:", interrow_weed_model_full$fit$message, "\n")
+interrow_weed_model_disp <- update(
+  interrow_weed_model_full, dispformula = ~ site_year
+)
+
+show_table(
+  as.data.frame(AIC(interrow_weed_model_full, interrow_weed_model_disp)) |>
+    tibble::rownames_to_column("model"),
+  "Inter-row Tweedie dispersion comparison", digits = 2
+)
 ```
 
-    ## Optimizer message: relative convergence (4)
+| model                    |  df |    AIC |
+|:-------------------------|----:|-------:|
+| interrow_weed_model_full |  19 | 611.97 |
+| interrow_weed_model_disp |  21 | 607.80 |
+
+Inter-row Tweedie dispersion comparison
 
 ``` r
-# Random-effect variance estimates
-VarCorr(interrow_weed_model_full)
+BIC(interrow_weed_model_full, interrow_weed_model_disp)
+```
+
+    ##                          df      BIC
+    ## interrow_weed_model_full 19 651.7597
+    ## interrow_weed_model_disp 21 651.7844
+
+``` r
+anova(interrow_weed_model_full, interrow_weed_model_disp)
+```
+
+    ## Data: weed_data
+    ## Models:
+    ## interrow_weed_model_full: interrow_weed_biomass_kg_ha ~ treatment * site_year + (1 | block_id) + , zi=~0, disp=~1
+    ## interrow_weed_model_full:     (1 | main_plot_id), zi=~0, disp=~site_year
+    ## interrow_weed_model_disp: interrow_weed_biomass_kg_ha ~ treatment * site_year + (1 | block_id) + , zi=~0, disp=~1
+    ## interrow_weed_model_disp:     (1 | main_plot_id), zi=~0, disp=~site_year
+    ##                          Df    AIC    BIC  logLik deviance  Chisq Chi Df
+    ## interrow_weed_model_full 19 611.97 651.76 -286.98   573.97              
+    ## interrow_weed_model_disp 21 607.80 651.78 -282.90   565.80 8.1639      2
+    ##                          Pr(>Chisq)  
+    ## interrow_weed_model_full             
+    ## interrow_weed_model_disp    0.01687 *
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+``` r
+# Check both the primary and supporting fits.
+for (fit in list(interrow_weed_model_full, interrow_weed_model_disp)) {
+  stopifnot(fit$fit$convergence == 0L, isTRUE(fit$sdr$pdHess))
+  print(VarCorr(fit))
+}
 ```
 
     ## 
     ## Conditional model:
     ##  Groups       Name        Std.Dev.  
-    ##  block_id     (Intercept) 0.38928987
-    ##  main_plot_id (Intercept) 0.00022519
+    ##  block_id     (Intercept) 0.38672098
+    ##  main_plot_id (Intercept) 0.00038434
+    ## 
+    ## Conditional model:
+    ##  Groups       Name        Std.Dev.  
+    ##  block_id     (Intercept) 0.00024411
+    ##  main_plot_id (Intercept) 0.94092888
 
 ``` r
-# Tweedie power parameter
-glmmTMB::family_params(interrow_weed_model_full)
+print(glmmTMB::family_params(interrow_weed_model_disp))
 ```
 
     ## Tweedie power 
-    ##      1.647651
+    ##      1.576616
+
+``` r
+show_table(
+  weed_data |>
+    mutate(dispersion = predict(interrow_weed_model_disp, type = "disp")) |>
+    distinct(site_year, dispersion),
+  "Primary inter-row dispersion by site-year", digits = 3
+)
+```
+
+| site_year | dispersion |
+|:----------|-----------:|
+| V_2023    |      4.171 |
+| O2W_2024  |      3.123 |
+| O2E_2024  |     10.611 |
+
+Primary inter-row dispersion by site-year
 
 ``` r
 # Residual diagnostics for inter-row weed biomass
 
 set.seed(123)
 
-interrow_sim_full <- DHARMa::simulateResiduals(
-  fittedModel = interrow_weed_model_full,
+interrow_sim_disp <- DHARMa::simulateResiduals(
+  fittedModel = interrow_weed_model_disp,
   n = 1000
 )
 
 # Standard DHARMa diagnostic plots
-plot(interrow_sim_full)
+plot(interrow_sim_disp)
 ```
 
 ![](weed_biomass_files/figure-gfm/interrow-weed-diagnostics-1.png)<!-- -->
 
 ``` r
 # Formal diagnostic tests
-DHARMa::testDispersion(interrow_sim_full)
+DHARMa::testDispersion(interrow_sim_disp)
 ```
 
 ![](weed_biomass_files/figure-gfm/interrow-weed-diagnostics-2.png)<!-- -->
@@ -662,11 +761,11 @@ DHARMa::testDispersion(interrow_sim_full)
     ##  simulated
     ## 
     ## data:  simulationOutput
-    ## dispersion = 0.64778, p-value = 0.658
+    ## dispersion = 0.20051, p-value = 0.326
     ## alternative hypothesis: two.sided
 
 ``` r
-DHARMa::testZeroInflation(interrow_sim_full)
+DHARMa::testZeroInflation(interrow_sim_disp)
 ```
 
 ![](weed_biomass_files/figure-gfm/interrow-weed-diagnostics-3.png)<!-- -->
@@ -676,11 +775,11 @@ DHARMa::testZeroInflation(interrow_sim_full)
     ##  simulation under H0 = fitted model
     ## 
     ## data:  simulationOutput
-    ## ratioObsSim = 0.98314, p-value = 1
+    ## ratioObsSim = 0.99862, p-value = 1
     ## alternative hypothesis: two.sided
 
 ``` r
-DHARMa::testUniformity(interrow_sim_full)
+DHARMa::testUniformity(interrow_sim_disp)
 ```
 
 ![](weed_biomass_files/figure-gfm/interrow-weed-diagnostics-4.png)<!-- -->
@@ -689,13 +788,13 @@ DHARMa::testUniformity(interrow_sim_full)
     ##  Asymptotic one-sample Kolmogorov-Smirnov test
     ## 
     ## data:  simulationOutput$scaledResiduals
-    ## D = 0.091, p-value = 0.7031
+    ## D = 0.083667, p-value = 0.795
     ## alternative hypothesis: two-sided
 
 ``` r
 # Residuals grouped by site-year
 DHARMa::plotResiduals(
-  interrow_sim_full,
+  interrow_sim_disp,
   form = weed_data$site_year
 )
 ```
@@ -715,7 +814,7 @@ blocks per site-year.
 # Fixed-effect tests for inter-row weed biomass
 
 interrow_weed_anova <- car::Anova(
-  interrow_weed_model_full, type = 3, component = "cond"
+  interrow_weed_model_disp, type = 3, component = "cond"
 )
 show_table(
   as.data.frame(interrow_weed_anova) |>
@@ -726,17 +825,17 @@ show_table(
 
 | Effect              |   Chisq |  Df | Pr(\>Chisq) |
 |:--------------------|--------:|----:|:------------|
-| (Intercept)         | 238.337 |   1 | \<0.001     |
-| treatment           |  45.960 |   4 | \<0.001     |
-| site_year           |   9.057 |   2 | 0.011       |
-| treatment:site_year |  23.604 |   8 | 0.003       |
+| (Intercept)         | 151.563 |   1 | \<0.001     |
+| treatment           |  62.893 |   4 | \<0.001     |
+| site_year           |   8.732 |   2 | 0.013       |
+| treatment:site_year |  23.027 |   8 | 0.003       |
 
 Inter-row weed biomass: Type III tests
 
 ``` r
 # Estimated marginal means within each site-year
 interrow_weed_emm <- emmeans::emmeans(
-  interrow_weed_model_full,
+  interrow_weed_model_disp,
   ~ treatment | site_year,
   component = "cond"
 )
@@ -748,10 +847,10 @@ readr::write_csv(as.data.frame(summary(interrow_weed_emm, type = "response")),
                  file.path(tab_dir, "interrow_site_year_treatment_model_means.csv"))
 # Additional marginal summaries for the working results table; no new tests.
 interrow_site_year_means <- emmeans::emmeans(
-  interrow_weed_model_full, ~ site_year, component = "cond", weights = "equal"
+  interrow_weed_model_disp, ~ site_year, component = "cond", weights = "equal"
 )
 interrow_treatment_means <- emmeans::emmeans(
-  interrow_weed_model_full, ~ treatment, component = "cond", weights = "equal"
+  interrow_weed_model_disp, ~ treatment, component = "cond", weights = "equal"
 )
 readr::write_csv(as.data.frame(summary(interrow_site_year_means, type = "response")),
                  file.path(tab_dir, "interrow_site_year_model_means.csv"))
@@ -774,21 +873,68 @@ show_table(interrow_targeted_table,
 
 | contrast  | site_year | ratio |    SE |  df | asymp.LCL | asymp.UCL | null | z.ratio | p.value |
 |:----------|:----------|------:|------:|----:|----------:|----------:|-----:|--------:|:--------|
-| TIC / TIM | V_2023    | 0.006 | 0.007 | Inf |     0.001 |     0.060 |    1 |  -4.418 | \<0.001 |
-| RIM / RNO | V_2023    | 0.369 | 0.266 | Inf |     0.090 |     1.514 |    1 |  -1.384 | 0.166   |
-| RIC / RNO | V_2023    | 0.802 | 0.534 | Inf |     0.217 |     2.961 |    1 |  -0.331 | 0.740   |
-| TIC / TIM | O2E_2024  | 0.211 | 0.210 | Inf |     0.030 |     1.483 |    1 |  -1.563 | 0.118   |
-| RIM / RNO | O2E_2024  | 0.229 | 0.223 | Inf |     0.034 |     1.551 |    1 |  -1.510 | 0.131   |
-| RIC / RNO | O2E_2024  | 0.016 | 0.021 | Inf |     0.001 |     0.218 |    1 |  -3.102 | 0.002   |
-| TIC / TIM | O2W_2024  | 0.003 | 0.004 | Inf |     0.000 |     0.062 |    1 |  -3.702 | \<0.001 |
-| RIM / RNO | O2W_2024  | 0.106 | 0.098 | Inf |     0.017 |     0.644 |    1 |  -2.438 | 0.015   |
-| RIC / RNO | O2W_2024  | 0.995 | 0.749 | Inf |     0.227 |     4.355 |    1 |  -0.007 | 0.995   |
+| TIC / TIM | V_2023    | 0.006 | 0.005 | Inf |     0.001 |     0.031 |    1 |  -5.931 | \<0.001 |
+| RIM / RNO | V_2023    | 0.404 | 0.191 | Inf |     0.160 |     1.021 |    1 |  -1.916 | 0.055   |
+| RIC / RNO | V_2023    | 0.858 | 0.375 | Inf |     0.364 |     2.022 |    1 |  -0.350 | 0.726   |
+| TIC / TIM | O2E_2024  | 0.261 | 0.288 | Inf |     0.030 |     2.265 |    1 |  -1.218 | 0.223   |
+| RIM / RNO | O2E_2024  | 0.290 | 0.329 | Inf |     0.031 |     2.680 |    1 |  -1.091 | 0.275   |
+| RIC / RNO | O2E_2024  | 0.108 | 0.142 | Inf |     0.008 |     1.410 |    1 |  -1.698 | 0.090   |
+| TIC / TIM | O2W_2024  | 0.003 | 0.004 | Inf |     0.000 |     0.029 |    1 |  -5.220 | \<0.001 |
+| RIM / RNO | O2W_2024  | 0.072 | 0.043 | Inf |     0.023 |     0.229 |    1 |  -4.470 | \<0.001 |
+| RIC / RNO | O2W_2024  | 0.130 | 0.068 | Inf |     0.047 |     0.362 |    1 |  -3.910 | \<0.001 |
 
 Hypothesis-driven inter-row weed biomass comparisons (unadjusted)
 
 ``` r
 readr::write_csv(interrow_targeted_table,
                  file.path(tab_dir, "interrow_hypothesis_aligned_comparisons_unadjusted.csv"))
+```
+
+## Dispersion sensitivity
+
+Compare the same unadjusted within-site-year Wald contrasts under both
+models. The audit found that only Field V RIM versus TIM changed nominal
+significance; the estimated ratio was nearly unchanged. These
+comparisons are exploratory and asymptotic, with only four blocks per
+site-year.
+
+``` r
+interrow_common_emm <- emmeans::emmeans(
+  interrow_weed_model_full, ~ treatment | site_year, component = "cond"
+)
+interrow_pair_table <- function(emm) {
+  as.data.frame(summary(pairs(emm, by = "site_year", adjust = "none"),
+                        type = "response", infer = c(TRUE, TRUE)))
+}
+interrow_primary_pairs <- interrow_pair_table(interrow_weed_emm)
+interrow_common_pairs <- interrow_pair_table(interrow_common_emm)
+interrow_dispersion_sensitivity <- interrow_primary_pairs |>
+  select(site_year, contrast, primary_p = p.value) |>
+  left_join(
+    interrow_common_pairs |> select(site_year, contrast, common_p = p.value),
+    by = c("site_year", "contrast")
+  ) |>
+  mutate(decision_changed = (primary_p < 0.05) != (common_p < 0.05))
+stopifnot(nrow(interrow_dispersion_sensitivity) == 30L,
+          !anyNA(interrow_dispersion_sensitivity))
+show_table(interrow_dispersion_sensitivity |> filter(decision_changed),
+           "Pairwise decisions sensitive to dispersion structure", digits = 4)
+```
+
+| site_year | contrast  | primary_p | common_p | decision_changed |
+|:----------|:----------|:----------|:---------|:-----------------|
+| V_2023    | RIM / TIM | 0.099     | 0.045    | TRUE             |
+| O2E_2024  | RNO / RIC | 0.090     | 0.032    | TRUE             |
+| O2E_2024  | RIC / TIM | 0.067     | 0.015    | TRUE             |
+| O2W_2024  | RIC / TIM | 0.030     | 0.152    | TRUE             |
+
+Pairwise decisions sensitive to dispersion structure
+
+``` r
+readr::write_csv(interrow_primary_pairs,
+                 file.path(tab_dir, "interrow_site_year_pairs_unadjusted.csv"))
+readr::write_csv(interrow_dispersion_sensitivity,
+                 file.path(tab_dir, "interrow_dispersion_sensitivity.csv"))
 ```
 
 ## Inter-row weed biomass figure
@@ -813,7 +959,7 @@ interrow_fig_data <- weed_data |>
     upper_se = mean_biomass + se_biomass
   )
 
-# Unadjusted model-based pairwise CLDs (LSD-style; no multiplicity adjustment).
+# Unadjusted model-based pairwise CLDs (no multiplicity adjustment).
 # The a group is assigned to the highest estimated treatment mean.
 interrow_weed_cld <- multcomp::cld(
   interrow_weed_emm,
@@ -876,8 +1022,7 @@ interrow_weed_fig <- ggplot(
   ) +
   labs(
     x = "Management system",
-    y = "Inter-row weed biomass (kg/ha)",
-    caption = "Bars and SE: observed biomass (n = 4); letters: unadjusted model-based comparisons."
+    y = expression("Inter-row weed biomass (kg " * ha^{-1} * ")")
   ) +
   theme_classic(base_size = 16) +
   theme(
@@ -908,8 +1053,8 @@ ggsave(
     "interrow_raw_means.png"
   ),
   plot = interrow_weed_fig,
-  width = 11,
-  height = 6,
+  width = 12,
+  height = 6.5,
   dpi = 300,
   bg = "white"
 )
@@ -922,8 +1067,11 @@ all-zero RNO group in O2 East; reduced interaction models imposed
 constant within-method ratios and did not reproduce some O2 West
 observations. Whole-plot Tweedie averages showed underdispersion (DHARMa
 p = 0.046), and a log1p linear mixed sensitivity analysis had
-appreciable tail departures. Because this is a secondary outcome, no
-in-row significance tests are retained.
+appreciable tail departures. The independent audit confirmed 18 exact
+zeros, sparse positive observations in several cells, and unstable or
+scale-sensitive inference across candidate models. With four blocks per
+cell, no defensible five-system letter display was identified. In-row
+biomass remains descriptive, without significance letters.
 
 The matched-system whole-plot summary averages RIM/RIC and TIM/TIC
 separately, excluding RNO because it has no matched tilled counterpart.
@@ -991,7 +1139,7 @@ inrow_main_plot |>
     ## 2 V_2023    Tilled          4      756.       191.   
     ## 3 O2E_2024  Rolled          4        0.338      0.522
     ## 4 O2E_2024  Tilled          4       40.1       53.0  
-    ## 5 O2W_2024  Rolled          4       61.4      114.   
+    ## 5 O2W_2024  Rolled          4       59.4      115.   
     ## 6 O2W_2024  Tilled          4       30.3       10.4
 
 ``` r
@@ -1019,9 +1167,9 @@ show_table(inrow_summary, "Observed in-row weed biomass (kg/ha)")
 | O2E_2024  | RIC       |       4 |       3 |          0.6 |        1.1 |
 | O2E_2024  | TIM       |       4 |       0 |         16.9 |       10.0 |
 | O2E_2024  | TIC       |       4 |       1 |         63.4 |      114.5 |
-| O2W_2024  | RNO       |       4 |       3 |         26.4 |       52.9 |
+| O2W_2024  | RNO       |       4 |       2 |         30.3 |       50.8 |
 | O2W_2024  | RIM       |       4 |       1 |         65.0 |      122.8 |
-| O2W_2024  | RIC       |       4 |       2 |         57.7 |      105.3 |
+| O2W_2024  | RIC       |       4 |       3 |         53.8 |      107.7 |
 | O2W_2024  | TIM       |       4 |       0 |         49.0 |       35.1 |
 | O2W_2024  | TIC       |       4 |       1 |         11.7 |       21.9 |
 
@@ -1033,11 +1181,11 @@ The stacked treatment colors show observed arithmetic mean contributions
 from inter-row (darker) and in-row (lighter). Their sum equals observed
 total weed biomass. Error bars show the **observed total arithmetic mean
 ± SE** (four plots per treatment/site-year). Lowercase letters summarize
-**unadjusted model-based pairwise Wald tests** (Fisher LSD-style) of
-total weed biomass within each site-year. These letters apply to total
-biomass only, not to the components; shared letters do not establish
-equivalence. The SE bars are descriptive plot-to-plot variation, not
-model-based uncertainty for treatment contrasts.
+**unadjusted model-based pairwise Wald tests** of total weed biomass
+within each site-year. These letters apply to total biomass only, not to
+the components; shared letters do not establish equivalence. The SE bars
+are descriptive plot-to-plot variation, not model-based uncertainty for
+treatment contrasts.
 
 ``` r
 lighten_color <- function(color, amount = 0.55) {
@@ -1099,7 +1247,7 @@ weed_zone_plot_data <- weed_zone_means |>
 # Reuse total_weed_emm calculated above.
 
 # Requires multcomp and multcompView packages.
-# Fisher's LSD-style CLDs use unadjusted pairwise tests within site-year.
+# CLDs use unadjusted pairwise Wald tests within site-year.
 total_weed_cld <- multcomp::cld(
   total_weed_emm,
   by = "site_year",
@@ -1115,7 +1263,12 @@ total_weed_cld <- multcomp::cld(
     cld = trimws(.group)
   )
 
-# Export the figure's existing unadjusted within-site-year letters.
+# Export the unadjusted within-site-year pairwise tests and letters.
+readr::write_csv(
+  as.data.frame(summary(pairs(total_weed_emm, by = "site_year", adjust = "none"),
+                        type = "response", infer = c(TRUE, TRUE))),
+  file.path(tab_dir, "total_site_year_pairs_unadjusted.csv")
+)
 readr::write_csv(total_weed_cld,
                  file.path(tab_dir, "total_site_year_treatment_cld_unadjusted.csv"))
 
@@ -1140,7 +1293,7 @@ combined_weed_model_fig <- ggplot() +
       y = mean_biomass,
       fill = treatment_zone
     ),
-    width = 0.72,
+    width = 0.7,
     color = "black",
     linewidth = 0.3
   ) +
@@ -1154,7 +1307,7 @@ combined_weed_model_fig <- ggplot() +
       ymax = total_mean + total_se
     ),
     width = 0.18,
-    linewidth = 0.7,
+    linewidth = 0.65,
     color = "black"
   ) +
 
@@ -1179,8 +1332,14 @@ combined_weed_model_fig <- ggplot() +
   ) +
 
   scale_fill_manual(
+    name = NULL,
     values = zone_colors,
-    guide = "none"
+    breaks = c("RNO_Inter-row", "RNO_In-row"),
+    labels = c("Inter-row", "In-row"),
+    guide = guide_legend(
+      nrow = 1,
+      override.aes = list(fill = c("#737373", "#D6D6D6"), colour = "black")
+    )
   ) +
 
   scale_y_continuous(
@@ -1189,12 +1348,7 @@ combined_weed_model_fig <- ggplot() +
 
   labs(
     x = "Management system",
-    y = "Total weed biomass (kg/ha)",
-    caption = paste(
-      "Dark shading: inter-row; light shading: in-row.",
-      "Stacked bars and SE are observed totals (n = 4).",
-      "Lowercase letters: unadjusted model-based total-biomass comparisons."
-    )
+    y = expression("Total weed biomass (kg " * ha^{-1} * ")")
   ) +
 
   theme_classic(base_size = 16) +
@@ -1211,11 +1365,8 @@ combined_weed_model_fig <- ggplot() +
     ),
     axis.text.y = element_text(size = 13),
     axis.title = element_text(size = 16),
-    plot.caption = element_text(
-      size = 11,
-      hjust = 0.5,
-      margin = margin(t = 15)
-    ),
+    legend.position = "bottom",
+    legend.text = element_text(size = 13),
     panel.spacing = grid::unit(1.2, "lines")
   )
 
@@ -1240,6 +1391,64 @@ ggsave(
 )
 ```
 
+# Manuscript Table 3
+
+Observed means and SEs use four subplots per management system and
+site-year. Total and inter-row letters use their respective primary
+Tweedie models; in-row biomass is descriptive only. All biomass values
+are whole-quadrat area-weighted contributions in kg/ha.
+
+``` r
+weed_table3 <- weed_zone_means |>
+  select(site_year, treatment, n_plots, total_mean, total_se, inrow, interrow) |>
+  rename(inrow_mean = inrow, interrow_mean = interrow) |>
+  left_join(
+    inrow_summary |> transmute(site_year, treatment,
+                               inrow_se = sd_biomass / sqrt(n_plots)),
+    by = c("site_year", "treatment")
+  ) |>
+  left_join(
+    interrow_summary |> transmute(site_year, treatment,
+                                  interrow_se = sd_biomass / sqrt(n_plots)),
+    by = c("site_year", "treatment")
+  ) |>
+  left_join(total_weed_cld |> rename(total_cld = cld),
+            by = c("site_year", "treatment")) |>
+  left_join(interrow_weed_cld |> rename(interrow_cld = cld),
+            by = c("site_year", "treatment")) |>
+  select(site_year, treatment, n_plots, total_mean, total_se, total_cld,
+         inrow_mean, inrow_se, interrow_mean, interrow_se, interrow_cld) |>
+  arrange(site_year, treatment)
+stopifnot(nrow(weed_table3) == 15L, all(weed_table3$n_plots == 4L),
+          !anyNA(weed_table3),
+          max(abs(with(weed_table3, total_mean - inrow_mean - interrow_mean))) < 1e-5)
+show_table(weed_table3, "Manuscript Table 3: observed weed biomass means, SEs and CLDs (kg/ha)", digits = 2)
+```
+
+| site_year | treatment | n_plots | total_mean | total_se | total_cld | inrow_mean | inrow_se | interrow_mean | interrow_se | interrow_cld |
+|:---|:---|---:|---:|---:|:---|---:|---:|---:|---:|:---|
+| V_2023 | RNO | 4 | 419.55 | 190.58 | c | 24.23 | 4.10 | 395.32 | 194.09 | a |
+| V_2023 | RIM | 4 | 257.75 | 70.76 | c | 125.85 | 53.67 | 131.90 | 27.64 | a |
+| V_2023 | RIC | 4 | 463.35 | 54.21 | bc | 170.05 | 63.25 | 293.30 | 85.68 | a |
+| V_2023 | TIM | 4 | 1184.35 | 154.87 | a | 662.20 | 171.14 | 522.15 | 129.35 | a |
+| V_2023 | TIC | 4 | 853.72 | 153.53 | ab | 849.88 | 155.34 | 3.85 | 3.52 | b |
+| O2E_2024 | RNO | 4 | 116.47 | 114.52 | a | 0.00 | 0.00 | 116.47 | 114.52 | a |
+| O2E_2024 | RIM | 4 | 24.23 | 14.43 | ab | 0.12 | 0.12 | 24.10 | 14.49 | a |
+| O2E_2024 | RIC | 4 | 10.55 | 9.51 | b | 0.55 | 0.55 | 10.00 | 9.67 | a |
+| O2E_2024 | TIM | 4 | 132.85 | 83.84 | a | 16.85 | 4.99 | 116.00 | 81.02 | a |
+| O2E_2024 | TIC | 4 | 93.73 | 86.24 | ab | 63.35 | 57.27 | 30.38 | 29.02 | a |
+| O2W_2024 | RNO | 4 | 414.52 | 241.09 | a | 30.32 | 25.42 | 384.20 | 221.70 | a |
+| O2W_2024 | RIM | 4 | 87.78 | 69.41 | ab | 65.03 | 61.41 | 22.75 | 11.97 | b |
+| O2W_2024 | RIC | 4 | 104.93 | 82.02 | ab | 53.83 | 53.83 | 51.10 | 31.61 | b |
+| O2W_2024 | TIM | 4 | 195.00 | 39.43 | a | 48.98 | 17.54 | 146.02 | 28.54 | a |
+| O2W_2024 | TIC | 4 | 12.15 | 11.29 | b | 11.70 | 10.97 | 0.45 | 0.33 | c |
+
+Manuscript Table 3: observed weed biomass means, SEs and CLDs (kg/ha)
+
+``` r
+readr::write_csv(weed_table3, file.path(tab_dir, "weed_biomass_table3.csv"))
+```
+
 # Interpretation and limitations
 
 Treatment × site-year interactions support presenting the three planned
@@ -1257,12 +1466,824 @@ depend on main-plot replication. The current models retain both block
 and main-plot random intercepts, including when variance estimates
 approach the boundary.
 
-Before manuscript reporting, verify the treatment assignments against
-field maps, the documented 2023 implementation error, the RIC
-cultivation schedule, and processed-data units. The existing
-fitted-model specifications and figure exports are preserved in this
-revision; inferential results should be checked by knitting against the
-processed dataset.
+The primary inter-row model uses site-year-specific dispersion, with the
+common-dispersion model retained as a sensitivity check. The total model
+is unchanged. Use the current
+`*_hypothesis_aligned_comparisons_unadjusted.csv` exports for the three
+original contrasts; older `*_planned_comparisons_holm.csv` files refer
+to a different contrast family and are not regenerated here. The
+documented 2023 implementation deviation and reconciled totals are
+retained without relabeling or changing processed observations.
+
+# Supplementary analysis: 2023 Field V
+
+Field V (2023) was selected after observing substantially greater weed
+biomass than in either 2024 field. This exploratory analysis examines
+where the observed weed biomass difference between cropping systems
+occurred. Field V was selected post hoc based on greater observed weed
+biomass, not an independent measure of initial weed pressure. This
+site-year-specific analysis does not replace the primary analyses or
+establish a weed-pressure interaction.
+
+For each response, average the included subplots within each termination
+whole plot and calculate tilled minus rolled-crimped differences within
+each of the four blocks. The reference comparison includes TIM and TIC
+versus RNO, RIM and RIC. Because the supplemental management systems
+differ between termination methods, this is a contrast of the tested
+cropping systems, not an isolated termination effect. Paired t tests use
+four block differences (3 error df), with unadjusted, pointwise 95%
+confidence intervals. The raw-scale analysis is the reference; excluding
+RNO and applying a square-root transformation to individual subplot
+values **before** whole-plot averaging are sensitivity checks. With four
+blocks, normality of the paired differences is difficult to assess. The
+model-based tests rely on assumptions about those differences and are
+not exact randomization tests. The original allocation rules have not
+been confirmed for an exact test.
+
+## Paired whole-plot cropping system contrasts
+
+``` r
+field_v <- weed_data |>
+  filter(site_year == "V_2023")
+stopifnot(nrow(field_v) == 20L, n_distinct(field_v$block_id) == 4L)
+
+field_v_response_labels <- c(
+  weed_biomass_kg_ha = "Total",
+  inrow_weed_biomass_kg_ha = "In-row",
+  interrow_weed_biomass_kg_ha = "Inter-row"
+)
+
+field_v_long <- field_v |>
+  select(block_id, main_plot_id, treatment, all_of(names(field_v_response_labels))) |>
+  pivot_longer(
+    cols = all_of(names(field_v_response_labels)),
+    names_to = "response", values_to = "biomass"
+  ) |>
+  mutate(
+    response = factor(unname(field_v_response_labels[response]),
+                      levels = c("Total", "In-row", "Inter-row")),
+    package = if_else(treatment %in% c("TIM", "TIC"), "tilled", "rolled")
+  )
+
+field_v_package_contrast <- function(dat, exclude_rno = FALSE, sqrt_scale = FALSE) {
+  if (exclude_rno) dat <- filter(dat, treatment != "RNO")
+  whole_plots <- dat |>
+    mutate(value = if (sqrt_scale) sqrt(biomass) else biomass) |>
+    group_by(response, block_id, main_plot_id, package) |>
+    summarise(package_mean = mean(value), n_subplots = n(), .groups = "drop")
+  stopifnot(nrow(whole_plots) == 24L,
+            all(whole_plots$n_subplots == ifelse(
+              whole_plots$package == "tilled" | exclude_rno, 2L, 3L)))
+  pairs <- whole_plots |>
+    select(response, block_id, package, package_mean) |>
+    pivot_wider(names_from = package, values_from = package_mean) |>
+    mutate(difference = tilled - rolled)
+  stopifnot(nrow(pairs) == 12L, !anyNA(pairs))
+  pairs |>
+    group_by(response) |>
+    group_modify(~ {
+      stopifnot(nrow(.x) == 4L)
+      test <- t.test(.x$tilled, .x$rolled, paired = TRUE, conf.level = 0.95)
+      tibble(
+        n_blocks = nrow(.x),
+        tilled_mean = mean(.x$tilled),
+        rolled_mean = mean(.x$rolled),
+        difference = mean(.x$difference),
+        SE = sd(.x$difference) / sqrt(nrow(.x)),
+        df = unname(test$parameter),
+        lower_CL = unname(test$conf.int[1]),
+        upper_CL = unname(test$conf.int[2]),
+        p.value = test$p.value
+      )
+    }) |>
+    ungroup() |>
+    mutate(
+      rolled_package = if (exclude_rno) "RIM, RIC" else "RNO, RIM, RIC",
+      scale = if (sqrt_scale) "Square root" else "Raw",
+      .before = 1
+    )
+}
+
+field_v_contrasts <- bind_rows(
+  field_v_package_contrast(field_v_long),
+  field_v_package_contrast(field_v_long, exclude_rno = TRUE),
+  field_v_package_contrast(field_v_long, sqrt_scale = TRUE),
+  field_v_package_contrast(field_v_long, exclude_rno = TRUE, sqrt_scale = TRUE)
+)
+
+# Raw total differences must equal the sum of the zone differences.
+field_v_additivity <- field_v_contrasts |>
+  filter(scale == "Raw") |>
+  select(rolled_package, response, difference) |>
+  pivot_wider(names_from = response, values_from = difference)
+stopifnot(all(abs(field_v_additivity$Total - field_v_additivity$`In-row` -
+                    field_v_additivity$`Inter-row`) < 1e-5))
+
+field_v_tab_dir <- file.path(tab_dir, "field_v_supplement")
+dir.create(field_v_tab_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(field_v_contrasts,
+                 file.path(field_v_tab_dir, "field_v_package_contrasts.csv"))
+
+show_table(field_v_contrasts |> filter(scale == "Raw") |> select(-scale),
+           "Field V: paired cropping system contrasts (tilled minus rolled-crimped; kg ha⁻¹)", digits = 3)
+```
+
+| rolled_package | response | n_blocks | tilled_mean | rolled_mean | difference | SE | df | lower_CL | upper_CL | p.value |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|
+| RNO, RIM, RIC | Total | 4 | 1019.037 | 380.217 | 638.821 | 86.223 | 3 | 364.419 | 913.222 | 0.005 |
+| RNO, RIM, RIC | In-row | 4 | 756.038 | 106.708 | 649.329 | 66.917 | 3 | 436.370 | 862.288 | 0.002 |
+| RNO, RIM, RIC | Inter-row | 4 | 263.000 | 273.508 | -10.508 | 38.557 | 3 | -133.214 | 112.197 | 0.803 |
+| RIM, RIC | Total | 4 | 1019.037 | 360.550 | 658.487 | 63.698 | 3 | 455.771 | 861.204 | 0.002 |
+| RIM, RIC | In-row | 4 | 756.038 | 147.950 | 608.088 | 54.372 | 3 | 435.050 | 781.125 | 0.002 |
+| RIM, RIC | Inter-row | 4 | 263.000 | 212.600 | 50.400 | 50.608 | 3 | -110.656 | 211.456 | 0.393 |
+
+Field V: paired cropping system contrasts (tilled minus rolled-crimped;
+kg ha⁻¹)
+
+``` r
+show_table(field_v_contrasts |> filter(scale == "Square root") |> select(-scale),
+           "Field V: square-root sensitivity (transformed subplot values; not kg/ha)", digits = 3)
+```
+
+| rolled_package | response | n_blocks | tilled_mean | rolled_mean | difference | SE | df | lower_CL | upper_CL | p.value |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|
+| RNO, RIM, RIC | Total | 4 | 31.552 | 18.511 | 13.040 | 1.711 | 3 | 7.595 | 18.486 | 0.005 |
+| RNO, RIM, RIC | In-row | 4 | 26.976 | 9.002 | 17.974 | 0.532 | 3 | 16.281 | 19.667 | \<0.001 |
+| RNO, RIM, RIC | Inter-row | 4 | 11.780 | 14.968 | -3.188 | 1.491 | 3 | -7.933 | 1.557 | 0.122 |
+| RIM, RIC | Total | 4 | 31.552 | 18.489 | 13.063 | 0.869 | 3 | 10.297 | 15.828 | \<0.001 |
+| RIM, RIC | In-row | 4 | 26.976 | 11.072 | 15.904 | 0.908 | 3 | 13.013 | 18.794 | \<0.001 |
+| RIM, RIC | Inter-row | 4 | 11.780 | 13.757 | -1.977 | 1.508 | 3 | -6.776 | 2.822 | 0.281 |
+
+Field V: square-root sensitivity (transformed subplot values; not kg/ha)
+
+## Split-plot ANOVA
+
+The exploratory Field V analysis separates cropping system (whole plot)
+from weed management within cropping system (subplot). The whole-plot F
+test is exactly the squared paired t statistic for the full cropping
+system comparison above (1 and 3 df). This gives equal weight to the two
+whole plots in each block, regardless of their different numbers of
+subplots.
+
+For the subplot test, subtract each whole-plot mean from its subplot
+values. The treatment means of these centered observations represent
+within-cropping-system management deviations. The joint treatment sum of
+squares has 3 df (2 in the rolled-crimped system and 1 in the tilled
+system); the remaining within-whole-plot residual sum of squares has 9
+df. The F test pools subplot error across the cropping systems and
+assumes independent, approximately normal subplot errors with common
+variance before centering. The test does not identify individual
+management differences or a common mowing effect. Repeat on square-root
+transformed subplot values as a sensitivity check. All tests are
+exploratory and unadjusted; four blocks limit assessment of the
+assumptions.
+
+``` r
+field_v_split_plot_anova <- function(dat, sqrt_scale = FALSE) {
+  dat |>
+    mutate(value = if (sqrt_scale) sqrt(biomass) else biomass) |>
+    group_by(response) |>
+    group_modify(~ {
+      d <- .x
+      stopifnot(nrow(d) == 20L, !anyNA(d$value),
+                n_distinct(d$block_id) == 4L,
+                n_distinct(d$main_plot_id) == 8L,
+                n_distinct(d$treatment) == 5L,
+                all(count(d, treatment)$n == 4L),
+                all(count(d, block_id, treatment)$n == 1L))
+      wp <- d |>
+        group_by(block_id, main_plot_id, package) |>
+        summarise(wp_mean = mean(value), n = n(), .groups = "drop")
+      stopifnot(nrow(wp) == 8L,
+                all(wp$n == ifelse(wp$package == "tilled", 2L, 3L)),
+                all(count(wp, block_id, package)$n == 1L))
+      paired <- wp |>
+        select(block_id, package, wp_mean) |>
+        pivot_wider(names_from = package, values_from = wp_mean)
+      whole_test <- t.test(paired$tilled, paired$rolled, paired = TRUE)
+      f_whole <- unname(whole_test$statistic)^2
+
+      centered <- d |>
+        group_by(block_id, main_plot_id) |>
+        mutate(centered_value = value - mean(value)) |>
+        ungroup() |>
+        group_by(package, treatment) |>
+        mutate(treatment_deviation = mean(centered_value)) |>
+        ungroup()
+      ss_management <- sum(centered$treatment_deviation^2)
+      ss_error <- sum((centered$centered_value -
+                         centered$treatment_deviation)^2)
+      df_management <- 3L
+      df_error <- 9L
+      f_subplot <- (ss_management / df_management) / (ss_error / df_error)
+
+      tibble(
+        effect = c("Cropping system (whole plot)",
+                   "Weed management within cropping system (subplot)"),
+        numerator_df = c(1L, df_management),
+        denominator_df = c(3L, df_error),
+        F_value = c(f_whole, f_subplot),
+        p.value = pf(F_value, numerator_df, denominator_df, lower.tail = FALSE)
+      )
+    }) |>
+    ungroup() |>
+    mutate(scale = if (sqrt_scale) "Square root" else "Raw", .before = 1)
+}
+
+field_v_anova <- bind_rows(
+  field_v_split_plot_anova(field_v_long),
+  field_v_split_plot_anova(field_v_long, sqrt_scale = TRUE)
+)
+
+# Verify the whole-plot tests against the existing full cropping system contrasts.
+field_v_anova_check <- field_v_anova |>
+  filter(effect == "Cropping system (whole plot)") |>
+  select(scale, response, anova_p = p.value) |>
+  left_join(
+    field_v_contrasts |>
+      filter(rolled_package == "RNO, RIM, RIC") |>
+      select(scale, response, paired_p = p.value),
+    by = c("scale", "response")
+  )
+stopifnot(nrow(field_v_anova_check) == 6L,
+          all(abs(field_v_anova_check$anova_p - field_v_anova_check$paired_p) < 1e-10))
+
+readr::write_csv(field_v_anova,
+                 file.path(field_v_tab_dir, "field_v_split_plot_anova.csv"))
+show_table(field_v_anova |> filter(scale == "Raw") |> select(-scale),
+           "Field V: split-plot ANOVA (raw scale)", digits = 4)
+```
+
+| response | effect | numerator_df | denominator_df | F_value | p.value |
+|:---|:---|---:|---:|---:|:---|
+| Total | Cropping system (whole plot) | 1 | 3 | 54.8918 | 0.005 |
+| Total | Weed management within cropping system (subplot) | 3 | 9 | 1.1125 | 0.394 |
+| In-row | Cropping system (whole plot) | 1 | 3 | 94.1584 | 0.002 |
+| In-row | Weed management within cropping system (subplot) | 3 | 9 | 0.7366 | 0.556 |
+| Inter-row | Cropping system (whole plot) | 1 | 3 | 0.0743 | 0.803 |
+| Inter-row | Weed management within cropping system (subplot) | 3 | 9 | 5.5516 | 0.020 |
+
+Field V: split-plot ANOVA (raw scale)
+
+``` r
+show_table(field_v_anova |> filter(scale == "Square root") |> select(-scale),
+           "Field V: split-plot ANOVA (square-root sensitivity)", digits = 4)
+```
+
+| response | effect | numerator_df | denominator_df | F_value | p.value |
+|:---|:---|---:|---:|---:|:---|
+| Total | Cropping system (whole plot) | 1 | 3 | 58.0789 | 0.005 |
+| Total | Weed management within cropping system (subplot) | 3 | 9 | 1.0151 | 0.430 |
+| In-row | Cropping system (whole plot) | 1 | 3 | 1141.5654 | \<0.001 |
+| In-row | Weed management within cropping system (subplot) | 3 | 9 | 1.8967 | 0.201 |
+| Inter-row | Cropping system (whole plot) | 1 | 3 | 4.5722 | 0.122 |
+| Inter-row | Weed management within cropping system (subplot) | 3 | 9 | 10.7348 | 0.002 |
+
+Field V: split-plot ANOVA (square-root sensitivity)
+
+## Field V observed weed biomass figures
+
+These supplementary figures reproduce the observed Field V summaries
+using the established treatment colors, order and theme. Bars show
+arithmetic means and error bars show SE (four subplots per management
+system). The stacked figure uses the SE of the total subplot biomass,
+not the sum of the zone SEs. All values are expressed per hectare of the
+whole quadrat. The separate zone figures share a y-axis scale to
+facilitate comparison. No new treatment-level CLDs are assigned:
+inference for this supplement is limited to the cropping system
+contrasts and omnibus tests above. The primary figures and Table 3
+retain their original letters.
+
+``` r
+# Reuse the summaries and color mapping from the primary stacked figure.
+field_v_total_means <- weed_zone_means |> filter(site_year == "V_2023")
+field_v_stack <- weed_zone_plot_data |> filter(site_year == "V_2023")
+
+field_v_total_fig <- ggplot() +
+  geom_col(data = field_v_stack,
+           aes(treatment, mean_biomass, fill = treatment_zone),
+           width = 0.7, color = "black", linewidth = 0.3) +
+  geom_errorbar(data = field_v_total_means,
+                aes(treatment, ymin = pmax(0, total_mean - total_se),
+                    ymax = total_mean + total_se),
+                width = 0.18, linewidth = 0.7) +
+  scale_fill_manual(
+    name = NULL,
+    values = zone_colors,
+    breaks = c("RNO_Inter-row", "RNO_In-row"),
+    labels = c("Inter-row", "In-row"),
+    guide = guide_legend(
+      nrow = 1,
+      override.aes = list(fill = c("#737373", "#D6D6D6"), colour = "black")
+    )
+  ) +
+  scale_x_discrete(limits = treatment_levels) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(x = "Management system",
+       y = expression("Total weed biomass (kg " * ha^{-1} * ")")) +
+  theme_classic(base_size = 16) +
+  theme(legend.position = "bottom")
+
+field_v_zone_summary <- field_v_long |>
+  filter(response != "Total") |>
+  group_by(response, treatment) |>
+  summarise(mean_biomass = mean(biomass),
+            se_biomass = sd(biomass) / sqrt(n()), .groups = "drop")
+field_v_zone_max <- max(field_v_zone_summary$mean_biomass + field_v_zone_summary$se_biomass)
+
+field_v_zone_fig <- function(response_name) {
+  ggplot(filter(field_v_zone_summary, response == response_name),
+         aes(treatment, mean_biomass, fill = paste(treatment, response, sep = "_"))) +
+    geom_col(width = 0.7, color = "black", linewidth = 0.3) +
+    geom_errorbar(aes(ymin = pmax(0, mean_biomass - se_biomass),
+                      ymax = mean_biomass + se_biomass),
+                  width = 0.18, linewidth = 0.65) +
+    scale_fill_manual(values = zone_colors, guide = "none") +
+    scale_x_discrete(limits = treatment_levels) +
+    scale_y_continuous(limits = c(0, field_v_zone_max),
+                       expand = expansion(mult = c(0, 0.12))) +
+    labs(x = "Management system",
+         y = bquote(.(response_name) ~ "weed biomass (kg" ~ ha^{-1} * ")")) +
+    theme_classic(base_size = 16)
+}
+
+field_v_interrow_fig <- field_v_zone_fig("Inter-row")
+field_v_inrow_fig <- field_v_zone_fig("In-row")
+field_v_total_fig
+```
+
+<img src="weed_biomass_files/figure-gfm/field-v-supplement-figures-1.png" width="100%" />
+
+``` r
+field_v_interrow_fig
+```
+
+<img src="weed_biomass_files/figure-gfm/field-v-supplement-figures-2.png" width="100%" />
+
+``` r
+field_v_inrow_fig
+```
+
+<img src="weed_biomass_files/figure-gfm/field-v-supplement-figures-3.png" width="100%" />
+
+``` r
+field_v_fig_dir <- here("figures", "weed_biomass", "field_v_supplement")
+dir.create(field_v_fig_dir, recursive = TRUE, showWarnings = FALSE)
+field_v_figures <- list(total_stacked = field_v_total_fig,
+                        interrow = field_v_interrow_fig, inrow = field_v_inrow_fig)
+for (nm in names(field_v_figures)) {
+  ggsave(file.path(field_v_fig_dir, paste0("field_v_", nm, ".png")),
+         plot = field_v_figures[[nm]], width = 8, height = 6,
+         dpi = 300, bg = "white")
+}
+```
+
+## Field V candidate manuscript figures
+
+The two-panel figure shows observed zone means ± SE with the raw-scale
+whole-plot and joint subplot omnibus P-values. The P-values apply to the
+panel as a whole, not to individual bars. The contrast figure shows the
+existing full-system paired differences and pointwise 95% confidence
+intervals, not SEs. Both are exploratory Field V outputs.
+
+``` r
+field_v_panel_data <- field_v_zone_summary |>
+  mutate(treatment_zone = paste(treatment, response, sep = "_"),
+         response = factor(response, levels = c("In-row", "Inter-row")))
+
+# Use the fitted ANOVA output, not hard-coded P-values.
+field_v_panel_p <- field_v_anova |>
+  filter(scale == "Raw", response != "Total") |>
+  mutate(
+    response = factor(response, levels = c("In-row", "Inter-row")),
+    effect_label = if_else(effect == "Cropping system (whole plot)",
+                           "Cropping system", "Within-system weed management"),
+    p_label = paste0(effect_label, ": P ",
+                     if_else(p.value < 0.001, "< 0.001",
+                             paste0("= ", sprintf("%.3f", p.value))))
+  ) |>
+  select(response, effect_label, p_label) |>
+  pivot_wider(names_from = effect_label, values_from = p_label) |>
+  mutate(label = paste(`Cropping system`, `Within-system weed management`, sep = "\n"),
+         treatment = factor("RNO", levels = treatment_levels),
+         y = 1.31 * field_v_zone_max)
+
+field_v_two_panel_fig <- ggplot(
+  field_v_panel_data,
+  aes(treatment, mean_biomass, fill = treatment_zone)
+) +
+  geom_col(width = 0.7, color = "black", linewidth = 0.3) +
+  geom_errorbar(aes(ymin = pmax(0, mean_biomass - se_biomass),
+                    ymax = mean_biomass + se_biomass),
+                width = 0.18, linewidth = 0.65) +
+  geom_text(data = field_v_panel_p,
+            aes(x = treatment, y = y, label = label),
+            inherit.aes = FALSE, hjust = 0, vjust = 1,
+            size = 4, lineheight = 1.1) +
+  facet_wrap(~ response, nrow = 1,
+             labeller = as_labeller(c("In-row" = "A. In-row",
+                                      "Inter-row" = "B. Inter-row"))) +
+  scale_fill_manual(values = zone_colors, guide = "none") +
+  scale_x_discrete(limits = treatment_levels) +
+  scale_y_continuous(limits = c(0, 1.35 * field_v_zone_max),
+                     expand = expansion(mult = c(0, 0.02))) +
+  labs(x = "Management system",
+       y = expression("Weed biomass (kg " * ha^{-1} * ")")) +
+  theme_classic(base_size = 16) +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold", size = 14),
+        axis.text.x = element_text(size = 14, margin = margin(t = 8)),
+        axis.text.y = element_text(size = 13),
+        panel.spacing = grid::unit(1.2, "lines"))
+
+field_v_contrast_plot_data <- field_v_contrasts |>
+  filter(scale == "Raw", rolled_package == "RNO, RIM, RIC") |>
+  mutate(
+    response = factor(
+      response,
+      levels = c("Inter-row", "In-row", "Total")
+    )
+  )
+
+field_v_contrast_fig <- ggplot(
+  field_v_contrast_plot_data,
+  aes(x = difference, y = response)
+) +
+  # Subtle directional shading
+  annotate(
+    "rect",
+    xmin = -Inf, xmax = 0,
+    ymin = -Inf, ymax = Inf,
+    fill = "#2860A5", alpha = 0.05
+  ) +
+  annotate(
+    "rect",
+    xmin = 0, xmax = Inf,
+    ymin = -Inf, ymax = Inf,
+    fill = "#F8AD80", alpha = 0.08
+  ) +
+  # Reference line
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    colour = "grey50",
+    linewidth = 0.6
+  ) +
+  # Confidence intervals
+  geom_segment(
+    aes(x = lower_CL, xend = upper_CL, yend = response),
+    linewidth = 0.8
+  ) +
+  geom_point(size = 3.5) +
+  # Directional labels
+  annotate(
+    "text",
+    x = -150, y = 3.65,
+    label = "More weeds in\nrolled-crimped",
+    size = 4
+  ) +
+  annotate(
+    "text",
+    x = 500, y = 3.65,
+    label = "More weeds in\ntilled",
+    size = 4
+  ) +
+  scale_x_continuous(
+    breaks = seq(-250, 1000, by = 250),
+    limits = c(-250, 1000)
+  ) +
+  scale_y_discrete(
+    expand = expansion(add = c(0.5, 0.95))
+  ) +
+  labs(
+    x = expression(
+      "Tilled minus rolled-crimped (kg " * ha^{-1} * ")"
+    ),
+    y = NULL
+  ) +
+  theme_classic(base_size = 16) +
+  theme(
+    axis.text = element_text(size = 16),
+    axis.title.x = element_text(
+      size = 18,
+      margin = margin(t = 12)
+    ),
+    axis.text.y = element_text(
+      margin = margin(r = 8)
+    )
+  )
+field_v_two_panel_fig
+```
+
+<img src="weed_biomass_files/figure-gfm/field-v-candidate-figures-1.png" width="100%" />
+
+``` r
+field_v_contrast_fig
+```
+
+<img src="weed_biomass_files/figure-gfm/field-v-candidate-figures-2.png" width="100%" />
+
+``` r
+ggsave(file.path(field_v_fig_dir, "field_v_two_panel.png"),
+       plot = field_v_two_panel_fig, width = 12, height = 6.5,
+       dpi = 300, bg = "white")
+ggsave(file.path(field_v_fig_dir, "field_v_cropping_system_contrasts.png"),
+       plot = field_v_contrast_fig, width = 8, height = 4.5,
+       dpi = 300, bg = "white")
+```
+
+``` r
+field_v_zone_shares <- field_v_total_means |>
+  transmute(treatment, total_mean, inrow, interrow,
+            inrow_percent = 100 * inrow / total_mean,
+            interrow_percent = 100 * interrow / total_mean)
+show_table(field_v_zone_shares,
+           "Field V: observed biomass contributions and percentage shares", digits = 2)
+```
+
+| treatment | total_mean |  inrow | interrow | inrow_percent | interrow_percent |
+|:----------|-----------:|-------:|---------:|--------------:|-----------------:|
+| RNO       |     419.55 |  24.23 |   395.32 |          5.77 |            94.23 |
+| RIM       |     257.75 | 125.85 |   131.90 |         48.83 |            51.17 |
+| RIC       |     463.35 | 170.05 |   293.30 |         36.70 |            63.30 |
+| TIM       |    1184.35 | 662.20 |   522.15 |         55.91 |            44.09 |
+| TIC       |     853.72 | 849.88 |     3.85 |         99.55 |             0.45 |
+
+Field V: observed biomass contributions and percentage shares
+
+``` r
+readr::write_csv(field_v_zone_shares,
+                 file.path(field_v_tab_dir, "field_v_zone_shares.csv"))
+```
+
+## Interpretation
+
+The independent audit found greater total and in-row biomass in the
+tilled cropping system than in the rolled-crimped cropping system. The
+inter-row contrast was much smaller and its confidence interval spanned
+zero. Excluding RNO and transforming subplot values before whole-plot
+averaging preserved the nominal significance decisions for all three
+responses, although the direction of the inter-row estimate was
+sensitive to the management systems included and the analysis scale. On
+the raw scale, the in-row contribution accounts for most or all of the
+estimated total difference. More than 99% of observed TIC total biomass
+was in-row, compared with approximately 56% for TIM. These are
+descriptive shares of observed mean total biomass, not evidence of weeds
+moving between zones. The comparisons are exploratory, unadjusted,
+limited to Field V, and do not establish a five-system ranking or
+equivalence of inter-row biomass. The raw-scale subplot omnibus test
+detected differences in inter-row biomass within cropping systems (P =
+0.020), but not in total or in-row biomass. The whole-plot tests
+detected differences in total and in-row biomass, but not inter-row
+biomass. The square-root sensitivity analysis retained all six
+significance decisions. The subplot test is joint across cropping
+systems; it does not establish differences within both systems
+separately or identify which individual practices differ.
+Nonsignificance does not establish equivalence. The primary
+across-site-year models, Table 3 and their CLDs remain unchanged.
+
+# Supplementary exploratory analysis: cropping system contrasts across site-years
+
+To evaluate the consistency of the Field V cropping system differences
+across observed environments, extend the same raw-scale, block-paired
+comparison to all three site-years. Within each block, average RNO, RIM
+and RIC for the rolled-crimped system and TIM and TIC for the tilled
+system. Each site-year contributes four paired differences per response.
+This extension was motivated by the observed results and is exploratory.
+The individual 95% confidence intervals and two-sided paired t tests are
+unadjusted. With only four blocks, normality of paired differences is
+difficult to assess, particularly in the low-biomass 2024 fields. A
+difference in nominal significance between site-years is not a test of a
+site-year interaction. No pooling of block differences across
+site-years, additional subplot ANOVA or change to the primary models is
+made.
+
+## Block-level differences and site-year contrasts
+
+``` r
+all_site_year_whole_plots <- weed_data |>
+  select(site_year, block_id, main_plot_id, treatment,
+         all_of(names(field_v_response_labels))) |>
+  pivot_longer(
+    cols = all_of(names(field_v_response_labels)),
+    names_to = "response", values_to = "biomass"
+  ) |>
+  mutate(
+    response = factor(unname(field_v_response_labels[response]),
+                      levels = c("Total", "In-row", "Inter-row")),
+    cropping_system = if_else(treatment %in% c("TIM", "TIC"),
+                              "tilled", "rolled")
+  ) |>
+  group_by(site_year, response, block_id, main_plot_id, cropping_system) |>
+  summarise(whole_plot_mean = mean(biomass), n_subplots = n(),
+            .groups = "drop")
+
+stopifnot(nrow(all_site_year_whole_plots) == 72L,
+          all(all_site_year_whole_plots$n_subplots ==
+                ifelse(all_site_year_whole_plots$cropping_system == "tilled", 2L, 3L)))
+
+all_site_year_pairs <- all_site_year_whole_plots |>
+  select(site_year, response, block_id, cropping_system, whole_plot_mean) |>
+  pivot_wider(names_from = cropping_system, values_from = whole_plot_mean) |>
+  mutate(difference = tilled - rolled) |>
+  arrange(site_year, response, block_id)
+
+stopifnot(nrow(all_site_year_pairs) == 36L, !anyNA(all_site_year_pairs),
+          all(is.finite(all_site_year_pairs$difference)))
+
+# Verify additivity at the block level, before calculating uncertainty.
+all_site_year_additivity <- all_site_year_pairs |>
+  select(site_year, block_id, response, difference) |>
+  pivot_wider(names_from = response, values_from = difference)
+stopifnot(all(abs(all_site_year_additivity$Total -
+                    all_site_year_additivity$`In-row` -
+                    all_site_year_additivity$`Inter-row`) < 1e-5))
+
+all_site_year_contrasts <- all_site_year_pairs |>
+  group_by(site_year, response) |>
+  group_modify(~ {
+    n_blocks <- nrow(.x)
+    stopifnot(n_blocks == 4L)
+    estimate <- mean(.x$difference)
+    se <- sd(.x$difference) / sqrt(n_blocks)
+    df <- n_blocks - 1L
+    # A constant set of differences cannot support a conventional t test.
+    # Retain the estimate, flag the group and omit its inferential quantities.
+    valid_se <- is.finite(se) && se > 0 &&
+      se > 10 * .Machine$double.eps * max(abs(estimate), 1)
+    critical <- qt(0.975, df = df)
+    tibble(
+      n_blocks = n_blocks,
+      tilled_mean = mean(.x$tilled),
+      rolled_mean = mean(.x$rolled),
+      difference = estimate,
+      SE = se,
+      df = df,
+      lower_CL = if (valid_se) estimate - critical * se else NA_real_,
+      upper_CL = if (valid_se) estimate + critical * se else NA_real_,
+      p.value = if (valid_se) 2 * pt(-abs(estimate / se), df = df) else NA_real_,
+      status = if (valid_se) "Estimated" else "Constant differences: inference unavailable"
+    )
+  }) |>
+  ungroup()
+
+stopifnot(nrow(all_site_year_contrasts) == 9L)
+
+# Confirm that the extension exactly reproduces the original Field V results
+# to numerical tolerance, for the same treatment set and analysis scale.
+contrast_check_cols <- c("difference", "SE", "df", "lower_CL", "upper_CL", "p.value")
+field_v_reference <- field_v_contrasts |>
+  filter(scale == "Raw", rolled_package == "RNO, RIM, RIC") |>
+  arrange(response) |>
+  select(all_of(contrast_check_cols))
+field_v_reproduced <- all_site_year_contrasts |>
+  filter(site_year == "V_2023") |>
+  arrange(response) |>
+  select(all_of(contrast_check_cols))
+stopifnot(isTRUE(all.equal(as.matrix(field_v_reference),
+                           as.matrix(field_v_reproduced), tolerance = 1e-8)))
+
+all_site_year_tab_dir <- file.path(tab_dir, "site_year_contrasts")
+dir.create(all_site_year_tab_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(all_site_year_pairs,
+                 file.path(all_site_year_tab_dir, "block_paired_differences.csv"))
+readr::write_csv(all_site_year_contrasts,
+                 file.path(all_site_year_tab_dir, "cropping_system_contrasts.csv"))
+
+show_table(all_site_year_contrasts,
+           "Exploratory cropping system contrasts by site-year (tilled minus rolled-crimped; kg ha⁻¹)",
+           digits = 3)
+```
+
+| site_year | response | n_blocks | tilled_mean | rolled_mean | difference | SE | df | lower_CL | upper_CL | p.value | status |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|:---|
+| V_2023 | Total | 4 | 1019.037 | 380.217 | 638.821 | 86.223 | 3 | 364.419 | 913.222 | 0.005 | Estimated |
+| V_2023 | In-row | 4 | 756.038 | 106.708 | 649.329 | 66.917 | 3 | 436.370 | 862.288 | 0.002 | Estimated |
+| V_2023 | Inter-row | 4 | 263.000 | 273.508 | -10.508 | 38.557 | 3 | -133.214 | 112.197 | 0.803 | Estimated |
+| O2E_2024 | Total | 4 | 113.287 | 50.417 | 62.871 | 42.334 | 3 | -71.853 | 197.595 | 0.234 | Estimated |
+| O2E_2024 | In-row | 4 | 40.100 | 0.225 | 39.875 | 26.315 | 3 | -43.870 | 123.620 | 0.227 | Estimated |
+| O2E_2024 | Inter-row | 4 | 73.188 | 50.192 | 22.996 | 56.921 | 3 | -158.151 | 204.142 | 0.713 | Estimated |
+| O2W_2024 | Total | 4 | 103.575 | 202.408 | -98.833 | 131.583 | 3 | -517.589 | 319.922 | 0.507 | Estimated |
+| O2W_2024 | In-row | 4 | 30.338 | 49.725 | -19.388 | 42.200 | 3 | -153.688 | 114.913 | 0.677 | Estimated |
+| O2W_2024 | Inter-row | 4 | 73.238 | 152.683 | -79.446 | 100.358 | 3 | -398.831 | 239.940 | 0.486 | Estimated |
+
+Exploratory cropping system contrasts by site-year (tilled minus
+rolled-crimped; kg ha⁻¹)
+
+``` r
+show_table(all_site_year_pairs,
+           "Individual block-level cropping system differences (kg ha⁻¹)", digits = 2)
+```
+
+| site_year | response  | block_id   | rolled |  tilled | difference |
+|:----------|:----------|:-----------|-------:|--------:|-----------:|
+| V_2023    | Total     | V_2023.1   | 511.70 |  951.85 |     440.15 |
+| V_2023    | Total     | V_2023.2   | 468.57 | 1102.55 |     633.98 |
+| V_2023    | Total     | V_2023.3   | 245.37 |  865.50 |     620.13 |
+| V_2023    | Total     | V_2023.4   | 295.23 | 1156.25 |     861.02 |
+| V_2023    | In-row    | V_2023.1   |  14.03 |  499.75 |     485.72 |
+| V_2023    | In-row    | V_2023.2   | 140.07 |  871.45 |     731.38 |
+| V_2023    | In-row    | V_2023.3   | 126.03 |  724.20 |     598.17 |
+| V_2023    | In-row    | V_2023.4   | 146.70 |  928.75 |     782.05 |
+| V_2023    | Inter-row | V_2023.1   | 497.67 |  452.10 |     -45.57 |
+| V_2023    | Inter-row | V_2023.2   | 328.50 |  231.10 |     -97.40 |
+| V_2023    | Inter-row | V_2023.3   | 119.33 |  141.30 |      21.97 |
+| V_2023    | Inter-row | V_2023.4   | 148.53 |  227.50 |      78.97 |
+| O2E_2024  | Total     | O2E_2024.1 |   3.00 |   30.85 |      27.85 |
+| O2E_2024  | Total     | O2E_2024.2 |   2.03 |  191.65 |     189.62 |
+| O2E_2024  | Total     | O2E_2024.3 | 159.27 |  178.25 |      18.98 |
+| O2E_2024  | Total     | O2E_2024.4 |  37.37 |   52.40 |      15.03 |
+| O2E_2024  | In-row    | O2E_2024.1 |   0.00 |   13.25 |      13.25 |
+| O2E_2024  | In-row    | O2E_2024.2 |   0.17 |   14.25 |      14.08 |
+| O2E_2024  | In-row    | O2E_2024.3 |   0.73 |  119.55 |     118.82 |
+| O2E_2024  | In-row    | O2E_2024.4 |   0.00 |   13.35 |      13.35 |
+| O2E_2024  | Inter-row | O2E_2024.1 |   3.00 |   17.60 |      14.60 |
+| O2E_2024  | Inter-row | O2E_2024.2 |   1.87 |  177.40 |     175.53 |
+| O2E_2024  | Inter-row | O2E_2024.3 | 158.53 |   58.70 |     -99.83 |
+| O2E_2024  | Inter-row | O2E_2024.4 |  37.37 |   39.05 |       1.68 |
+| O2W_2024  | Total     | O2W_2024.1 |   0.97 |  120.90 |     119.93 |
+| O2W_2024  | Total     | O2W_2024.2 |   1.37 |  121.80 |     120.43 |
+| O2W_2024  | Total     | O2W_2024.3 | 516.70 |  109.70 |    -407.00 |
+| O2W_2024  | Total     | O2W_2024.4 | 290.60 |   61.90 |    -228.70 |
+| O2W_2024  | In-row    | O2W_2024.1 |   0.17 |   20.55 |      20.38 |
+| O2W_2024  | In-row    | O2W_2024.2 |   0.00 |   31.50 |      31.50 |
+| O2W_2024  | In-row    | O2W_2024.3 | 190.07 |   44.45 |    -145.62 |
+| O2W_2024  | In-row    | O2W_2024.4 |   8.67 |   24.85 |      16.18 |
+| O2W_2024  | Inter-row | O2W_2024.1 |   0.80 |  100.35 |      99.55 |
+| O2W_2024  | Inter-row | O2W_2024.2 |   1.37 |   90.30 |      88.93 |
+| O2W_2024  | Inter-row | O2W_2024.3 | 326.63 |   65.25 |    -261.38 |
+| O2W_2024  | Inter-row | O2W_2024.4 | 281.93 |   37.05 |    -244.88 |
+
+Individual block-level cropping system differences (kg ha⁻¹)
+
+## Cropping system contrast figure across site-years
+
+The figure uses the same directional shading as the Field V contrast
+figure, with a common horizontal scale. Points represent raw-scale mean
+paired differences; lines are individual 95% t confidence intervals. A
+point without an interval (if any) indicates that the interval could not
+be estimated. The axis limits expand if needed so no confidence interval
+is truncated.
+
+``` r
+all_site_year_contrast_plot_data <- all_site_year_contrasts |>
+  mutate(response = factor(response, levels = c("Inter-row", "In-row", "Total")))
+
+contrast_extent <- range(c(-250, 1000,
+                           all_site_year_contrast_plot_data$difference,
+                           all_site_year_contrast_plot_data$lower_CL,
+                           all_site_year_contrast_plot_data$upper_CL), na.rm = TRUE)
+contrast_xlim <- c(floor(contrast_extent[1] / 250) * 250,
+                   ceiling(contrast_extent[2] / 250) * 250)
+
+# Directional labels appear once, at the top of the first panel.
+contrast_direction_labels <- tibble(
+  site_year = factor(names(experiment_labels)[1], levels = names(experiment_labels)),
+  x = c(contrast_xlim[1] / 2, contrast_xlim[2] / 2),
+  y = 3.75,
+  label = c("More weeds in\nrolled-crimped", "More weeds in\ntilled")
+)
+
+all_site_year_contrast_fig <- ggplot(
+  all_site_year_contrast_plot_data, aes(x = difference, y = response)
+) +
+  annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf,
+           fill = "#2860A5", alpha = 0.05) +
+  annotate("rect", xmin = 0, xmax = Inf, ymin = -Inf, ymax = Inf,
+           fill = "#F8AD80", alpha = 0.08) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50", linewidth = 0.6) +
+  geom_segment(data = filter(all_site_year_contrast_plot_data, !is.na(lower_CL)),
+               aes(x = lower_CL, xend = upper_CL, yend = response), linewidth = 0.8) +
+  geom_point(size = 3.5) +
+  geom_text(data = contrast_direction_labels, 
+          aes(x = x, y = y, label = label),
+          inherit.aes = FALSE, size = 5,
+          lineheight = 0.95) +
+  facet_wrap(~ site_year, ncol = 1, labeller = labeller(site_year = experiment_labels)) +
+  scale_x_continuous(breaks = seq(contrast_xlim[1], contrast_xlim[2], by = 250),
+                     limits = contrast_xlim) +
+  scale_y_discrete(expand = expansion(add = c(0.5, 1.1))) +
+  labs(x = expression("Tilled minus rolled-crimped (kg " * ha^{-1} * ")"), y = NULL) +
+  theme_classic(base_size = 16) +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold", size = 18),
+        axis.text = element_text(size = 16),
+        axis.title.x = element_text(size = 18, margin = margin(t = 12)),
+        axis.text.y = element_text(margin = margin(r = 8)),
+        panel.spacing = grid::unit(1.2, "lines"))
+
+all_site_year_contrast_fig
+```
+
+<img src="weed_biomass_files/figure-gfm/all-site-year-contrast-figure-1.png" width="100%" />
+
+``` r
+all_site_year_fig_dir <- here("figures", "weed_biomass", "site_year_contrasts")
+dir.create(all_site_year_fig_dir, recursive = TRUE, showWarnings = FALSE)
+ggsave(file.path(all_site_year_fig_dir, "cropping_system_contrasts_by_site_year.png"),
+       plot = all_site_year_contrast_fig, width = 9, height = 9,
+       dpi = 300, bg = "white")
+```
 
 # Reproducibility
 
