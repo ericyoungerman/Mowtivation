@@ -37,6 +37,12 @@ contrast averages over *different* weed-control treatment sets and should be
 interpreted as a comparison of the tested management packages, not a pure
 termination-method effect.
 
+Four reciprocal RIC/RNO swaps occurred within rolled whole plots: two in
+2023 Field V and one in each 2024 field. The primary analysis uses implemented
+management. All eight affected records are documented in
+`data/raw/treatment_deviations.csv`. Replication and whole-plot membership
+are unchanged. A separate sensitivity analysis restores original assignments.
+
 # Setup
 
 ```{r setup, include=FALSE}
@@ -394,11 +400,9 @@ summary(seed_weight_aov)
 
 ```
 
-The split-plot ANOVA supported the same broad
-conclusions as the selected linear model. Management effects
-were significant in both the whole-plot and subplot strata,
-whereas neither component of the management-by-site-year
-interaction was significant.
+The split-plot ANOVA separates the between-system management component
+from the within-system management component. Their tests need not agree
+with the pooled-error omnibus test. Interpret the two strata separately.
 
 # Tests and overall estimates
 
@@ -714,11 +718,11 @@ readr::write_csv(
 
 ## Design-based treatment CLDs
 
-For this dataset, both management components are significant in the
-split-plot ANOVA and neither interaction component is significant.
-Display overall letters only when those conditions and the pooled omnibus
-protection rule hold. This is a conservative display rule, not a new
-joint omnibus test. Pairwise tests are unadjusted.
+Display overall letters only when both management components are significant,
+neither interaction component is significant, and the pooled omnibus
+protection rule holds. This is a conservative display rule, not a new
+joint omnibus test. Pairwise tests are unadjusted. If the rule fails, NA
+means letters are withheld, not that all treatments are equivalent.
 
 ```{r design-based-treatment-cld}
 # Remove whitespace from ANOVA row names
@@ -1015,8 +1019,9 @@ Observed means and raw standard errors summarize soybean 100-seed
 weight across the three site-years. Because replication is balanced,
 each site-year contributes equally to the overall observed means.
 
-Compact letter displays are derived from the design-based split-plot
-pairwise comparisons rather than the pooled-error linear model.
+Compact letter displays, when eligible, are derived from the design-based
+split-plot pairwise comparisons rather than the pooled-error linear model.
+Letters are withheld when the conservative display rule fails.
 
 ```{r overall-treatment-figure, fig.width=10, fig.height=6}
 
@@ -1211,39 +1216,207 @@ readr::write_csv(seed_weight_table2,
 
 # Results summary
 
-The design-based split-plot ANOVA indicated significant management effects
-in both the whole-plot (p = `r signif(p_wp_trt, 3)`) and subplot
-(p = `r sprintf("%.4f", p_sp_trt)`) strata. Neither the whole-plot-by-site-year
-(p = `r sprintf("%.3f", p_wp_int)`) nor the subplot-by-site-year
-(p = `r sprintf("%.3f", p_sp_int)`) interaction was significant.
-The site-year effect was evaluated using the block error stratum
-(`r fmt_p_text(p_site_year)`).
+The design-based split-plot ANOVA detected a between-system management
+component (p = `r signif(p_wp_trt, 3)`), but not a within-system management
+component (p = `r sprintf("%.4f", p_sp_trt)`). Neither interaction component
+was significant (whole plot p = `r sprintf("%.3f", p_wp_int)`; subplot
+p = `r sprintf("%.3f", p_sp_int)`). Site-year differed using the block
+error stratum (`r fmt_p_text(p_site_year)`). The pooled-error management
+test was significant, but the conservative design-based CLD rule was not
+met. No overall management letters are displayed; this does not imply
+absence of all treatment differences.
 
-Both random-effect variance components were estimated at zero in
-the initial mixed-effects model; each was also zero when retained
-independently. The linear model produced identical fixed-effect estimates
-and standard errors and supported the same broad conclusions. However,
-two cross-system pairwise comparisons were sensitive to pooling the
-experimental error strata. Final pairwise comparisons and compact letter
-displays use unadjusted design-based split-plot tests.
+Both random-effect variances were estimated at zero, including in the
+reduced models. The linear model provides estimates and supporting
+pooled-error tests; the separate split-plot strata provide primary
+inference. Of the ten pairwise comparisons,
+`r sum(sensitivity_table$conclusion_changed[seq_len(ncol(pair_indices))])`
+changed nominal significance when separating the error strata.
 
-Across site-years, high-residue cultivation increased seed weight
-relative to no supplemental weed control within the rolled system.
-Mowing versus no supplemental control within the rolled system and
-cultivation versus mowing within the tilled system did not differ
-significantly. The rolled versus tilled mowing comparison and the
-rolled versus tilled cultivation comparison were significant only
-under pooled-error inference, not under the design-based tests.
+The exploratory, unadjusted design-based RIC versus RNO contrast indicated
+higher seed weight under RIC (p = 0.029). The RIM versus RNO and TIC versus
+TIM comparisons were not significant. The rolled versus tilled mowing
+comparison was significant only under pooled-error inference; RIC versus
+TIC remained significant with separate error strata. These individual
+comparisons are not protected post-hoc findings under the display rule.
 
-Seed weight was lower across the rolled management packages than
-across the tilled management packages. This comparison represents
-differences between the tested management packages rather than an
-isolated effect of termination method.
+The rolled management packages had lower seed weight than the tilled
+packages (difference -0.592 g per 100 seeds; design-based p = 0.005).
+This exploratory comparison concerns the tested packages rather than an
+isolated termination effect. Site-year inference is limited to these
+three environments. The moisture correction assumes near-zero initial
+moisture rather than measured initial moisture.
 
-Site-year comparisons refer specifically to the three studied
-environments. Figures present observed means and raw standard
-errors, with significance letters derived from design-based
-Fisher's LSD comparisons.
+# Appendix: sensitivity to original randomized assignments
+
+Restore the eight original labels without changing seed weights or whole-plot
+membership. Use the same design-based error strata and pooled-error reference.
+Compare effect estimates, uncertainty and nominal significance; the primary
+analysis and its conservative CLD rule remain unchanged.
+
+```{r assignment-data}
+dev <- readr::read_csv(here("data", "raw", "treatment_deviations.csv"),
+  col_types = readr::cols(.default = readr::col_character()),
+  show_col_types = FALSE)
+ids <- seed_weight_dat |>
+  transmute(site_year = as.character(site_year), plot = as.character(plot),
+            treatment = as.character(treatment))
+stopifnot(nrow(dev) == 8L, !anyDuplicated(dev[c("site_year", "plot")]),
+          !anyDuplicated(ids[c("site_year", "plot")]),
+          nrow(anti_join(dev, ids, by = c("site_year", "plot"))) == 0L)
+joined <- ids |> left_join(dev, by = c("site_year", "plot"))
+affected <- !is.na(joined$treatment_assigned)
+stopifnot(sum(affected) == 8L,
+          all(joined$treatment[affected] == joined$treatment_implemented[affected]),
+          all(joined$treatment[affected] %in% c("RIC", "RNO")),
+          all(joined$treatment_assigned[affected] %in% c("RIC", "RNO")),
+          all(joined$treatment_assigned[affected] != joined$treatment[affected]))
+assigned_seed <- seed_weight_dat |>
+  mutate(treatment = coalesce(joined$treatment_assigned, ids$treatment),
+         weed_trt = factor(trt_levels[match(treatment, treatment_codes)],
+                           levels = trt_levels))
+stopifnot(!anyNA(assigned_seed$weed_trt),
+          all(table(assigned_seed$block_id, assigned_seed$weed_trt) == 1),
+          identical(assigned_seed$seed_weight, seed_weight_dat$seed_weight),
+          identical(assigned_seed$main_plot_id, seed_weight_dat$main_plot_id),
+          identical(if_else(assigned_seed$treatment %in% c("RNO", "RIM", "RIC"),
+                            "Roller-crimper", "Moldboard plow"),
+                    as.character(assigned_seed$termination_method)))
+show_table(joined[affected, ], "Verified treatment deviations")
+```
+
+```{r assignment-models}
+assigned_full <- update(seed_weight_mod_full, data = assigned_seed)
+assigned_wp <- update(seed_weight_mod_wp, data = assigned_seed)
+assigned_block <- update(seed_weight_mod_block, data = assigned_seed)
+assigned_lm <- update(seed_weight_mod, data = assigned_seed)
+assigned_aov <- aov(seed_weight ~ weed_trt * site_year +
+                     Error(block_id / termination_method), data = assigned_seed)
+assigned_variance <- tibble(
+  model = c("Full", "Whole plot only", "Block only", "Linear model"),
+  block_variance = c(as.numeric(VarCorr(assigned_full)$block_id), NA_real_,
+                     as.numeric(VarCorr(assigned_block)$block_id), NA_real_),
+  main_plot_variance = c(as.numeric(VarCorr(assigned_full)$main_plot_id),
+                         as.numeric(VarCorr(assigned_wp)$main_plot_id), NA_real_, NA_real_),
+  residual_variance = c(sigma(assigned_full)^2, sigma(assigned_wp)^2,
+                        sigma(assigned_block)^2, sigma(assigned_lm)^2),
+  singular = c(isSingular(assigned_full), isSingular(assigned_wp),
+               isSingular(assigned_block), NA))
+show_table(assigned_variance, "As-assigned variance components", digits = 4)
+# Retain the same design-based inference even if variance components change.
+summary(assigned_aov)
+```
+
+```{r assignment-tests}
+strata_tests <- function(fit) {
+  z <- summary(fit)
+  bind_rows(lapply(c("Error: block_id", "Error: block_id:termination_method",
+                     "Error: Within"), function(stratum) {
+    a <- as.data.frame(z[[stratum]][[1]])
+    tibble(stratum = stratum, effect = trimws(rownames(a)),
+           F_value = a[["F value"]], p = a[["Pr(>F)"]]) |>
+      filter(effect != "Residuals")
+  }))
+}
+assignment_anova <- strata_tests(seed_weight_aov) |>
+  rename(F_implemented = F_value, p_implemented = p) |>
+  left_join(strata_tests(assigned_aov) |>
+              rename(F_assigned = F_value, p_assigned = p),
+            by = c("stratum", "effect")) |>
+  mutate(changed_decision = (p_implemented < alpha) != (p_assigned < alpha))
+stopifnot(!anyNA(assignment_anova))
+show_table(assignment_anova, "Design-based omnibus tests by assignment", digits = 3)
+pooled_tests <- function(fit) {
+  a <- as.data.frame(car::Anova(fit, type = 3))
+  tibble(effect = rownames(a), p = a[["Pr(>F)"]]) |>
+    filter(effect %in% c("weed_trt", "site_year", "weed_trt:site_year"))
+}
+assignment_pooled <- pooled_tests(seed_weight_mod) |>
+  rename(p_implemented = p) |>
+  left_join(pooled_tests(assigned_lm) |> rename(p_assigned = p), by = "effect") |>
+  mutate(changed_decision = (p_implemented < alpha) != (p_assigned < alpha))
+show_table(assignment_pooled, "Supporting pooled tests by assignment", digits = 3)
+```
+
+```{r assignment-contrasts}
+# Use the same coefficient partition and Satterthwaite calculation as above.
+assigned_means <- as.data.frame(emmeans(assigned_lm, ~ weed_trt, weights = "equal"))
+stopifnot(identical(as.character(assigned_means$weed_trt), trt_levels))
+assigned_strata <- summary(assigned_aov)
+awp <- assigned_strata[["Error: block_id:termination_method"]][[1]]
+asp <- assigned_strata[["Error: Within"]][[1]]
+assigned_test <- function(w, contrast_name) {
+  ww <- ave(w, systems, FUN = mean)
+  vwp <- awp["Residuals", "Mean Sq"] * sum(ww^2) / n_blocks
+  vsp <- asp["Residuals", "Mean Sq"] * sum((w - ww)^2) / n_blocks
+  se <- sqrt(vwp + vsp)
+  df <- (vwp + vsp)^2 / (vwp^2 / awp["Residuals", "Df"] +
+                          vsp^2 / asp["Residuals", "Df"])
+  est <- sum(w * assigned_means$emmean)
+  tibble(contrast = contrast_name, estimate = est, SE = se, df = df,
+         lower.CL = est - qt(.975, df) * se,
+         upper.CL = est + qt(.975, df) * se,
+         p = 2 * pt(-abs(est / se), df))
+}
+weights_list <- lapply(seq_len(ncol(pair_indices)), function(i) {
+  w <- numeric(length(trt_levels)); w[pair_indices[, i]] <- c(1, -1); w
+})
+names(weights_list) <- apply(pair_indices, 2, function(i) paste(treatment_codes[i], collapse = " - "))
+weights_list <- c(weights_list, package_comparisons[1])
+assigned_pairs <- purrr::imap_dfr(weights_list, assigned_test)
+assignment_pairs <- sensitivity_table |>
+  transmute(contrast, estimate_implemented = estimate, SE_implemented = split_plot_SE,
+            df_implemented = split_plot_df, lower_implemented = lower.CL,
+            upper_implemented = upper.CL, p_implemented = split_plot_p) |>
+  left_join(assigned_pairs |>
+    rename_with(~ paste0(.x, "_assigned"), -contrast), by = "contrast") |>
+  mutate(changed_decision = (p_implemented < alpha) != (p_assigned < alpha))
+stopifnot(!anyNA(assignment_pairs))
+show_table(assignment_pairs, "Design-based contrasts by assignment", digits = 3)
+# Same display rule, evaluated separately for the assignment sensitivity.
+assigned_p <- function(stratum, effect) {
+  out <- assignment_anova$p_assigned[assignment_anova$stratum == stratum &
+                                       assignment_anova$effect == effect]
+  stopifnot(length(out) == 1L); out
+}
+assigned_pool_p <- function(effect) assignment_pooled$p_assigned[assignment_pooled$effect == effect]
+assigned_lsd <- assigned_pool_p("weed_trt") < alpha &&
+  assigned_pool_p("weed_trt:site_year") >= alpha &&
+  assigned_p("Error: block_id:termination_method", "weed_trt") < alpha &&
+  assigned_p("Error: Within", "weed_trt") < alpha &&
+  assigned_p("Error: block_id:termination_method", "weed_trt:site_year") >= alpha &&
+  assigned_p("Error: Within", "weed_trt:site_year") >= alpha
+cld_eligibility <- tibble(assignment = c("Implemented", "Assigned"),
+                          eligible = c(design_lsd, assigned_lsd))
+show_table(cld_eligibility, "Overall treatment CLD eligibility")
+# Site-year means and block stratum are invariant to these within-whole-plot swaps.
+assigned_block_aov <- assigned_strata[["Error: block_id"]][[1]]
+stopifnot(isTRUE(all.equal(as.numeric(assigned_block_aov["Residuals", "Mean Sq"]),
+                           as.numeric(ms_block))),
+          isTRUE(all.equal(as.numeric(assigned_block_aov["site_year", "Pr(>F)"]),
+                           as.numeric(p_site_year))))
+sens_dir <- file.path(tab_dir, "assignment_sensitivity")
+dir.create(sens_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(assigned_variance, file.path(sens_dir, "variance_components.csv"))
+readr::write_csv(assignment_anova, file.path(sens_dir, "design_based_omnibus.csv"))
+readr::write_csv(assignment_pooled, file.path(sens_dir, "pooled_omnibus.csv"))
+readr::write_csv(assignment_pairs, file.path(sens_dir, "design_based_contrasts.csv"))
+readr::write_csv(cld_eligibility, file.path(sens_dir, "cld_eligibility.csv"))
+```
+
+```{r assignment-diagnostics}
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(assigned_lm), resid(assigned_lm), xlab = "Fitted seed weight",
+     ylab = "Residual", main = "As assigned: residuals vs fitted")
+abline(h = 0, lty = 2)
+qqnorm(resid(assigned_lm), main = "As assigned: normal Q-Q")
+qqline(resid(assigned_lm))
+par(old_par)
+```
+
+The as-assigned analysis is a sensitivity check, not a replacement for the
+implemented management analysis. Unchanged significance decisions do not
+establish equivalent effects. The primary dataset and outputs are unchanged.
 
 # R session
 

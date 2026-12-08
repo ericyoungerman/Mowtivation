@@ -1,0 +1,5 @@
+model,block_variance,main_plot_variance,residual_variance,singular
+Full,0,0,0.3385864180947169,TRUE
+Whole plot only,NA,0,0.3385864180947169,TRUE
+Block only,0,NA,0.3385864180947169,TRUE
+Linear model,NA,NA,0.3385864180947172,NA

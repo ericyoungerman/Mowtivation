@@ -9,7 +9,7 @@ Soybean 100-seed weight
   - [Variance components and model
     selection](#variance-components-and-model-selection)
 - [Residual diagnostics](#residual-diagnostics)
-- [Split-plot sensitivity analysis](#split-plot-sensitivity-analysis)
+- [Split-plot ANOVA](#split-plot-anova)
 - [Tests and overall estimates](#tests-and-overall-estimates)
 - [Estimated means and planned
   comparisons](#estimated-means-and-planned-comparisons)
@@ -39,6 +39,14 @@ within each system. There were three rolled treatments (no supplemental
 control, inter-row mowing, and high-residue cultivation) and two tilled
 treatments (inter-row mowing and cultivation). The trial includes three
 site-years: 2023 Field V, 2024 O2 East, and 2024 O2 West.
+
+The original randomized treatment layout was reused across three
+physically separate field areas. Independent randomization across
+site-years therefore cannot be assumed. Model-based inference assumes
+independent errors across field areas and no systematic association
+between treatment placement and underlying field gradients after
+accounting for the design. This limitation will be discussed with Matt
+before manuscript finalization.
 
 The primary analysis includes all site-years. Site-year is fixed because
 these three specific environments are of interest. The initial mixed
@@ -183,7 +191,7 @@ show_table(
 
 | input                                 | MD5                              |
 |:--------------------------------------|:---------------------------------|
-| data/processed/combined_processed.rds | 961d925f8e3687b4b7fdf68df99c66b8 |
+| data/processed/combined_processed.rds | 47c3f8580412ddc012033b8fe3b4dc58 |
 
 Processed-data provenance
 
@@ -279,14 +287,14 @@ show_table(raw_summary, "Observed soybean 100-seed weight: mean, SD and SE (g/10
 | V_2023    | Rolled, high-residue cultivation |   4 |    20.11 |   0.57 |   0.28 |
 | V_2023    | Tilled, mowing                   |   4 |    19.78 |   0.52 |   0.26 |
 | V_2023    | Tilled, cultivation              |   4 |    19.83 |   0.29 |   0.14 |
-| O2E_2024  | Rolled, no control               |   4 |    20.34 |   0.06 |   0.03 |
+| O2E_2024  | Rolled, no control               |   4 |    20.47 |   0.24 |   0.12 |
 | O2E_2024  | Rolled, mowing                   |   4 |    20.55 |   0.27 |   0.14 |
-| O2E_2024  | Rolled, high-residue cultivation |   4 |    20.76 |   0.24 |   0.12 |
+| O2E_2024  | Rolled, high-residue cultivation |   4 |    20.62 |   0.33 |   0.16 |
 | O2E_2024  | Tilled, mowing                   |   4 |    21.42 |   0.70 |   0.35 |
 | O2E_2024  | Tilled, cultivation              |   4 |    21.45 |   0.79 |   0.39 |
-| O2W_2024  | Rolled, no control               |   4 |    20.97 |   0.38 |   0.19 |
+| O2W_2024  | Rolled, no control               |   4 |    20.98 |   0.37 |   0.19 |
 | O2W_2024  | Rolled, mowing                   |   4 |    21.00 |   0.58 |   0.29 |
-| O2W_2024  | Rolled, high-residue cultivation |   4 |    21.03 |   0.60 |   0.30 |
+| O2W_2024  | Rolled, high-residue cultivation |   4 |    21.03 |   0.61 |   0.30 |
 | O2W_2024  | Tilled, mowing                   |   4 |    21.01 |   0.98 |   0.49 |
 | O2W_2024  | Tilled, cultivation              |   4 |    22.01 |   0.27 |   0.13 |
 
@@ -337,11 +345,10 @@ independently also produced singular fits. A linear model with the same
 fixed effects produced identical coefficient estimates, standard errors,
 and residual variance.
 
-The linear model was selected for estimated means and pooled omnibus
-tests, retaining the management system-by-site-year interaction. A
-conventional split-plot ANOVA evaluates the consequences of pooling
-error strata; final pairwise inference uses the separate design-based
-error strata.
+The linear model was selected for estimated means and supporting
+pooled-error tests, retaining the management system-by-site-year
+interaction. Primary omnibus and final pairwise inference use separate
+split-plot error strata.
 
 ``` r
 # Full split-plot mixed-effects model
@@ -395,31 +402,31 @@ summary(seed_weight_mod)
     ## 
     ## Residuals:
     ##      Min       1Q   Median       3Q      Max 
-    ## -1.36207 -0.25826 -0.01257  0.26257  0.98994 
+    ## -1.36207 -0.25826 -0.03736  0.28807  0.98994 
     ## 
     ## Coefficients:
     ##                      Estimate Std. Error t value Pr(>|t|)    
-    ## (Intercept)          20.56025    0.06651 309.117  < 2e-16 ***
-    ## weed_trt1            -0.51403    0.13303  -3.864 0.000355 ***
-    ## weed_trt2            -0.27002    0.13303  -2.030 0.048311 *  
-    ## weed_trt3             0.07385    0.13303   0.555 0.581534    
-    ## weed_trt4             0.17419    0.13303   1.309 0.197040    
-    ## site_year1           -0.98697    0.09406 -10.493 1.13e-13 ***
-    ## site_year2            0.34248    0.09406   3.641 0.000699 ***
-    ## weed_trt1:site_year1 -0.22950    0.18813  -1.220 0.228845    
-    ## weed_trt2:site_year1  0.01140    0.18813   0.061 0.951955    
-    ## weed_trt3:site_year1  0.46638    0.18813   2.479 0.016986 *  
-    ## weed_trt4:site_year1  0.02912    0.18813   0.155 0.877685    
-    ## weed_trt1:site_year2 -0.05105    0.18813  -0.271 0.787340    
-    ## weed_trt2:site_year2 -0.08027    0.18813  -0.427 0.671653    
-    ## weed_trt3:site_year2 -0.21940    0.18813  -1.166 0.249670    
-    ## weed_trt4:site_year2  0.33831    0.18813   1.798 0.078834 .  
+    ## (Intercept)          20.56025    0.06737 305.198  < 2e-16 ***
+    ## weed_trt1            -0.46758    0.13473  -3.470 0.001158 ** 
+    ## weed_trt2            -0.27002    0.13473  -2.004 0.051101 .  
+    ## weed_trt3             0.02739    0.13473   0.203 0.839798    
+    ## weed_trt4             0.17419    0.13473   1.293 0.202673    
+    ## site_year1           -0.98697    0.09527 -10.360  1.7e-13 ***
+    ## site_year2            0.34248    0.09527   3.595 0.000802 ***
+    ## weed_trt1:site_year1 -0.27596    0.19054  -1.448 0.154472    
+    ## weed_trt2:site_year1  0.01140    0.19054   0.060 0.952563    
+    ## weed_trt3:site_year1  0.51284    0.19054   2.691 0.009952 ** 
+    ## weed_trt4:site_year1  0.02912    0.19054   0.153 0.879223    
+    ## weed_trt1:site_year2  0.03683    0.19054   0.193 0.847603    
+    ## weed_trt2:site_year2 -0.08027    0.19054  -0.421 0.675569    
+    ## weed_trt3:site_year2 -0.30728    0.19054  -1.613 0.113811    
+    ## weed_trt4:site_year2  0.33831    0.19054   1.776 0.082573 .  
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
     ## 
-    ## Residual standard error: 0.5152 on 45 degrees of freedom
-    ## Multiple R-squared:  0.7767, Adjusted R-squared:  0.7072 
-    ## F-statistic: 11.18 on 14 and 45 DF,  p-value: 2.252e-10
+    ## Residual standard error: 0.5218 on 45 degrees of freedom
+    ## Multiple R-squared:  0.7709, Adjusted R-squared:  0.6996 
+    ## F-statistic: 10.81 on 14 and 45 DF,  p-value: 3.834e-10
 
 ## Variance components and model selection
 
@@ -475,10 +482,10 @@ show_table(
 
 | model | block_variance | main_plot_variance | residual_variance | singular |
 |:---|---:|---:|---:|:---|
-| Full mixed model | 0 | 0 | 0.2654 | TRUE |
-| Whole-plot only | NA | 0 | 0.2654 | TRUE |
-| Block only | 0 | NA | 0.2654 | TRUE |
-| Linear model | NA | NA | 0.2654 | NA |
+| Full mixed model | 0 | 0 | 0.2723 | TRUE |
+| Whole-plot only | NA | 0 | 0.2723 | TRUE |
+| Block only | 0 | NA | 0.2723 | TRUE |
+| Linear model | NA | NA | 0.2723 | NA |
 
 Variance components and singularity across candidate models
 
@@ -529,7 +536,7 @@ show_table(residual_by_site_year, digits = 2,
 | site_year |   n | residual_sd | residual_min | residual_max |
 |:----------|----:|------------:|-------------:|-------------:|
 | V_2023    |  20 |        0.37 |        -0.52 |         0.74 |
-| O2E_2024  |  20 |        0.44 |        -1.16 |         0.99 |
+| O2E_2024  |  20 |        0.46 |        -1.16 |         0.99 |
 | O2W_2024  |  20 |        0.54 |        -1.36 |         0.97 |
 
 Residual variation by site-year (g/100 seeds)
@@ -548,14 +555,12 @@ seed_weight_residuals |>
 
 ![](soybean_seed_files/figure-gfm/residual-diagnostics-2.png)<!-- -->
 
-# Split-plot sensitivity analysis
+# Split-plot ANOVA
 
 Because both random-effect variances were estimated at zero, the
-selected linear model pools the experimental error strata. A
-conventional split-plot ANOVA is used as a sensitivity analysis to
-assess whether retaining separate error strata changes the broad
-conclusions regarding management system and its interaction with
-site-year.
+selected linear model pools the experimental error strata. The
+conventional split-plot ANOVA retains separate error strata and provides
+the primary omnibus tests.
 
 ``` r
 seed_weight_aov <- aov(
@@ -585,23 +590,23 @@ summary(seed_weight_aov)
     ## 
     ## Error: Within
     ##                    Df Sum Sq Mean Sq F value Pr(>F)  
-    ## weed_trt            3  2.879  0.9597   3.646  0.025 *
-    ## weed_trt:site_year  6  2.828  0.4713   1.791  0.139  
-    ## Residuals          27  7.107  0.2632                 
+    ## weed_trt            3  2.275  0.7585   2.762 0.0614 .
+    ## weed_trt:site_year  6  3.123  0.5205   1.895 0.1183  
+    ## Residuals          27  7.416  0.2747                 
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
-The split-plot sensitivity analysis supported the same broad conclusions
-as the selected linear model. Management effects were significant in
-both the whole-plot and subplot strata, whereas neither component of the
+The split-plot ANOVA supported the same broad conclusions as the
+selected linear model. Management effects were significant in both the
+whole-plot and subplot strata, whereas neither component of the
 management-by-site-year interaction was significant.
 
 # Tests and overall estimates
 
-Evaluate the fixed effects of management system, site-year, and their
-interaction using Type III F-tests. Retain the interaction when
-estimating overall treatment means, with equal weighting across
-site-years.
+For comparison, evaluate the fixed effects of management system,
+site-year, and their interaction using pooled-error Type III F-tests.
+Retain the interaction when estimating overall treatment means, with
+equal weighting across site-years.
 
 ``` r
 seed_weight_anova <- car::Anova(seed_weight_mod, type = 3)
@@ -619,10 +624,10 @@ show_table(
 
 | Effect             | Sum Sq |  Df | F value | Pr(\>F) |
 |:-------------------|-------:|----:|--------:|:--------|
-| weed_trt           |  7.923 |   4 |   7.462 | \<0.001 |
-| site_year          | 30.136 |   2 |  56.766 | \<0.001 |
-| weed_trt:site_year |  3.478 |   8 |   1.638 | 0.141   |
-| Residuals          | 11.945 |  45 |      NA | NA      |
+| weed_trt           |  7.319 |   4 |   6.720 | \<0.001 |
+| site_year          | 30.136 |   2 |  55.336 | \<0.001 |
+| weed_trt:site_year |  3.773 |   8 |   1.732 | 0.117   |
+| Residuals          | 12.253 |  45 |      NA | NA      |
 
 Type III fixed-effect tests (pooled error)
 
@@ -678,11 +683,11 @@ show_table(
 
 | weed_trt                         | emmean |   SE |  df | lower.CL | upper.CL |
 |:---------------------------------|-------:|-----:|----:|---------:|---------:|
-| Rolled, no control               |  20.05 | 0.15 |  45 |    19.75 |    20.35 |
+| Rolled, no control               |  20.09 | 0.15 |  45 |    19.79 |    20.40 |
 | Rolled, mowing                   |  20.29 | 0.15 |  45 |    19.99 |    20.59 |
-| Rolled, high-residue cultivation |  20.63 | 0.15 |  45 |    20.33 |    20.93 |
-| Tilled, mowing                   |  20.73 | 0.15 |  45 |    20.43 |    21.03 |
-| Tilled, cultivation              |  21.10 | 0.15 |  45 |    20.80 |    21.40 |
+| Rolled, high-residue cultivation |  20.59 | 0.15 |  45 |    20.28 |    20.89 |
+| Tilled, mowing                   |  20.73 | 0.15 |  45 |    20.43 |    21.04 |
+| Tilled, cultivation              |  21.10 | 0.15 |  45 |    20.79 |    21.40 |
 
 Model-estimated seed weight by treatment (g/100 seeds, 13% moisture)
 
@@ -696,21 +701,21 @@ show_table(
 
 | weed_trt                         | site_year | emmean |   SE |  df | lower.CL | upper.CL |
 |:---------------------------------|:----------|-------:|-----:|----:|---------:|---------:|
-| Rolled, no control               | V_2023    |  18.83 | 0.26 |  45 |    18.31 |    19.35 |
-| Rolled, mowing                   | V_2023    |  19.31 | 0.26 |  45 |    18.80 |    19.83 |
-| Rolled, high-residue cultivation | V_2023    |  20.11 | 0.26 |  45 |    19.59 |    20.63 |
-| Tilled, mowing                   | V_2023    |  19.78 | 0.26 |  45 |    19.26 |    20.30 |
-| Tilled, cultivation              | V_2023    |  19.83 | 0.26 |  45 |    19.31 |    20.35 |
-| Rolled, no control               | O2E_2024  |  20.34 | 0.26 |  45 |    19.82 |    20.86 |
-| Rolled, mowing                   | O2E_2024  |  20.55 | 0.26 |  45 |    20.03 |    21.07 |
-| Rolled, high-residue cultivation | O2E_2024  |  20.76 | 0.26 |  45 |    20.24 |    21.28 |
-| Tilled, mowing                   | O2E_2024  |  21.42 | 0.26 |  45 |    20.90 |    21.93 |
-| Tilled, cultivation              | O2E_2024  |  21.45 | 0.26 |  45 |    20.93 |    21.97 |
-| Rolled, no control               | O2W_2024  |  20.97 | 0.26 |  45 |    20.45 |    21.49 |
-| Rolled, mowing                   | O2W_2024  |  21.00 | 0.26 |  45 |    20.48 |    21.52 |
-| Rolled, high-residue cultivation | O2W_2024  |  21.03 | 0.26 |  45 |    20.51 |    21.55 |
-| Tilled, mowing                   | O2W_2024  |  21.01 | 0.26 |  45 |    20.49 |    21.53 |
-| Tilled, cultivation              | O2W_2024  |  22.01 | 0.26 |  45 |    21.49 |    22.52 |
+| Rolled, no control               | V_2023    |  18.83 | 0.26 |  45 |    18.30 |    19.36 |
+| Rolled, mowing                   | V_2023    |  19.31 | 0.26 |  45 |    18.79 |    19.84 |
+| Rolled, high-residue cultivation | V_2023    |  20.11 | 0.26 |  45 |    19.59 |    20.64 |
+| Tilled, mowing                   | V_2023    |  19.78 | 0.26 |  45 |    19.25 |    20.30 |
+| Tilled, cultivation              | V_2023    |  19.83 | 0.26 |  45 |    19.31 |    20.36 |
+| Rolled, no control               | O2E_2024  |  20.47 | 0.26 |  45 |    19.95 |    21.00 |
+| Rolled, mowing                   | O2E_2024  |  20.55 | 0.26 |  45 |    20.03 |    21.08 |
+| Rolled, high-residue cultivation | O2E_2024  |  20.62 | 0.26 |  45 |    20.10 |    21.15 |
+| Tilled, mowing                   | O2E_2024  |  21.42 | 0.26 |  45 |    20.89 |    21.94 |
+| Tilled, cultivation              | O2E_2024  |  21.45 | 0.26 |  45 |    20.93 |    21.98 |
+| Rolled, no control               | O2W_2024  |  20.98 | 0.26 |  45 |    20.45 |    21.50 |
+| Rolled, mowing                   | O2W_2024  |  21.00 | 0.26 |  45 |    20.48 |    21.53 |
+| Rolled, high-residue cultivation | O2W_2024  |  21.03 | 0.26 |  45 |    20.50 |    21.55 |
+| Tilled, mowing                   | O2W_2024  |  21.01 | 0.26 |  45 |    20.49 |    21.54 |
+| Tilled, cultivation              | O2W_2024  |  22.01 | 0.26 |  45 |    21.48 |    22.53 |
 
 Model-estimated seed weight by site-year and treatment
 
@@ -734,11 +739,11 @@ show_table(
 )
 ```
 
-| contrast  | estimate |   SE |  df | lower.CL | upper.CL | t.ratio | p.value |
-|:----------|---------:|-----:|----:|---------:|---------:|--------:|:--------|
-| TIC - TIM |    0.362 | 0.21 |  45 |   -0.062 |    0.785 |   1.720 | 0.092   |
-| RIM - RNO |    0.244 | 0.21 |  45 |   -0.180 |    0.668 |   1.160 | 0.252   |
-| RIC - RNO |    0.588 | 0.21 |  45 |    0.164 |    1.012 |   2.795 | 0.008   |
+| contrast  | estimate |    SE |  df | lower.CL | upper.CL | t.ratio | p.value |
+|:----------|---------:|------:|----:|---------:|---------:|--------:|:--------|
+| TIC - TIM |    0.362 | 0.213 |  45 |   -0.067 |    0.791 |   1.698 | 0.096   |
+| RIM - RNO |    0.198 | 0.213 |  45 |   -0.232 |    0.627 |   0.927 | 0.359   |
+| RIC - RNO |    0.495 | 0.213 |  45 |    0.066 |    0.924 |   2.323 | 0.025   |
 
 Hypothesis-driven seed weight comparisons (unadjusted)
 
@@ -762,7 +767,7 @@ show_table(
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | -0.592 | 0.136 | 45 | -0.865 | -0.318 | -4.359 | \<0.001 |
+| Rolled minus tilled packages | -0.592 | 0.138 | 45 | -0.869 | -0.315 | -4.304 | \<0.001 |
 
 Exploratory rolled vs tilled packages (unadjusted)
 
@@ -786,7 +791,7 @@ show_table(
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled mowing minus tilled mowing | -0.444 | 0.21 | 45 | -0.868 | -0.021 | -2.112 | 0.040 |
+| Rolled mowing minus tilled mowing | -0.444 | 0.213 | 45 | -0.873 | -0.015 | -2.085 | 0.043 |
 
 Exploratory rolled vs tilled mowing (unadjusted)
 
@@ -854,11 +859,11 @@ if (overall_lsd) {
 
 | weed_trt                         | emmean |    SE |  df | lower.CL | upper.CL | .group | cld |
 |:---------------------------------|-------:|------:|----:|---------:|---------:|:-------|:----|
-| Tilled, cultivation              | 21.096 | 0.149 |  45 |   20.797 |   21.396 | a      | a   |
-| Tilled, mowing                   | 20.734 | 0.149 |  45 |   20.435 |   21.034 | ab     | ab  |
-| Rolled, high-residue cultivation | 20.634 | 0.149 |  45 |   20.335 |   20.934 | bc     | bc  |
-| Rolled, mowing                   | 20.290 | 0.149 |  45 |   19.991 |   20.590 | cd     | cd  |
-| Rolled, no control               | 20.046 | 0.149 |  45 |   19.747 |   20.346 | d      | d   |
+| Tilled, cultivation              | 21.096 | 0.151 |  45 |   20.793 |   21.400 | a      | a   |
+| Tilled, mowing                   | 20.734 | 0.151 |  45 |   20.431 |   21.038 | ab     | ab  |
+| Rolled, high-residue cultivation | 20.588 | 0.151 |  45 |   20.284 |   20.891 | bc     | bc  |
+| Rolled, mowing                   | 20.290 | 0.151 |  45 |   19.987 |   20.594 | cd     | cd  |
+| Rolled, no control               | 20.093 | 0.151 |  45 |   19.789 |   20.396 | d      | d   |
 
 Preliminary pooled-error CLDs
 
@@ -877,9 +882,9 @@ show_table(
 
 | model term | site_year | df1 | df2 | F.ratio | p.value |
 |:-----------|:----------|----:|----:|--------:|:--------|
-| weed_trt   | V_2023    |   4 |  45 |   3.842 | 0.009   |
-| weed_trt   | O2E_2024  |   4 |  45 |   3.868 | 0.009   |
-| weed_trt   | O2W_2024  |   4 |  45 |   3.029 | 0.027   |
+| weed_trt   | V_2023    |   4 |  45 |   3.745 | 0.010   |
+| weed_trt   | O2E_2024  |   4 |  45 |   3.489 | 0.015   |
+| weed_trt   | O2W_2024  |   4 |  45 |   2.950 | 0.030   |
 
 Treatment simple effects by site-year
 
@@ -1000,17 +1005,17 @@ show_table(
 
 | contrast | estimate | pooled_SE | pooled_p | split_plot_SE | split_plot_df | lower.CL | upper.CL | split_plot_p | conclusion_changed |
 |:---|---:|---:|:---|---:|---:|---:|---:|:---|:---|
-| RNO - RIM | -0.244 | 0.210 | 0.252 | 0.209 | 27.000 | -0.674 | 0.186 | 0.254 | FALSE |
-| RNO - RIC | -0.588 | 0.210 | 0.008 | 0.209 | 27.000 | -1.018 | -0.158 | 0.009 | FALSE |
-| RNO - TIM | -0.688 | 0.210 | 0.002 | 0.226 | 27.083 | -1.152 | -0.225 | 0.005 | FALSE |
-| RNO - TIC | -1.050 | 0.210 | \<0.001 | 0.226 | 27.083 | -1.513 | -0.587 | \<0.001 | FALSE |
-| RIM - RIC | -0.344 | 0.210 | 0.109 | 0.209 | 27.000 | -0.774 | 0.086 | 0.112 | FALSE |
-| RIM - TIM | -0.444 | 0.210 | 0.040 | 0.226 | 27.083 | -0.908 | 0.019 | 0.060 | TRUE |
-| RIM - TIC | -0.806 | 0.210 | \<0.001 | 0.226 | 27.083 | -1.269 | -0.343 | 0.001 | FALSE |
-| RIC - TIM | -0.100 | 0.210 | 0.636 | 0.226 | 27.083 | -0.564 | 0.363 | 0.660 | FALSE |
-| RIC - TIC | -0.462 | 0.210 | 0.033 | 0.226 | 27.083 | -0.926 | 0.001 | 0.051 | TRUE |
-| TIM - TIC | -0.362 | 0.210 | 0.092 | 0.209 | 27.000 | -0.792 | 0.068 | 0.096 | FALSE |
-| Rolled minus tilled packages | -0.592 | 0.136 | \<0.001 | 0.159 | 9.000 | -0.953 | -0.231 | 0.005 | FALSE |
+| RNO - RIM | -0.198 | 0.213 | 0.359 | 0.214 | 27.000 | -0.637 | 0.241 | 0.364 | FALSE |
+| RNO - RIC | -0.495 | 0.213 | 0.025 | 0.214 | 27.000 | -0.934 | -0.056 | 0.029 | FALSE |
+| RNO - TIM | -0.642 | 0.213 | 0.004 | 0.228 | 27.656 | -1.110 | -0.174 | 0.009 | FALSE |
+| RNO - TIC | -1.004 | 0.213 | \<0.001 | 0.228 | 27.656 | -1.472 | -0.536 | \<0.001 | FALSE |
+| RIM - RIC | -0.297 | 0.213 | 0.170 | 0.214 | 27.000 | -0.736 | 0.142 | 0.176 | FALSE |
+| RIM - TIM | -0.444 | 0.213 | 0.043 | 0.228 | 27.656 | -0.912 | 0.024 | 0.062 | TRUE |
+| RIM - TIC | -0.806 | 0.213 | \<0.001 | 0.228 | 27.656 | -1.274 | -0.338 | 0.001 | FALSE |
+| RIC - TIM | -0.147 | 0.213 | 0.494 | 0.228 | 27.656 | -0.615 | 0.321 | 0.526 | FALSE |
+| RIC - TIC | -0.509 | 0.213 | 0.021 | 0.228 | 27.656 | -0.977 | -0.041 | 0.034 | FALSE |
+| TIM - TIC | -0.362 | 0.213 | 0.096 | 0.214 | 27.000 | -0.801 | 0.077 | 0.102 | FALSE |
+| Rolled minus tilled packages | -0.592 | 0.138 | \<0.001 | 0.159 | 9.000 | -0.953 | -0.231 | 0.005 | FALSE |
 
 Contrast sensitivity to split-plot error structure
 
@@ -1056,7 +1061,7 @@ design_lsd <- overall_lsd &&
 design_lsd
 ```
 
-    ## [1] TRUE
+    ## [1] FALSE
 
 ``` r
 split_plot_cld <- trt_table |>
@@ -1114,11 +1119,11 @@ show_table(split_plot_cld, "Design-based split-plot CLDs", digits = 3)
 
 | weed_trt                         | emmean | cld |
 |:---------------------------------|-------:|:----|
-| Tilled, cultivation              | 21.096 | a   |
-| Tilled, mowing                   | 20.734 | ab  |
-| Rolled, high-residue cultivation | 20.634 | ab  |
-| Rolled, mowing                   | 20.290 | bc  |
-| Rolled, no control               | 20.046 | c   |
+| Rolled, no control               | 20.093 | NA  |
+| Rolled, mowing                   | 20.290 | NA  |
+| Rolled, high-residue cultivation | 20.588 | NA  |
+| Tilled, mowing                   | 20.734 | NA  |
+| Tilled, cultivation              | 21.096 | NA  |
 
 Design-based split-plot CLDs
 
@@ -1560,11 +1565,11 @@ show_table(seed_weight_table2,
 
 | management_system |   n | mean_g_100 | sd_g_100 | se_g_100 | cld |
 |:------------------|----:|-----------:|---------:|---------:|:----|
-| RNO               |  12 |      20.05 |     0.97 |     0.28 | c   |
-| RIM               |  12 |      20.29 |     0.84 |     0.24 | bc  |
-| RIC               |  12 |      20.63 |     0.60 |     0.17 | ab  |
-| TIM               |  12 |      20.73 |     1.00 |     0.29 | ab  |
-| TIC               |  12 |      21.10 |     1.07 |     0.31 | a   |
+| RNO               |  12 |      20.09 |     0.99 |     0.29 | NA  |
+| RIM               |  12 |      20.29 |     0.84 |     0.24 | NA  |
+| RIC               |  12 |      20.59 |     0.61 |     0.18 | NA  |
+| TIM               |  12 |      20.73 |     1.00 |     0.29 | NA  |
+| TIC               |  12 |      21.10 |     1.07 |     0.31 | NA  |
 
 Manuscript Table 2: observed seed weight and design-based CLDs
 
@@ -1575,21 +1580,20 @@ readr::write_csv(seed_weight_table2,
 
 # Results summary
 
-Soybean 100-seed weight differed among management systems (p \< 0.001)
-and site-years (p \< 0.001) in the selected linear model. The
-management-by-site-year interaction was not significant (p = 0.141).
+The design-based split-plot ANOVA indicated significant management
+effects in both the whole-plot (p = 0.00484) and subplot (p = 0.0614)
+strata. Neither the whole-plot-by-site-year (p = 0.445) nor the
+subplot-by-site-year (p = 0.118) interaction was significant. The
+site-year effect was evaluated using the block error stratum (p \<
+0.001).
 
 Both random-effect variance components were estimated at zero in the
 initial mixed-effects model; each was also zero when retained
 independently. The linear model produced identical fixed-effect
-estimates and standard errors.
-
-The split-plot sensitivity analysis supported the broad conclusions of
-the linear model. The results below use unadjusted design-based tests.
+estimates and standard errors and supported the same broad conclusions.
 However, two cross-system pairwise comparisons were sensitive to pooling
-the experimental error strata. Final pairwise treatment comparisons and
-compact letter displays therefore use the design-based split-plot error
-strata.
+the experimental error strata. Final pairwise comparisons and compact
+letter displays use unadjusted design-based split-plot tests.
 
 Across site-years, high-residue cultivation increased seed weight
 relative to no supplemental weed control within the rolled system.
