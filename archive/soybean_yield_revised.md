@@ -5,14 +5,20 @@ Soybean yield
 - [Setup](#setup)
 - [Data preparation](#data-preparation)
 - [Observed yield summaries](#observed-yield-summaries)
+  - [Observed management-system means and SE for manuscript Table
+    2](#observed-management-system-means-and-se-for-manuscript-table-2)
+  - [Internal reference: subplot yield by management system and
+    site-year](#internal-reference-subplot-yield-by-management-system-and-site-year)
 - [Primary model](#primary-model)
 - [Model diagnostics and variance
   components](#model-diagnostics-and-variance-components)
 - [Tests and overall estimates](#tests-and-overall-estimates)
 - [Estimated means and planned
   comparisons](#estimated-means-and-planned-comparisons)
-- [Final figure: Observed soybean yield by management
-  system](#final-figure-observed-soybean-yield-by-management-system)
+  - [Internal reference: observed yield by
+    site-year](#internal-reference-observed-yield-by-site-year)
+  - [Internal reference: observed soybean yield by management
+    system](#internal-reference-observed-soybean-yield-by-management-system)
 - [Yield estimates in bushels per
   acre](#yield-estimates-in-bushels-per-acre)
 - [Results summary](#results-summary)
@@ -21,8 +27,18 @@ Soybean yield
   effect](#appendix-sensitivity-to-the-singular-block-effect)
 - [Appendix: exploratory noninferiority and
   equivalence](#appendix-exploratory-noninferiority-and-equivalence)
+  - [Candidate supplementary table: exploratory noninferiority and
+    equivalence](#candidate-supplementary-table-exploratory-noninferiority-and-equivalence)
   - [Secondary treatment comparisons against tilled
     cultivation](#secondary-treatment-comparisons-against-tilled-cultivation)
+- [Appendix: sensitivity to original randomized
+  assignments](#appendix-sensitivity-to-original-randomized-assignments)
+  - [Conventional yield tests by
+    assignment](#conventional-yield-tests-by-assignment)
+  - [Noninferiority and equivalence by
+    assignment](#noninferiority-and-equivalence-by-assignment)
+  - [Secondary equivalence comparisons against TIC by
+    assignment](#secondary-equivalence-comparisons-against-tic-by-assignment)
 - [R session](#r-session)
 
 # Question and experimental design
@@ -46,6 +62,18 @@ is not a complete system-by-weed-control factorial. Consequently, a
 rolled-versus-tilled contrast averages over *different* weed-control
 treatment sets and should be interpreted as a comparison of the tested
 management packages, not a pure termination-method effect.
+
+Four reciprocal RIC/RNO treatment swaps occurred within rolled whole
+plots: two in Field V in 2023 and one in each 2024 field. The primary
+analysis uses management as implemented. The eight affected plot records
+are documented in `data/raw/treatment_deviations.csv`. Replication and
+whole-plot assignments are unchanged, but subplot assignments depart
+from the original randomization. A separate sensitivity analysis
+restores the original randomized assignments.
+
+Statistical inference remains provisional pending review of the reused
+randomized experimental layout with Matt. The primary model and
+contrasts are retained unchanged for this revision.
 
 # Setup
 
@@ -115,9 +143,9 @@ trt_labels <- c("Rolled,\nno control", "Rolled,\nmowing",
                 "Tilled,\ncultivation")
 treatment_codes <- c("RNO", "RIM", "RIC", "TIM", "TIC")
 experiment_labels <- c(
-  V_2023 = "2023 – Field V",
-  O2E_2024 = "2024 – Field O2 East",
-  O2W_2024 = "2024 – Field O2 West"
+  V_2023 = "2023 Field V",
+  O2E_2024 = "2024 Field O2 East",
+  O2W_2024 = "2024 Field O2 West"
 )
 # Treatment colors match the other Mowtivation analyses.
 treatment_colors <- setNames(
@@ -125,6 +153,7 @@ treatment_colors <- setNames(
                             type = "discrete"), treatment_codes
 )
 fill_cols <- setNames(unname(treatment_colors), trt_levels)
+yield_axis_label <- expression("Soybean yield (kg " * ha^{-1} * ", 13% moisture)")
 theme_set(theme_classic(base_size = 16))
 emm_options(lmer.df = "satterthwaite")
 # Format displayed p-values only; CSV exports retain numeric precision.
@@ -178,7 +207,7 @@ show_table(
 
 | input                                 | MD5                              |
 |:--------------------------------------|:---------------------------------|
-| data/processed/combined_processed.rds | 217fbf0aa2d75c95b9463ee4a0f0bbb8 |
+| data/processed/combined_processed.rds | 47c3f8580412ddc012033b8fe3b4dc58 |
 
 Processed-data provenance
 
@@ -267,14 +296,14 @@ show_table(raw_summary, "Observed soybean yield: mean and SD (kg/ha)", digits = 
 | V_2023    | Rolled, high-residue cultivation |   4 |   3823.5 |  350.2 |
 | V_2023    | Tilled, mowing                   |   4 |   3421.2 |  251.7 |
 | V_2023    | Tilled, cultivation              |   4 |   3990.0 |  397.4 |
-| O2E_2024  | Rolled, no control               |   4 |   5091.5 |  101.0 |
+| O2E_2024  | Rolled, no control               |   4 |   5170.6 |  234.8 |
 | O2E_2024  | Rolled, mowing                   |   4 |   5001.0 |  341.4 |
-| O2E_2024  | Rolled, high-residue cultivation |   4 |   5170.6 |  329.6 |
+| O2E_2024  | Rolled, high-residue cultivation |   4 |   5091.5 |  252.4 |
 | O2E_2024  | Tilled, mowing                   |   4 |   4808.8 |  606.1 |
 | O2E_2024  | Tilled, cultivation              |   4 |   4763.6 |  678.9 |
-| O2W_2024  | Rolled, no control               |   4 |   4582.7 |  381.6 |
+| O2W_2024  | Rolled, no control               |   4 |   4556.3 |  424.5 |
 | O2W_2024  | Rolled, mowing                   |   4 |   4667.5 |  218.7 |
-| O2W_2024  | Rolled, high-residue cultivation |   4 |   4710.8 |  486.8 |
+| O2W_2024  | Rolled, high-residue cultivation |   4 |   4737.2 |  437.7 |
 | O2W_2024  | Tilled, mowing                   |   4 |   4718.4 |  243.1 |
 | O2W_2024  | Tilled, cultivation              |   4 |   5287.4 |  447.9 |
 
@@ -284,6 +313,59 @@ Observed soybean yield: mean and SD (kg/ha)
 readr::write_csv(raw_summary, file.path(tab_dir, "raw_summary.csv"))
 ```
 
+## Observed management-system means and SE for manuscript Table 2
+
+The table below reports observed means and standard errors across the
+three site-years, using the same subplot-level observations as the
+overall yield figure. These SEs are descriptive; treatment inference is
+based on the mixed-effects model.
+
+``` r
+yield_table2 <- yield_dat |>
+  group_by(weed_trt) |>
+  summarise(
+    n = n(),
+    mean_kg_ha = mean(yield_kg_ha),
+    sd_kg_ha = sd(yield_kg_ha),
+    se_kg_ha = sd_kg_ha / sqrt(n),
+    .groups = "drop"
+  ) |>
+  mutate(
+    management_system = treatment_codes[match(as.character(weed_trt), trt_levels)]
+  ) |>
+  select(management_system, n, mean_kg_ha, sd_kg_ha, se_kg_ha)
+
+show_table(
+  yield_table2,
+  "Observed soybean grain yield by management system: mean and SE (kg/ha at 13% moisture)",
+  digits = 1
+)
+```
+
+| management_system |   n | mean_kg_ha | sd_kg_ha | se_kg_ha |
+|:------------------|----:|-----------:|---------:|---------:|
+| RNO               |  12 |     4488.0 |    722.4 |    208.5 |
+| RIM               |  12 |     4594.4 |    593.0 |    171.2 |
+| RIC               |  12 |     4550.7 |    643.7 |    185.8 |
+| TIM               |  12 |     4316.1 |    756.2 |    218.3 |
+| TIC               |  12 |     4680.3 |    730.3 |    210.8 |
+
+Observed soybean grain yield by management system: mean and SE (kg/ha at
+13% moisture)
+
+``` r
+readr::write_csv(
+  yield_table2,
+  file.path(tab_dir, "treatment_raw_means_se_for_manuscript.csv")
+)
+```
+
+## Internal reference: subplot yield by management system and site-year
+
+Colored points represent individual subplot observations; black diamonds
+are observed treatment means. This descriptive figure is retained for
+internal reference rather than planned manuscript inclusion.
+
 ``` r
 observed_yield_fig <- yield_dat |>
   mutate(treatment_code = factor(treatment_codes[as.integer(weed_trt)],
@@ -291,20 +373,18 @@ observed_yield_fig <- yield_dat |>
   ggplot(aes(treatment_code, yield_kg_ha)) +
   geom_point(aes(color = treatment_code),
              position = position_jitter(width = 0.08, height = 0, seed = 123),
-             size = 2.5, alpha = 0.8) +
+             size = 2.3, alpha = 0.7) +
   stat_summary(fun = mean, geom = "point", shape = 18, size = 3.8,
                color = "black") +
   facet_wrap(~ site_year, nrow = 1,
              labeller = labeller(site_year = experiment_labels)) +
   scale_color_manual(values = treatment_colors, guide = "none") +
   scale_y_continuous(labels = scales::label_comma()) +
-  labs(x = "Management system", y = "Soybean yield (kg/ha at 13% moisture)",
-       caption = "Colored points are subplot observations; black diamonds are treatment means.") +
+  labs(x = "Management system", y = yield_axis_label) +
   theme_classic(base_size = 16) +
   theme(strip.background = element_blank(),
         strip.text = element_text(face = "bold", size = 14),
-        axis.text.x = element_text(size = 13),
-        plot.caption = element_text(size = 10, hjust = 0))
+        axis.text.x = element_text(size = 13))
 
 observed_yield_fig
 ```
@@ -350,9 +430,9 @@ VarCorr(yield_mod)
 ```
 
     ##  Groups       Name        Std.Dev.
-    ##  main_plot_id (Intercept) 189.13  
+    ##  main_plot_id (Intercept) 190.34  
     ##  block_id     (Intercept)   0.00  
-    ##  Residual                 404.04
+    ##  Residual                 402.57
 
 Check the shape and spread of residuals, especially whether variability
 differs among site-years. The site-year summaries below are descriptive
@@ -387,9 +467,9 @@ show_table(residual_by_site_year, digits = 1,
 
 | site_year |   n | residual_sd | residual_min | residual_max |
 |:----------|----:|------------:|-------------:|-------------:|
-| V_2023    |  20 |       365.5 |       -511.5 |        868.0 |
-| O2E_2024  |  20 |       359.4 |       -860.7 |        482.9 |
-| O2W_2024  |  20 |       263.9 |       -502.3 |        581.5 |
+| V_2023    |  20 |       364.7 |       -508.9 |        865.7 |
+| O2E_2024  |  20 |       358.8 |       -858.6 |        480.5 |
+| O2W_2024  |  20 |       259.9 |       -420.9 |        580.3 |
 
 Residual variation by site-year (kg/ha)
 
@@ -418,9 +498,9 @@ show_table(as.data.frame(yield_anova) |> tibble::rownames_to_column("Effect"),
 
 | Effect             |    Sum Sq |   Mean Sq | NumDF |  DenDF | F value | Pr(\>F) |
 |:-------------------|----------:|----------:|------:|-------:|--------:|:--------|
-| weed_trt           |  918454.3 |  229613.6 |     4 | 31.531 |   1.407 | 0.254   |
-| site_year          | 9789121.6 | 4894560.8 |     2 | 17.335 |  29.982 | \<0.001 |
-| weed_trt:site_year | 1563531.8 |  195441.5 |     8 | 31.531 |   1.197 | 0.332   |
+| weed_trt           |  884420.1 |  221105.0 |     4 | 31.564 |   1.364 | 0.268   |
+| site_year          | 9717888.9 | 4858944.4 |     2 | 17.329 |  29.981 | \<0.001 |
+| weed_trt:site_year | 1624793.4 |  203099.2 |     8 | 31.564 |   1.253 | 0.302   |
 
 Type III tests (Satterthwaite degrees of freedom)
 
@@ -459,11 +539,11 @@ show_table(trt_table, digits = 1,
 
 | weed_trt                         | emmean |    SE |   df | lower.CL | upper.CL |
 |:---------------------------------|-------:|------:|-----:|---------:|---------:|
-| Rolled, no control               | 4470.4 | 128.8 | 42.9 |   4210.7 |   4730.2 |
-| Rolled, mowing                   | 4594.4 | 128.8 | 42.9 |   4334.6 |   4854.1 |
-| Rolled, high-residue cultivation | 4568.3 | 128.8 | 42.9 |   4308.6 |   4828.0 |
-| Tilled, mowing                   | 4316.1 | 128.8 | 42.9 |   4056.4 |   4575.9 |
-| Tilled, cultivation              | 4680.3 | 128.8 | 42.9 |   4420.6 |   4940.1 |
+| Rolled, no control               | 4488.0 | 128.5 | 42.8 |   4228.7 |   4747.3 |
+| Rolled, mowing                   | 4594.4 | 128.5 | 42.8 |   4335.1 |   4853.7 |
+| Rolled, high-residue cultivation | 4550.7 | 128.5 | 42.8 |   4291.4 |   4810.0 |
+| Tilled, mowing                   | 4316.1 | 128.5 | 42.8 |   4056.8 |   4575.4 |
+| Tilled, cultivation              | 4680.3 | 128.5 | 42.8 |   4421.0 |   4939.6 |
 
 Model-estimated yield by treatment (kg/ha, 13% moisture; pointwise 95%
 CIs)
@@ -479,9 +559,9 @@ show_table(planned_yield_table,
 
 | contrast  | estimate |     SE |    df | lower.CL | upper.CL | t.ratio | p.value |
 |:----------|---------:|-------:|------:|---------:|---------:|--------:|:--------|
-| TIC - TIM |   364.20 | 164.95 | 27.55 |    26.07 |   702.33 |    2.21 | 0.036   |
-| RIM - RNO |   123.97 | 164.95 | 27.55 |  -214.16 |   462.10 |    0.75 | 0.459   |
-| RIC - RNO |    97.89 | 164.95 | 27.55 |  -240.24 |   436.02 |    0.59 | 0.558   |
+| TIC - TIM |   364.20 | 164.35 | 27.54 |    27.29 |   701.10 |    2.22 | 0.035   |
+| RIM - RNO |   106.38 | 164.35 | 27.54 |  -230.53 |   443.29 |    0.65 | 0.523   |
+| RIC - RNO |    62.72 | 164.35 | 27.54 |  -274.19 |   399.62 |    0.38 | 0.706   |
 
 Hypothesis-driven yield comparisons (unadjusted)
 
@@ -496,7 +576,7 @@ show_table(system_table, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -228.95 | 321.24 | 0.35 | 0.730 |
+| Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -228.92 | 321.21 | 0.35 | 0.729 |
 
 Exploratory rolled vs tilled packages (kg/ha; unadjusted test, pointwise
 95% CI)
@@ -510,7 +590,7 @@ show_table(mowing_table, "Exploratory rolled vs tilled mowing (kg/ha; unadjusted
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled mowing minus tilled mowing | 278.26 | 182.13 | 42.85 | -89.07 | 645.59 | 1.53 | 0.134 |
+| Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 1.53 | 0.133 |
 
 Exploratory rolled vs tilled mowing (kg/ha; unadjusted test, pointwise
 95% CI)
@@ -522,6 +602,13 @@ readr::write_csv(sy_table, file.path(tab_dir, "site_year_treatment_model_means.c
 readr::write_csv(system_table, file.path(tab_dir, "rolled_vs_tilled.csv"))
 readr::write_csv(mowing_table, file.path(tab_dir, "mowing_system_comparison.csv"))
 ```
+
+## Internal reference: observed yield by site-year
+
+Bars show observed means ± SE. Different lowercase letters indicate
+differences among site-years from unadjusted model-based pairwise
+comparisons at alpha = 0.05. The figure is retained for internal
+reference.
 
 ``` r
 # Calculate observed yield means and SE by site-year
@@ -555,19 +642,14 @@ site_year_cld <- emmeans(yield_mod, ~ site_year) |>
 site_year_fig_df <- site_year_fig_df |>
   left_join(site_year_cld, by = "site_year")
 
-# Use three colors from the existing project palette
-site_year_cols <- setNames(
-  unname(fill_cols)[1:3],
-  levels(yield_dat$site_year)
-)
-
 # Figure: observed means ± SE
 site_year_fig <- ggplot(
   site_year_fig_df,
-  aes(site_year, mean_yield, fill = site_year)
+  aes(site_year, mean_yield)
 ) +
   geom_col(
     width = 0.65,
+    fill = "grey70",
     color = "black",
     linewidth = 0.3
   ) +
@@ -586,22 +668,14 @@ site_year_fig <- ggplot(
     ),
     size = 6
   ) +
-  scale_fill_manual(
-    values = site_year_cols,
-    guide = "none"
-  ) +
+  scale_x_discrete(labels = experiment_labels) +
   scale_y_continuous(
     labels = scales::label_comma(),
     expand = expansion(mult = c(0, 0.12))
   ) +
   labs(
     x = "Site-year",
-    y = "Soybean yield (kg/ha at 13% moisture)",
-    caption = paste(
-      "Observed means ±1 SE.",
-      "Different letters indicate significant differences",
-      "among site-years (Fisher's LSD, p < 0.05)."
-    )
+    y = yield_axis_label
   ) +
   theme_classic(base_size = 16) +
   theme(
@@ -610,10 +684,6 @@ site_year_fig <- ggplot(
     ),
     axis.title.y = element_text(
       margin = margin(r = 8)
-    ),
-    plot.caption = element_text(
-      size = 10,
-      hjust = 0
     )
   )
 
@@ -633,12 +703,13 @@ ggsave(
 )
 ```
 
-# Final figure: Observed soybean yield by management system
+## Internal reference: observed soybean yield by management system
 
 Bars represent observed treatment means averaged across three
 site-years. Error bars indicate ±1 SE calculated from observed yields.
 Statistical comparisons were conducted using the mixed-effects model
-described above.
+described above. Table 2 and the Results text are the planned manuscript
+presentation; this figure is retained for internal reference.
 
 ``` r
 # Calculate observed treatment means and standard errors
@@ -664,19 +735,14 @@ yield_fig <- ggplot(
     linewidth = 0.8
   ) +
   scale_fill_manual(values = fill_cols, guide = "none") +
-  scale_x_discrete(labels = trt_labels) +
+  scale_x_discrete(labels = setNames(treatment_codes, trt_levels)) +
   scale_y_continuous(
     labels = scales::label_comma(),
     expand = expansion(mult = c(0, 0.08))
   ) +
   labs(
     x = "Management system",
-    y = "Soybean yield (kg/ha at 13% moisture)",
-    caption = paste(
-      "Observed means averaged across three site-years;",
-      "error bars: ±1 SE.",
-      sep = "\n"
-    )
+    y = yield_axis_label
   ) +
   theme_classic(base_size = 16) +
   theme(
@@ -684,8 +750,7 @@ yield_fig <- ggplot(
       lineheight = 0.95,
       margin = margin(t = 8)
     ),
-    axis.title.y = element_text(margin = margin(r = 8)),
-    plot.caption = element_text(size = 10, hjust = 0)
+    axis.title.y = element_text(margin = margin(r = 8))
   )
 
 yield_fig
@@ -719,22 +784,22 @@ show_table(trt_table_bu, digits = 2,
 
 | weed_trt                         | emmean |   SE |    df | lower.CL | upper.CL |
 |:---------------------------------|-------:|-----:|------:|---------:|---------:|
-| Rolled, no control               |  66.47 | 1.91 | 42.85 |    62.61 |    70.34 |
-| Rolled, mowing                   |  68.32 | 1.91 | 42.85 |    64.45 |    72.18 |
-| Rolled, high-residue cultivation |  67.93 | 1.91 | 42.85 |    64.07 |    71.79 |
-| Tilled, mowing                   |  64.18 | 1.91 | 42.85 |    60.32 |    68.04 |
-| Tilled, cultivation              |  69.59 | 1.91 | 42.85 |    65.73 |    73.46 |
+| Rolled, no control               |  66.74 | 1.91 | 42.78 |    62.88 |    70.59 |
+| Rolled, mowing                   |  68.32 | 1.91 | 42.78 |    64.46 |    72.17 |
+| Rolled, high-residue cultivation |  67.67 | 1.91 | 42.78 |    63.81 |    71.52 |
+| Tilled, mowing                   |  64.18 | 1.91 | 42.78 |    60.32 |    68.03 |
+| Tilled, cultivation              |  69.59 | 1.91 | 42.78 |    65.74 |    73.45 |
 
 Model-estimated soybean yield in bu/ac
 
 # Results summary
 
 The primary split-plot model detected no statistically significant
-overall treatment effect (Satterthwaite F = 1.41; p = 0.254) or
-treatment-by-site-year interaction (F = 1.20; p = 0.332). Yield differed
+overall treatment effect (Satterthwaite F = 1.36; p = 0.268) or
+treatment-by-site-year interaction (F = 1.25; p = 0.302). Yield differed
 among site-years (p \<0.001). The exploratory rolled-minus-tilled
 package difference was 46 kg/ha (pointwise 95% CI: -229 to 321;
-unadjusted p = 0.730). Nonsignificant difference tests do not establish
+unadjusted p = 0.729). Nonsignificant difference tests do not establish
 equivalence.
 
 # Interpretation notes
@@ -791,8 +856,8 @@ show_table(model_checks, digits = 2,
 
 | model                       | singular | main_plot_sd | residual_sd |
 |:----------------------------|:---------|-------------:|------------:|
-| Primary: block + main plot  | TRUE     |       189.13 |      404.04 |
-| Sensitivity: main plot only | FALSE    |       189.13 |      404.04 |
+| Primary: block + main plot  | TRUE     |       190.34 |      402.57 |
+| Sensitivity: main plot only | FALSE    |       190.34 |      402.57 |
 
 Random-effect sensitivity: variance components (kg/ha)
 
@@ -822,16 +887,16 @@ show_table(sensitivity_contrasts, digits = 2,
 
 | model | contrast | estimate | SE | df | lower.CL | upper.CL | p.value |
 |:---|:---|---:|---:|---:|---:|---:|:---|
-| Primary: block + main plot | TIC - TIM | 364.20 | 164.95 | 27.55 | 26.07 | 702.33 | 0.036 |
-| Primary: block + main plot | RIM - RNO | 123.97 | 164.95 | 27.55 | -214.16 | 462.10 | 0.459 |
-| Primary: block + main plot | RIC - RNO | 97.89 | 164.95 | 27.55 | -240.24 | 436.02 | 0.558 |
-| Primary: block + main plot | Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -228.95 | 321.24 | 0.730 |
-| Primary: block + main plot | Rolled mowing minus tilled mowing | 278.26 | 182.13 | 42.85 | -89.07 | 645.59 | 0.134 |
-| Sensitivity: main plot only | TIC - TIM | 364.20 | 164.95 | 27.55 | 26.07 | 702.33 | 0.036 |
-| Sensitivity: main plot only | RIM - RNO | 123.97 | 164.95 | 27.55 | -214.16 | 462.10 | 0.459 |
-| Sensitivity: main plot only | RIC - RNO | 97.89 | 164.95 | 27.55 | -240.24 | 436.02 | 0.558 |
-| Sensitivity: main plot only | Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -228.95 | 321.24 | 0.730 |
-| Sensitivity: main plot only | Rolled mowing minus tilled mowing | 278.26 | 182.13 | 42.85 | -89.07 | 645.59 | 0.134 |
+| Primary: block + main plot | TIC - TIM | 364.20 | 164.35 | 27.54 | 27.29 | 701.10 | 0.035 |
+| Primary: block + main plot | RIM - RNO | 106.38 | 164.35 | 27.54 | -230.53 | 443.29 | 0.523 |
+| Primary: block + main plot | RIC - RNO | 62.72 | 164.35 | 27.54 | -274.19 | 399.62 | 0.706 |
+| Primary: block + main plot | Rolled minus tilled packages | 46.14 | 131.50 | 19.18 | -228.92 | 321.21 | 0.729 |
+| Primary: block + main plot | Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 0.133 |
+| Sensitivity: main plot only | TIC - TIM | 364.20 | 164.35 | 27.54 | 27.29 | 701.10 | 0.035 |
+| Sensitivity: main plot only | RIM - RNO | 106.38 | 164.35 | 27.54 | -230.53 | 443.29 | 0.523 |
+| Sensitivity: main plot only | RIC - RNO | 62.72 | 164.35 | 27.54 | -274.19 | 399.62 | 0.706 |
+| Sensitivity: main plot only | Rolled minus tilled packages | 46.14 | 131.50 | 19.18 | -228.92 | 321.21 | 0.729 |
+| Sensitivity: main plot only | Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 0.133 |
 
 Planned contrasts under both random-effect structures (kg/ha; pointwise
 95% CI)
@@ -892,7 +957,7 @@ show_table(noninferiority_primary, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -181.16 | Inf | 3.77 | \<0.001 |
+| Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -181.13 | Inf | 3.77 | \<0.001 |
 
 Exploratory noninferiority: rolled minus tilled management packages;
 margin −450 kg/ha
@@ -910,7 +975,7 @@ show_table(equivalence_primary, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -181.16 | 273.45 | -3.07 | 0.003 |
+| Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -181.13 | 273.42 | -3.07 | 0.003 |
 
 Exploratory TOST equivalence: rolled versus tilled packages; margin ±450
 kg/ha
@@ -923,9 +988,9 @@ show_table(ordinary_90ci, digits = 2,
   caption = "Ordinary two-sided 90% confidence interval for checking equivalence boundaries")
 ```
 
-| contrast                     | estimate |     SE |    df | lower.CL | upper.CL |
-|:-----------------------------|---------:|-------:|------:|---------:|---------:|
-| Rolled minus tilled packages |    46.14 | 131.52 | 19.19 |  -181.16 |   273.45 |
+| contrast                     | estimate |    SE |    df | lower.CL | upper.CL |
+|:-----------------------------|---------:|------:|------:|---------:|---------:|
+| Rolled minus tilled packages |    46.14 | 131.5 | 19.18 |  -181.13 |   273.42 |
 
 Ordinary two-sided 90% confidence interval for checking equivalence
 boundaries
@@ -967,6 +1032,57 @@ readr::write_csv(margin_sensitivity,
                  file.path(tab_dir, "exploratory_margin_sensitivity.csv"))
 ```
 
+## Candidate supplementary table: exploratory noninferiority and equivalence
+
+This table consolidates the existing package contrast, ordinary
+two-sided 90% confidence interval, and margin sensitivity results
+without refitting the model or repeating statistical tests. Positive
+estimates favor rolled packages. The noninferiority null boundary is the
+negative of the listed margin; the TOST equivalence boundaries are plus
+and minus that margin. The 450 kg/ha working margin is exploratory, as
+it was revisited after inspecting results. The three margins are
+sensitivity scenarios, not independent contrasts. All p-values are
+unadjusted. Manuscript inclusion remains provisional pending review of
+the experimental layout and agronomic justification of the margin.
+
+``` r
+stopifnot(nrow(ordinary_90ci) == 1L)
+
+noninferiority_equivalence_table <- margin_sensitivity |>
+  transmute(
+    contrast = as.character(ordinary_90ci$contrast[[1]]),
+    estimate_kg_ha = ordinary_90ci$estimate[[1]],
+    lower_90ci_kg_ha = ordinary_90ci$lower.CL[[1]],
+    upper_90ci_kg_ha = ordinary_90ci$upper.CL[[1]],
+    margin_kg_ha,
+    noninferiority_p,
+    equivalence_p
+  )
+
+show_table(
+  noninferiority_equivalence_table,
+  caption = "Exploratory noninferiority and equivalence of soybean yield: rolled minus tilled management packages (kg ha⁻¹ at 13% moisture; ordinary two-sided 90% CI)",
+  digits = 1
+)
+```
+
+| contrast | estimate_kg_ha | lower_90ci_kg_ha | upper_90ci_kg_ha | margin_kg_ha | noninferiority_p | equivalence_p |
+|:---|---:|---:|---:|---:|:---|:---|
+| Rolled minus tilled packages | 46.1 | -181.1 | 273.4 | 225 | 0.027 | 0.095 |
+| Rolled minus tilled packages | 46.1 | -181.1 | 273.4 | 450 | \<0.001 | 0.003 |
+| Rolled minus tilled packages | 46.1 | -181.1 | 273.4 | 675 | \<0.001 | \<0.001 |
+
+Exploratory noninferiority and equivalence of soybean yield: rolled
+minus tilled management packages (kg ha⁻¹ at 13% moisture; ordinary
+two-sided 90% CI)
+
+``` r
+readr::write_csv(
+  noninferiority_equivalence_table,
+  file.path(tab_dir, "noninferiority_equivalence_for_manuscript.csv")
+)
+```
+
 ## Secondary treatment comparisons against tilled cultivation
 
 The four comparisons against TIC are exploratory and share a common
@@ -995,10 +1111,10 @@ show_table(vs_tic_table, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | p_equiv | p_equiv_holm | equivalence_supported_holm |
 |:---|---:|---:|---:|---:|---:|:---|:---|:---|
-| Rolled, no control - Tilled, cultivation | -209.91 | 182.13 | 42.85 | -516.10 | 96.28 | 0.097 | 0.194 | FALSE |
-| Rolled, mowing - Tilled, cultivation | -85.94 | 182.13 | 42.85 | -392.13 | 220.25 | 0.026 | 0.104 | FALSE |
-| (Rolled, high-residue cultivation) - Tilled, cultivation | -112.02 | 182.13 | 42.85 | -418.21 | 194.17 | 0.035 | 0.106 | FALSE |
-| Tilled, mowing - Tilled, cultivation | -364.20 | 164.95 | 27.55 | -644.95 | -83.44 | 0.304 | 0.304 | FALSE |
+| Rolled, no control - Tilled, cultivation | -192.32 | 181.79 | 42.78 | -497.96 | 113.32 | 0.082 | 0.164 | FALSE |
+| Rolled, mowing - Tilled, cultivation | -85.94 | 181.79 | 42.78 | -391.58 | 219.70 | 0.026 | 0.103 | FALSE |
+| (Rolled, high-residue cultivation) - Tilled, cultivation | -129.60 | 181.79 | 42.78 | -435.25 | 176.04 | 0.043 | 0.128 | FALSE |
+| Tilled, mowing - Tilled, cultivation | -364.20 | 164.35 | 27.54 | -643.94 | -84.46 | 0.303 | 0.303 | FALSE |
 
 Exploratory equivalence to TIC (±450 kg/ha): pointwise 90% CIs,
 unadjusted and Holm-adjusted TOST p-values
@@ -1013,6 +1129,301 @@ Methodological references: Mahala et al. (2026), *Weed Research*,
 and Yuan (2026), bioRxiv <doi:10.64898/2026.06.16.732230> (preprint
 evaluating ±10% and ±15% of control yield). Neither establishes a
 universal soybean yield equivalence threshold.
+
+# Appendix: sensitivity to original randomized assignments
+
+The primary analysis uses implemented management labels. This
+sensitivity analysis restores the original randomized labels for the
+eight affected subplot records using the same deviation log as the weed
+and soybean biomass analyses. It retains the response values, whole-plot
+membership, replication, primary model specification, contrast
+definitions, and fixed yield margins. It is not a comparison with the
+earlier partially corrected dataset.
+
+``` r
+dev <- readr::read_csv(here("data", "raw", "treatment_deviations.csv"),
+  col_types = readr::cols(.default = readr::col_character()),
+  show_col_types = FALSE)
+ids <- processed_data |>
+  transmute(site_year = as.character(site_year), block = as.character(block),
+            plot = as.character(plot), treatment = as.character(treatment))
+stopifnot(nrow(dev) == 8L, !anyDuplicated(dev[c("site_year", "plot")]),
+          !anyDuplicated(ids[c("site_year", "plot")]),
+          nrow(anti_join(dev, ids, by = c("site_year", "plot"))) == 0L)
+assigned_ids <- ids |>
+  left_join(dev, by = c("site_year", "plot"))
+affected <- !is.na(assigned_ids$treatment_assigned)
+stopifnot(sum(affected) == 8L,
+          all(assigned_ids$treatment[affected] == assigned_ids$treatment_implemented[affected]),
+          all(assigned_ids$treatment_assigned[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment_assigned[affected] != assigned_ids$treatment[affected]),
+          identical(as.character(yield_dat$treatment), ids$treatment),
+          identical(as.character(yield_dat$site_year), ids$site_year),
+          identical(as.character(yield_dat$block), ids$block),
+          identical(yield_dat$yield_kg_ha, processed_data$bean_yield_adj_kg_ha))
+assigned_yield <- yield_dat |>
+  mutate(treatment = coalesce(assigned_ids$treatment_assigned, ids$treatment),
+         weed_trt = factor(trt_levels[match(treatment, treatment_codes)],
+                           levels = trt_levels))
+stopifnot(!anyNA(assigned_yield$weed_trt),
+          all(count(assigned_yield, site_year, block, treatment)$n == 1L),
+          identical(if_else(assigned_yield$treatment %in% c("RNO", "RIM", "RIC"),
+                            "Roller-crimper", "Moldboard plow"),
+                    as.character(assigned_yield$termination_method)),
+          identical(assigned_yield$main_plot_id, yield_dat$main_plot_id))
+show_table(assigned_ids |> filter(!is.na(treatment_assigned)),
+           "Verified treatment deviations")
+```
+
+| site_year | block | plot | treatment | treatment_assigned | treatment_implemented | reason |
+|:---|:---|:---|:---|:---|:---|:---|
+| V_2023 | 1 | 104 | RNO | RIC | RNO | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 1 | 105 | RIC | RNO | RIC | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 4 | 401 | RIC | RNO | RIC | High-residue cultivation applied to plot 401 instead of 402 |
+| V_2023 | 4 | 402 | RNO | RIC | RNO | High-residue cultivation applied to plot 401 instead of 402 |
+| O2W_2024 | 4 | 401 | RNO | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2W_2024 | 4 | 402 | RIC | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 401 | RNO | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 402 | RIC | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+
+Verified treatment deviations
+
+``` r
+assigned_yield_mod <- update(yield_mod, data = assigned_yield)
+```
+
+    ## boundary (singular) fit: see help('isSingular')
+
+``` r
+print(VarCorr(assigned_yield_mod))
+```
+
+    ##  Groups       Name        Std.Dev.
+    ##  main_plot_id (Intercept) 213.14  
+    ##  block_id     (Intercept)   0.00  
+    ##  Residual                 372.09
+
+``` r
+cat("As-assigned model singular:", isSingular(assigned_yield_mod), "\n")
+```
+
+    ## As-assigned model singular: TRUE
+
+``` r
+assigned_messages <- assigned_yield_mod@optinfo$conv$lme4$messages
+if (length(assigned_messages)) print(assigned_messages)
+```
+
+    ## [1] "boundary (singular) fit: see help('isSingular')"
+
+## Conventional yield tests by assignment
+
+Use the same Satterthwaite tests and equal site-year weighting. Compare
+the three hypothesis-driven contrasts and both exploratory package
+comparisons. The contrast p-values and confidence intervals remain
+unadjusted.
+
+``` r
+assigned_yield_anova <- anova(assigned_yield_mod, type = 3,
+                             ddf = "Satterthwaite")
+anova_columns <- function(x, label) {
+  as.data.frame(x) |>
+    tibble::rownames_to_column("effect") |>
+    transmute(effect, F = `F value`, p = `Pr(>F)`) |>
+    rename_with(~ paste0(label, "_", .x), -effect)
+}
+assignment_anova <- anova_columns(yield_anova, "implemented") |>
+  left_join(anova_columns(assigned_yield_anova, "assigned"), by = "effect") |>
+  mutate(changed_decision = (implemented_p < 0.05) != (assigned_p < 0.05))
+
+assigned_emm <- emmeans(assigned_yield_mod, ~ weed_trt, weights = "equal")
+```
+
+    ## NOTE: Results may be misleading due to involvement in interactions
+
+``` r
+assigned_planned <- contrast(assigned_emm, method = hypothesis_comparisons)
+assigned_packages <- contrast(assigned_emm, method = package_comparisons)
+assigned_system <- contrast(assigned_emm, method = package_comparisons[1])
+
+contrast_columns <- function(x, label) {
+  as_tibble(summary(x, infer = c(TRUE, TRUE), level = 0.95, adjust = "none")) |>
+    select(contrast, estimate, SE, df, lower.CL, upper.CL, p.value) |>
+    rename(p = p.value) |>
+    rename_with(~ paste0(label, "_", .x), -contrast)
+}
+compare_yield_assignment <- function(implemented, assigned) {
+  contrast_columns(implemented, "implemented") |>
+    left_join(contrast_columns(assigned, "assigned"), by = "contrast") |>
+    mutate(changed_decision = (implemented_p < 0.05) != (assigned_p < 0.05))
+}
+assignment_planned <- compare_yield_assignment(planned_yield_contrasts,
+                                               assigned_planned)
+assignment_packages <- compare_yield_assignment(
+  contrast(emm_trt, method = package_comparisons), assigned_packages)
+show_table(assignment_anova, "Omnibus tests by assignment", digits = 3)
+```
+
+| effect | implemented_F | implemented_p | assigned_F | assigned_p | changed_decision |
+|:---|---:|:---|---:|:---|:---|
+| weed_trt | 1.364 | 0.268 | 1.726 | 0.168 | FALSE |
+| site_year | 29.981 | \<0.001 | 29.945 | \<0.001 | FALSE |
+| weed_trt:site_year | 1.253 | 0.302 | 1.890 | 0.096 | FALSE |
+
+Omnibus tests by assignment
+
+``` r
+show_table(assignment_planned, "Hypothesis-driven contrasts by assignment (kg/ha; 95% CI)", digits = 2)
+```
+
+| contrast | implemented_estimate | implemented_SE | implemented_df | implemented_lower.CL | implemented_upper.CL | implemented_p | assigned_estimate | assigned_SE | assigned_df | assigned_lower.CL | assigned_upper.CL | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| TIC - TIM | 364.20 | 164.35 | 27.54 | 27.29 | 701.10 | 0.035 | 364.20 | 151.9 | 27.36 | 52.71 | 675.68 | 0.024 | FALSE |
+| RIM - RNO | 106.38 | 164.35 | 27.54 | -230.53 | 443.29 | 0.523 | 11.26 | 151.9 | 27.36 | -300.22 | 322.75 | 0.941 | FALSE |
+| RIC - RNO | 62.72 | 164.35 | 27.54 | -274.19 | 399.62 | 0.706 | -127.53 | 151.9 | 27.36 | -439.01 | 183.96 | 0.408 | FALSE |
+
+Hypothesis-driven contrasts by assignment (kg/ha; 95% CI)
+
+``` r
+show_table(assignment_packages, "Package contrasts by assignment (kg/ha; 95% CI)", digits = 2)
+```
+
+| contrast | implemented_estimate | implemented_SE | implemented_df | implemented_lower.CL | implemented_upper.CL | implemented_p | assigned_estimate | assigned_SE | assigned_df | assigned_lower.CL | assigned_upper.CL | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| Rolled minus tilled packages | 46.14 | 131.50 | 19.18 | -228.92 | 321.21 | 0.729 | 46.14 | 131.10 | 18.83 | -228.41 | 320.70 | 0.729 | FALSE |
+| Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 0.133 | 278.26 | 175.06 | 41.09 | -75.26 | 631.78 | 0.120 | FALSE |
+
+Package contrasts by assignment (kg/ha; 95% CI)
+
+## Noninferiority and equivalence by assignment
+
+The package point estimate should be unchanged because the swaps
+occurred within rolled whole plots. Model-based variance estimates,
+degrees of freedom, confidence limits and p-values may change. Retain
+the same exploratory margins (225, 450 and 675 kg/ha), without
+recalibrating them to the data. The ordinary two-sided 90% interval also
+supplies the one-sided 95% lower bound for noninferiority.
+
+``` r
+assigned_90ci <- as_tibble(confint(assigned_system, level = 0.90,
+                                  adjust = "none"))
+assigned_margin <- purrr::map_dfr(margin_sensitivity$margin_kg_ha, function(margin) {
+  ni <- as_tibble(test(assigned_system, side = ">", delta = margin, adjust = "none"))
+  eq <- as_tibble(test(assigned_system, side = "equivalence", delta = margin, adjust = "none"))
+  tibble(margin_kg_ha = margin, assigned_ni_p = ni$p.value,
+         assigned_eq_p = eq$p.value)
+})
+assignment_margins <- margin_sensitivity |>
+  transmute(margin_kg_ha, implemented_ni_p = noninferiority_p,
+            implemented_eq_p = equivalence_p) |>
+  left_join(assigned_margin, by = "margin_kg_ha") |>
+  mutate(ni_changed_decision = (implemented_ni_p < 0.05) != (assigned_ni_p < 0.05),
+         eq_changed_decision = (implemented_eq_p < 0.05) != (assigned_eq_p < 0.05))
+assignment_package_ci <- bind_rows(
+  ordinary_90ci |> mutate(assignment = "As implemented", .before = 1),
+  assigned_90ci |> mutate(assignment = "As assigned", .before = 1)
+)
+show_table(assignment_package_ci, "Rolled minus tilled packages by assignment (kg/ha; 90% CI)", digits = 2)
+```
+
+| assignment | contrast | estimate | SE | df | lower.CL | upper.CL |
+|:---|:---|---:|---:|---:|---:|---:|
+| As implemented | Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -181.13 | 273.42 |
+| As assigned | Rolled minus tilled packages | 46.14 | 131.1 | 18.83 | -180.64 | 272.93 |
+
+Rolled minus tilled packages by assignment (kg/ha; 90% CI)
+
+``` r
+show_table(assignment_margins, "Noninferiority and equivalence margin sensitivity by assignment", digits = 3)
+```
+
+| margin_kg_ha | implemented_ni_p | implemented_eq_p | assigned_ni_p | assigned_eq_p | ni_changed_decision | eq_changed_decision |
+|---:|:---|:---|:---|:---|:---|:---|
+| 225 | 0.027 | 0.095 | 0.026 | 0.094 | FALSE | FALSE |
+| 450 | \<0.001 | 0.003 | \<0.001 | 0.003 | FALSE | FALSE |
+| 675 | \<0.001 | \<0.001 | \<0.001 | \<0.001 | FALSE | FALSE |
+
+Noninferiority and equivalence margin sensitivity by assignment
+
+## Secondary equivalence comparisons against TIC by assignment
+
+Repeat the four exploratory comparisons at ±450 kg/ha, using the same
+Holm adjustment across the four equivalence tests within each assignment
+analysis. These comparisons do not replace the package-level assessment.
+
+``` r
+assigned_vs_tic <- contrast(assigned_emm, method = "trt.vs.ctrl",
+                             ref = which(trt_levels == "Tilled, cultivation"))
+assigned_vs_tic_table <- as_tibble(confint(assigned_vs_tic, level = 0.90, adjust = "none")) |>
+  left_join(as_tibble(test(assigned_vs_tic, side = "equivalence",
+                           delta = margin_kg_ha, adjust = "none")) |>
+              transmute(contrast, p_equiv = p.value), by = "contrast") |>
+  mutate(p_equiv_holm = p.adjust(p_equiv, method = "holm"))
+
+tic_columns <- function(x, label) {
+  x |>
+    select(contrast, estimate, lower.CL, upper.CL, p_equiv, p_equiv_holm) |>
+    rename(eq_p = p_equiv, holm_p = p_equiv_holm) |>
+    rename_with(~ paste0(label, "_", .x), -contrast)
+}
+assignment_vs_tic <- tic_columns(vs_tic_table, "implemented") |>
+  left_join(tic_columns(assigned_vs_tic_table, "assigned"), by = "contrast") |>
+  mutate(unadjusted_changed_decision = (implemented_eq_p < 0.05) != (assigned_eq_p < 0.05),
+         holm_changed_decision = (implemented_holm_p < 0.05) != (assigned_holm_p < 0.05))
+show_table(assignment_vs_tic, "Equivalence to TIC by assignment (kg/ha; 90% CI)", digits = 2)
+```
+
+| contrast | implemented_estimate | implemented_lower.CL | implemented_upper.CL | implemented_eq_p | implemented_holm_p | assigned_estimate | assigned_lower.CL | assigned_upper.CL | assigned_eq_p | assigned_holm_p | unadjusted_changed_decision | holm_changed_decision |
+|:---|---:|---:|---:|:---|:---|---:|---:|---:|:---|:---|:---|:---|
+| Rolled, no control - Tilled, cultivation | -192.32 | -497.96 | 113.32 | 0.082 | 0.164 | -97.20 | -391.79 | 197.39 | 0.025 | 0.088 | TRUE | FALSE |
+| Rolled, mowing - Tilled, cultivation | -85.94 | -391.58 | 219.70 | 0.026 | 0.103 | -85.94 | -380.53 | 208.65 | 0.022 | 0.088 | FALSE | FALSE |
+| (Rolled, high-residue cultivation) - Tilled, cultivation | -129.60 | -435.25 | 176.04 | 0.043 | 0.128 | -224.72 | -519.32 | 69.87 | 0.103 | 0.205 | TRUE | FALSE |
+| Tilled, mowing - Tilled, cultivation | -364.20 | -643.94 | -84.46 | 0.303 | 0.303 | -364.20 | -622.81 | -105.58 | 0.288 | 0.288 | FALSE | FALSE |
+
+Equivalence to TIC by assignment (kg/ha; 90% CI)
+
+``` r
+sens_dir <- file.path(tab_dir, "assignment_sensitivity")
+dir.create(sens_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(assignment_anova, file.path(sens_dir, "omnibus_tests.csv"))
+readr::write_csv(assignment_planned, file.path(sens_dir, "hypothesis_driven_comparisons.csv"))
+readr::write_csv(assignment_packages, file.path(sens_dir, "package_comparisons.csv"))
+readr::write_csv(assignment_package_ci, file.path(sens_dir, "package_90ci.csv"))
+readr::write_csv(assignment_margins, file.path(sens_dir, "margin_sensitivity.csv"))
+readr::write_csv(assignment_vs_tic, file.path(sens_dir, "equivalence_vs_tic.csv"))
+```
+
+There were 0 changed omnibus decisions, 0 changed hypothesis-driven
+decisions, and 0 changed conventional package decisions at the nominal
+0.05 threshold. Across the three margin scenarios, 0 noninferiority and
+0 equivalence decisions changed. For individual comparisons against TIC,
+2 unadjusted and 0 Holm-adjusted equivalence decisions changed. Review
+estimates and intervals as well as threshold crossings; unchanged
+decisions alone do not demonstrate identical effects. All margin-based
+conclusions remain exploratory.
+
+``` r
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(assigned_yield_mod), resid(assigned_yield_mod),
+     xlab = "Fitted yield (kg/ha)", ylab = "Residual (kg/ha)",
+     main = "As assigned: residuals vs fitted")
+abline(h = 0, lty = 2)
+qqnorm(resid(assigned_yield_mod), main = "As assigned: normal Q-Q")
+qqline(resid(assigned_yield_mod))
+```
+
+![](soybean_yield_revised_files/figure-gfm/assignment-diagnostics-1.png)<!-- -->
+
+``` r
+par(old_par)
+```
+
+The sensitivity analysis does not modify the processed dataset or
+overwrite the primary manuscript tables and figures. The deviation log
+documents the departure from original subplot randomization; the
+as-implemented analysis and as-assigned sensitivity answer related but
+distinct questions.
 
 # R session
 

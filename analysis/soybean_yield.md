@@ -31,6 +31,14 @@ Soybean yield
     equivalence](#candidate-supplementary-table-exploratory-noninferiority-and-equivalence)
   - [Secondary treatment comparisons against tilled
     cultivation](#secondary-treatment-comparisons-against-tilled-cultivation)
+- [Appendix: sensitivity to original randomized
+  assignments](#appendix-sensitivity-to-original-randomized-assignments)
+  - [Conventional yield tests by
+    assignment](#conventional-yield-tests-by-assignment)
+  - [Noninferiority and equivalence by
+    assignment](#noninferiority-and-equivalence-by-assignment)
+  - [Secondary equivalence comparisons against TIC by
+    assignment](#secondary-equivalence-comparisons-against-tic-by-assignment)
 - [R session](#r-session)
 
 # Question and experimental design
@@ -55,8 +63,16 @@ rolled-versus-tilled contrast averages over *different* weed-control
 treatment sets and should be interpreted as a comparison of the tested
 management packages, not a pure termination-method effect.
 
+Four reciprocal RIC/RNO treatment swaps occurred within rolled whole
+plots: two in Field V in 2023 and one in each 2024 field. The primary
+analysis uses management as implemented. The eight affected plot records
+are documented in `data/raw/treatment_deviations.csv`. Replication and
+whole-plot assignments are unchanged, but subplot assignments depart
+from the original randomization. A separate sensitivity analysis
+restores the original randomized assignments.
+
 Statistical inference remains provisional pending review of the reused
-randomized experimental layout with Matt. The current model and
+randomized experimental layout with Matt. The primary model and
 contrasts are retained unchanged for this revision.
 
 # Setup
@@ -1113,6 +1129,301 @@ Methodological references: Mahala et al. (2026), *Weed Research*,
 and Yuan (2026), bioRxiv <doi:10.64898/2026.06.16.732230> (preprint
 evaluating ±10% and ±15% of control yield). Neither establishes a
 universal soybean yield equivalence threshold.
+
+# Appendix: sensitivity to original randomized assignments
+
+The primary analysis uses implemented management labels. This
+sensitivity analysis restores the original randomized labels for the
+eight affected subplot records using the same deviation log as the weed
+and soybean biomass analyses. It retains the response values, whole-plot
+membership, replication, primary model specification, contrast
+definitions, and fixed yield margins. It is not a comparison with the
+earlier partially corrected dataset.
+
+``` r
+dev <- readr::read_csv(here("data", "raw", "treatment_deviations.csv"),
+  col_types = readr::cols(.default = readr::col_character()),
+  show_col_types = FALSE)
+ids <- processed_data |>
+  transmute(site_year = as.character(site_year), block = as.character(block),
+            plot = as.character(plot), treatment = as.character(treatment))
+stopifnot(nrow(dev) == 8L, !anyDuplicated(dev[c("site_year", "plot")]),
+          !anyDuplicated(ids[c("site_year", "plot")]),
+          nrow(anti_join(dev, ids, by = c("site_year", "plot"))) == 0L)
+assigned_ids <- ids |>
+  left_join(dev, by = c("site_year", "plot"))
+affected <- !is.na(assigned_ids$treatment_assigned)
+stopifnot(sum(affected) == 8L,
+          all(assigned_ids$treatment[affected] == assigned_ids$treatment_implemented[affected]),
+          all(assigned_ids$treatment_assigned[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment_assigned[affected] != assigned_ids$treatment[affected]),
+          identical(as.character(yield_dat$treatment), ids$treatment),
+          identical(as.character(yield_dat$site_year), ids$site_year),
+          identical(as.character(yield_dat$block), ids$block),
+          identical(yield_dat$yield_kg_ha, processed_data$bean_yield_adj_kg_ha))
+assigned_yield <- yield_dat |>
+  mutate(treatment = coalesce(assigned_ids$treatment_assigned, ids$treatment),
+         weed_trt = factor(trt_levels[match(treatment, treatment_codes)],
+                           levels = trt_levels))
+stopifnot(!anyNA(assigned_yield$weed_trt),
+          all(count(assigned_yield, site_year, block, treatment)$n == 1L),
+          identical(if_else(assigned_yield$treatment %in% c("RNO", "RIM", "RIC"),
+                            "Roller-crimper", "Moldboard plow"),
+                    as.character(assigned_yield$termination_method)),
+          identical(assigned_yield$main_plot_id, yield_dat$main_plot_id))
+show_table(assigned_ids |> filter(!is.na(treatment_assigned)),
+           "Verified treatment deviations")
+```
+
+| site_year | block | plot | treatment | treatment_assigned | treatment_implemented | reason |
+|:---|:---|:---|:---|:---|:---|:---|
+| V_2023 | 1 | 104 | RNO | RIC | RNO | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 1 | 105 | RIC | RNO | RIC | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 4 | 401 | RIC | RNO | RIC | High-residue cultivation applied to plot 401 instead of 402 |
+| V_2023 | 4 | 402 | RNO | RIC | RNO | High-residue cultivation applied to plot 401 instead of 402 |
+| O2W_2024 | 4 | 401 | RNO | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2W_2024 | 4 | 402 | RIC | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 401 | RNO | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 402 | RIC | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+
+Verified treatment deviations
+
+``` r
+assigned_yield_mod <- update(yield_mod, data = assigned_yield)
+```
+
+    ## boundary (singular) fit: see help('isSingular')
+
+``` r
+print(VarCorr(assigned_yield_mod))
+```
+
+    ##  Groups       Name        Std.Dev.
+    ##  main_plot_id (Intercept) 213.14  
+    ##  block_id     (Intercept)   0.00  
+    ##  Residual                 372.09
+
+``` r
+cat("As-assigned model singular:", isSingular(assigned_yield_mod), "\n")
+```
+
+    ## As-assigned model singular: TRUE
+
+``` r
+assigned_messages <- assigned_yield_mod@optinfo$conv$lme4$messages
+if (length(assigned_messages)) print(assigned_messages)
+```
+
+    ## [1] "boundary (singular) fit: see help('isSingular')"
+
+## Conventional yield tests by assignment
+
+Use the same Satterthwaite tests and equal site-year weighting. Compare
+the three hypothesis-driven contrasts and both exploratory package
+comparisons. The contrast p-values and confidence intervals remain
+unadjusted.
+
+``` r
+assigned_yield_anova <- anova(assigned_yield_mod, type = 3,
+                             ddf = "Satterthwaite")
+anova_columns <- function(x, label) {
+  as.data.frame(x) |>
+    tibble::rownames_to_column("effect") |>
+    transmute(effect, F = `F value`, p = `Pr(>F)`) |>
+    rename_with(~ paste0(label, "_", .x), -effect)
+}
+assignment_anova <- anova_columns(yield_anova, "implemented") |>
+  left_join(anova_columns(assigned_yield_anova, "assigned"), by = "effect") |>
+  mutate(changed_decision = (implemented_p < 0.05) != (assigned_p < 0.05))
+
+assigned_emm <- emmeans(assigned_yield_mod, ~ weed_trt, weights = "equal")
+```
+
+    ## NOTE: Results may be misleading due to involvement in interactions
+
+``` r
+assigned_planned <- contrast(assigned_emm, method = hypothesis_comparisons)
+assigned_packages <- contrast(assigned_emm, method = package_comparisons)
+assigned_system <- contrast(assigned_emm, method = package_comparisons[1])
+
+contrast_columns <- function(x, label) {
+  as_tibble(summary(x, infer = c(TRUE, TRUE), level = 0.95, adjust = "none")) |>
+    select(contrast, estimate, SE, df, lower.CL, upper.CL, p.value) |>
+    rename(p = p.value) |>
+    rename_with(~ paste0(label, "_", .x), -contrast)
+}
+compare_yield_assignment <- function(implemented, assigned) {
+  contrast_columns(implemented, "implemented") |>
+    left_join(contrast_columns(assigned, "assigned"), by = "contrast") |>
+    mutate(changed_decision = (implemented_p < 0.05) != (assigned_p < 0.05))
+}
+assignment_planned <- compare_yield_assignment(planned_yield_contrasts,
+                                               assigned_planned)
+assignment_packages <- compare_yield_assignment(
+  contrast(emm_trt, method = package_comparisons), assigned_packages)
+show_table(assignment_anova, "Omnibus tests by assignment", digits = 3)
+```
+
+| effect | implemented_F | implemented_p | assigned_F | assigned_p | changed_decision |
+|:---|---:|:---|---:|:---|:---|
+| weed_trt | 1.364 | 0.268 | 1.726 | 0.168 | FALSE |
+| site_year | 29.981 | \<0.001 | 29.945 | \<0.001 | FALSE |
+| weed_trt:site_year | 1.253 | 0.302 | 1.890 | 0.096 | FALSE |
+
+Omnibus tests by assignment
+
+``` r
+show_table(assignment_planned, "Hypothesis-driven contrasts by assignment (kg/ha; 95% CI)", digits = 2)
+```
+
+| contrast | implemented_estimate | implemented_SE | implemented_df | implemented_lower.CL | implemented_upper.CL | implemented_p | assigned_estimate | assigned_SE | assigned_df | assigned_lower.CL | assigned_upper.CL | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| TIC - TIM | 364.20 | 164.35 | 27.54 | 27.29 | 701.10 | 0.035 | 364.20 | 151.9 | 27.36 | 52.71 | 675.68 | 0.024 | FALSE |
+| RIM - RNO | 106.38 | 164.35 | 27.54 | -230.53 | 443.29 | 0.523 | 11.26 | 151.9 | 27.36 | -300.22 | 322.75 | 0.941 | FALSE |
+| RIC - RNO | 62.72 | 164.35 | 27.54 | -274.19 | 399.62 | 0.706 | -127.53 | 151.9 | 27.36 | -439.01 | 183.96 | 0.408 | FALSE |
+
+Hypothesis-driven contrasts by assignment (kg/ha; 95% CI)
+
+``` r
+show_table(assignment_packages, "Package contrasts by assignment (kg/ha; 95% CI)", digits = 2)
+```
+
+| contrast | implemented_estimate | implemented_SE | implemented_df | implemented_lower.CL | implemented_upper.CL | implemented_p | assigned_estimate | assigned_SE | assigned_df | assigned_lower.CL | assigned_upper.CL | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| Rolled minus tilled packages | 46.14 | 131.50 | 19.18 | -228.92 | 321.21 | 0.729 | 46.14 | 131.10 | 18.83 | -228.41 | 320.70 | 0.729 | FALSE |
+| Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 0.133 | 278.26 | 175.06 | 41.09 | -75.26 | 631.78 | 0.120 | FALSE |
+
+Package contrasts by assignment (kg/ha; 95% CI)
+
+## Noninferiority and equivalence by assignment
+
+The package point estimate should be unchanged because the swaps
+occurred within rolled whole plots. Model-based variance estimates,
+degrees of freedom, confidence limits and p-values may change. Retain
+the same exploratory margins (225, 450 and 675 kg/ha), without
+recalibrating them to the data. The ordinary two-sided 90% interval also
+supplies the one-sided 95% lower bound for noninferiority.
+
+``` r
+assigned_90ci <- as_tibble(confint(assigned_system, level = 0.90,
+                                  adjust = "none"))
+assigned_margin <- purrr::map_dfr(margin_sensitivity$margin_kg_ha, function(margin) {
+  ni <- as_tibble(test(assigned_system, side = ">", delta = margin, adjust = "none"))
+  eq <- as_tibble(test(assigned_system, side = "equivalence", delta = margin, adjust = "none"))
+  tibble(margin_kg_ha = margin, assigned_ni_p = ni$p.value,
+         assigned_eq_p = eq$p.value)
+})
+assignment_margins <- margin_sensitivity |>
+  transmute(margin_kg_ha, implemented_ni_p = noninferiority_p,
+            implemented_eq_p = equivalence_p) |>
+  left_join(assigned_margin, by = "margin_kg_ha") |>
+  mutate(ni_changed_decision = (implemented_ni_p < 0.05) != (assigned_ni_p < 0.05),
+         eq_changed_decision = (implemented_eq_p < 0.05) != (assigned_eq_p < 0.05))
+assignment_package_ci <- bind_rows(
+  ordinary_90ci |> mutate(assignment = "As implemented", .before = 1),
+  assigned_90ci |> mutate(assignment = "As assigned", .before = 1)
+)
+show_table(assignment_package_ci, "Rolled minus tilled packages by assignment (kg/ha; 90% CI)", digits = 2)
+```
+
+| assignment | contrast | estimate | SE | df | lower.CL | upper.CL |
+|:---|:---|---:|---:|---:|---:|---:|
+| As implemented | Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -181.13 | 273.42 |
+| As assigned | Rolled minus tilled packages | 46.14 | 131.1 | 18.83 | -180.64 | 272.93 |
+
+Rolled minus tilled packages by assignment (kg/ha; 90% CI)
+
+``` r
+show_table(assignment_margins, "Noninferiority and equivalence margin sensitivity by assignment", digits = 3)
+```
+
+| margin_kg_ha | implemented_ni_p | implemented_eq_p | assigned_ni_p | assigned_eq_p | ni_changed_decision | eq_changed_decision |
+|---:|:---|:---|:---|:---|:---|:---|
+| 225 | 0.027 | 0.095 | 0.026 | 0.094 | FALSE | FALSE |
+| 450 | \<0.001 | 0.003 | \<0.001 | 0.003 | FALSE | FALSE |
+| 675 | \<0.001 | \<0.001 | \<0.001 | \<0.001 | FALSE | FALSE |
+
+Noninferiority and equivalence margin sensitivity by assignment
+
+## Secondary equivalence comparisons against TIC by assignment
+
+Repeat the four exploratory comparisons at ±450 kg/ha, using the same
+Holm adjustment across the four equivalence tests within each assignment
+analysis. These comparisons do not replace the package-level assessment.
+
+``` r
+assigned_vs_tic <- contrast(assigned_emm, method = "trt.vs.ctrl",
+                             ref = which(trt_levels == "Tilled, cultivation"))
+assigned_vs_tic_table <- as_tibble(confint(assigned_vs_tic, level = 0.90, adjust = "none")) |>
+  left_join(as_tibble(test(assigned_vs_tic, side = "equivalence",
+                           delta = margin_kg_ha, adjust = "none")) |>
+              transmute(contrast, p_equiv = p.value), by = "contrast") |>
+  mutate(p_equiv_holm = p.adjust(p_equiv, method = "holm"))
+
+tic_columns <- function(x, label) {
+  x |>
+    select(contrast, estimate, lower.CL, upper.CL, p_equiv, p_equiv_holm) |>
+    rename(eq_p = p_equiv, holm_p = p_equiv_holm) |>
+    rename_with(~ paste0(label, "_", .x), -contrast)
+}
+assignment_vs_tic <- tic_columns(vs_tic_table, "implemented") |>
+  left_join(tic_columns(assigned_vs_tic_table, "assigned"), by = "contrast") |>
+  mutate(unadjusted_changed_decision = (implemented_eq_p < 0.05) != (assigned_eq_p < 0.05),
+         holm_changed_decision = (implemented_holm_p < 0.05) != (assigned_holm_p < 0.05))
+show_table(assignment_vs_tic, "Equivalence to TIC by assignment (kg/ha; 90% CI)", digits = 2)
+```
+
+| contrast | implemented_estimate | implemented_lower.CL | implemented_upper.CL | implemented_eq_p | implemented_holm_p | assigned_estimate | assigned_lower.CL | assigned_upper.CL | assigned_eq_p | assigned_holm_p | unadjusted_changed_decision | holm_changed_decision |
+|:---|---:|---:|---:|:---|:---|---:|---:|---:|:---|:---|:---|:---|
+| Rolled, no control - Tilled, cultivation | -192.32 | -497.96 | 113.32 | 0.082 | 0.164 | -97.20 | -391.79 | 197.39 | 0.025 | 0.088 | TRUE | FALSE |
+| Rolled, mowing - Tilled, cultivation | -85.94 | -391.58 | 219.70 | 0.026 | 0.103 | -85.94 | -380.53 | 208.65 | 0.022 | 0.088 | FALSE | FALSE |
+| (Rolled, high-residue cultivation) - Tilled, cultivation | -129.60 | -435.25 | 176.04 | 0.043 | 0.128 | -224.72 | -519.32 | 69.87 | 0.103 | 0.205 | TRUE | FALSE |
+| Tilled, mowing - Tilled, cultivation | -364.20 | -643.94 | -84.46 | 0.303 | 0.303 | -364.20 | -622.81 | -105.58 | 0.288 | 0.288 | FALSE | FALSE |
+
+Equivalence to TIC by assignment (kg/ha; 90% CI)
+
+``` r
+sens_dir <- file.path(tab_dir, "assignment_sensitivity")
+dir.create(sens_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(assignment_anova, file.path(sens_dir, "omnibus_tests.csv"))
+readr::write_csv(assignment_planned, file.path(sens_dir, "hypothesis_driven_comparisons.csv"))
+readr::write_csv(assignment_packages, file.path(sens_dir, "package_comparisons.csv"))
+readr::write_csv(assignment_package_ci, file.path(sens_dir, "package_90ci.csv"))
+readr::write_csv(assignment_margins, file.path(sens_dir, "margin_sensitivity.csv"))
+readr::write_csv(assignment_vs_tic, file.path(sens_dir, "equivalence_vs_tic.csv"))
+```
+
+There were 0 changed omnibus decisions, 0 changed hypothesis-driven
+decisions, and 0 changed conventional package decisions at the nominal
+0.05 threshold. Across the three margin scenarios, 0 noninferiority and
+0 equivalence decisions changed. For individual comparisons against TIC,
+2 unadjusted and 0 Holm-adjusted equivalence decisions changed. Review
+estimates and intervals as well as threshold crossings; unchanged
+decisions alone do not demonstrate identical effects. All margin-based
+conclusions remain exploratory.
+
+``` r
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(assigned_yield_mod), resid(assigned_yield_mod),
+     xlab = "Fitted yield (kg/ha)", ylab = "Residual (kg/ha)",
+     main = "As assigned: residuals vs fitted")
+abline(h = 0, lty = 2)
+qqnorm(resid(assigned_yield_mod), main = "As assigned: normal Q-Q")
+qqline(resid(assigned_yield_mod))
+```
+
+![](soybean_yield_files/figure-gfm/assignment-diagnostics-1.png)<!-- -->
+
+``` r
+par(old_par)
+```
+
+The sensitivity analysis does not modify the processed dataset or
+overwrite the primary manuscript tables and figures. The deviation log
+documents the departure from original subplot randomization; the
+as-implemented analysis and as-assigned sensitivity answer related but
+distinct questions.
 
 # R session
 
