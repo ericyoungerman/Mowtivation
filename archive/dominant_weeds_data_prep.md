@@ -268,30 +268,34 @@ stopifnot(nrow(species_records) == 257L,
 # Species reference lookup
 
 Scientific names follow the field records with the three spelling
-corrections above. Existing species codes and names shared with the
-earlier 2023 repeated-assessment worksheet are retained. For species not
-in that worksheet, the standard species code is left missing pending
-verification; the scientific name is the stable join key. Cereal rye is
-classified separately as a cover crop recorded among dominant weeds,
-without assuming whether it survived termination or re-established.
+corrections above. All 28 scientific names and corresponding EPPO codes
+were checked against the [EPPO Global Database](https://gd.eppo.int/) on
+7 December 2026. Existing verified codes are retained and missing codes
+are supplied. Codes may reflect historical synonyms (e.g., ANGAR for
+Lysimachia arvensis). The lookup is stored locally for reproducibility;
+no live web requests are made during knitting. The scientific name
+remains the stable join key, and original field names remain in
+`species_raw`. Cereal rye is classified separately as a cover crop
+recorded among dominant weeds, without assuming whether it survived
+termination or re-established.
 
 ``` r
 species_lookup <- tribble(
-  ~species, ~common_name, ~species_code, ~functional_group,
-  "Acalypha rhomboidea", "Virginia copperleaf", NA_character_, "broadleaf",
-  "Amaranthus retroflexus", "Redroot pigweed", NA_character_, "broadleaf",
+  ~species, ~common_name, ~eppo_code, ~functional_group,
+  "Acalypha rhomboidea", "Virginia copperleaf", "ACCRH", "broadleaf",
+  "Amaranthus retroflexus", "Redroot pigweed", "AMARE", "broadleaf",
   "Ambrosia artemisiifolia", "Common ragweed", "AMBEL", "broadleaf",
   "Calystegia sepium", "Hedge bindweed", "CAGSE", "broadleaf",
   "Chenopodium album", "Common lambsquarters", "CHEAL", "broadleaf",
   "Cirsium arvense", "Canada thistle", "CIRAR", "broadleaf",
-  "Convolvulus arvensis", "Field bindweed", NA_character_, "broadleaf",
+  "Convolvulus arvensis", "Field bindweed", "CONAR", "broadleaf",
   "Cyperus esculentus", "Yellow nutsedge", "CYPES", "sedge",
   "Fallopia convolvulus", "Wild buckwheat", "POLCO", "broadleaf",
-  "Hibiscus trionum", "Flower-of-an-hour", NA_character_, "broadleaf",
+  "Hibiscus trionum", "Flower-of-an-hour", "HIBTR", "broadleaf",
   "Lolium multiflorum", "Annual ryegrass", "LOLMU", "grass",
-  "Lysimachia arvensis", "Scarlet pimpernel", NA_character_, "broadleaf",
-  "Medicago lupulina", "Black medic", NA_character_, "broadleaf",
-  "Oxalis stricta", "Yellow woodsorrel", NA_character_, "broadleaf",
+  "Lysimachia arvensis", "Scarlet pimpernel", "ANGAR", "broadleaf",
+  "Medicago lupulina", "Black medic", "MEDLU", "broadleaf",
+  "Oxalis stricta", "Yellow woodsorrel", "OXAST", "broadleaf",
   "Panicum capillare", "Witchgrass", "PANCA", "grass",
   "Persicaria maculosa", "Ladysthumb", "POLPE", "broadleaf",
   "Plantago major", "Broadleaf plantain", "PLAMA", "broadleaf",
@@ -303,46 +307,51 @@ species_lookup <- tribble(
   "Setaria viridis", "Green foxtail", "SETVI", "grass",
   "Sinapis arvensis", "Wild mustard", "SINAR", "broadleaf",
   "Sonchus arvensis", "Perennial sowthistle", "SONAR", "broadleaf",
-  "Stellaria media", "Common chickweed", NA_character_, "broadleaf",
+  "Stellaria media", "Common chickweed", "STEME", "broadleaf",
   "Taraxacum officinale", "Common dandelion", "TAROF", "broadleaf",
   "Trifolium repens", "White clover", "TRFRE", "broadleaf"
-) |> mutate(species_key = str_replace_all(str_to_lower(species), " ", "_"))
-stopifnot(!anyDuplicated(species_lookup$species),
+) |> mutate(species_key = str_replace_all(str_to_lower(species), " ", "_"),
+             eppo_url = paste0("https://gd.eppo.int/taxon/", eppo_code))
+stopifnot(nrow(species_lookup) == 28L,
+          !anyNA(species_lookup$eppo_code),
+          !anyDuplicated(species_lookup$eppo_code),
+          all(str_detect(species_lookup$eppo_code, "^[A-Z]{5}$")),
+          !anyDuplicated(species_lookup$species),
           all(species_records$species %in% species_lookup$species))
 species_records <- species_records |> left_join(species_lookup, by = "species")
 knitr::kable(species_lookup)
 ```
 
-| species | common_name | species_code | functional_group | species_key |
-|:---|:---|:---|:---|:---|
-| Acalypha rhomboidea | Virginia copperleaf | NA | broadleaf | acalypha_rhomboidea |
-| Amaranthus retroflexus | Redroot pigweed | NA | broadleaf | amaranthus_retroflexus |
-| Ambrosia artemisiifolia | Common ragweed | AMBEL | broadleaf | ambrosia_artemisiifolia |
-| Calystegia sepium | Hedge bindweed | CAGSE | broadleaf | calystegia_sepium |
-| Chenopodium album | Common lambsquarters | CHEAL | broadleaf | chenopodium_album |
-| Cirsium arvense | Canada thistle | CIRAR | broadleaf | cirsium_arvense |
-| Convolvulus arvensis | Field bindweed | NA | broadleaf | convolvulus_arvensis |
-| Cyperus esculentus | Yellow nutsedge | CYPES | sedge | cyperus_esculentus |
-| Fallopia convolvulus | Wild buckwheat | POLCO | broadleaf | fallopia_convolvulus |
-| Hibiscus trionum | Flower-of-an-hour | NA | broadleaf | hibiscus_trionum |
-| Lolium multiflorum | Annual ryegrass | LOLMU | grass | lolium_multiflorum |
-| Lysimachia arvensis | Scarlet pimpernel | NA | broadleaf | lysimachia_arvensis |
-| Medicago lupulina | Black medic | NA | broadleaf | medicago_lupulina |
-| Oxalis stricta | Yellow woodsorrel | NA | broadleaf | oxalis_stricta |
-| Panicum capillare | Witchgrass | PANCA | grass | panicum_capillare |
-| Persicaria maculosa | Ladysthumb | POLPE | broadleaf | persicaria_maculosa |
-| Plantago major | Broadleaf plantain | PLAMA | broadleaf | plantago_major |
-| Polygonum aviculare | Prostrate knotweed | POLAV | broadleaf | polygonum_aviculare |
-| Rumex crispus | Curly dock | RUMCR | broadleaf | rumex_crispus |
-| Secale cereale | Cereal rye | SECCE | cereal_rye | secale_cereale |
-| Setaria faberi | Giant foxtail | SETFA | grass | setaria_faberi |
-| Setaria pumila | Yellow foxtail | SETPU | grass | setaria_pumila |
-| Setaria viridis | Green foxtail | SETVI | grass | setaria_viridis |
-| Sinapis arvensis | Wild mustard | SINAR | broadleaf | sinapis_arvensis |
-| Sonchus arvensis | Perennial sowthistle | SONAR | broadleaf | sonchus_arvensis |
-| Stellaria media | Common chickweed | NA | broadleaf | stellaria_media |
-| Taraxacum officinale | Common dandelion | TAROF | broadleaf | taraxacum_officinale |
-| Trifolium repens | White clover | TRFRE | broadleaf | trifolium_repens |
+| species | common_name | eppo_code | functional_group | species_key | eppo_url |
+|:---|:---|:---|:---|:---|:---|
+| Acalypha rhomboidea | Virginia copperleaf | ACCRH | broadleaf | acalypha_rhomboidea | <https://gd.eppo.int/taxon/ACCRH> |
+| Amaranthus retroflexus | Redroot pigweed | AMARE | broadleaf | amaranthus_retroflexus | <https://gd.eppo.int/taxon/AMARE> |
+| Ambrosia artemisiifolia | Common ragweed | AMBEL | broadleaf | ambrosia_artemisiifolia | <https://gd.eppo.int/taxon/AMBEL> |
+| Calystegia sepium | Hedge bindweed | CAGSE | broadleaf | calystegia_sepium | <https://gd.eppo.int/taxon/CAGSE> |
+| Chenopodium album | Common lambsquarters | CHEAL | broadleaf | chenopodium_album | <https://gd.eppo.int/taxon/CHEAL> |
+| Cirsium arvense | Canada thistle | CIRAR | broadleaf | cirsium_arvense | <https://gd.eppo.int/taxon/CIRAR> |
+| Convolvulus arvensis | Field bindweed | CONAR | broadleaf | convolvulus_arvensis | <https://gd.eppo.int/taxon/CONAR> |
+| Cyperus esculentus | Yellow nutsedge | CYPES | sedge | cyperus_esculentus | <https://gd.eppo.int/taxon/CYPES> |
+| Fallopia convolvulus | Wild buckwheat | POLCO | broadleaf | fallopia_convolvulus | <https://gd.eppo.int/taxon/POLCO> |
+| Hibiscus trionum | Flower-of-an-hour | HIBTR | broadleaf | hibiscus_trionum | <https://gd.eppo.int/taxon/HIBTR> |
+| Lolium multiflorum | Annual ryegrass | LOLMU | grass | lolium_multiflorum | <https://gd.eppo.int/taxon/LOLMU> |
+| Lysimachia arvensis | Scarlet pimpernel | ANGAR | broadleaf | lysimachia_arvensis | <https://gd.eppo.int/taxon/ANGAR> |
+| Medicago lupulina | Black medic | MEDLU | broadleaf | medicago_lupulina | <https://gd.eppo.int/taxon/MEDLU> |
+| Oxalis stricta | Yellow woodsorrel | OXAST | broadleaf | oxalis_stricta | <https://gd.eppo.int/taxon/OXAST> |
+| Panicum capillare | Witchgrass | PANCA | grass | panicum_capillare | <https://gd.eppo.int/taxon/PANCA> |
+| Persicaria maculosa | Ladysthumb | POLPE | broadleaf | persicaria_maculosa | <https://gd.eppo.int/taxon/POLPE> |
+| Plantago major | Broadleaf plantain | PLAMA | broadleaf | plantago_major | <https://gd.eppo.int/taxon/PLAMA> |
+| Polygonum aviculare | Prostrate knotweed | POLAV | broadleaf | polygonum_aviculare | <https://gd.eppo.int/taxon/POLAV> |
+| Rumex crispus | Curly dock | RUMCR | broadleaf | rumex_crispus | <https://gd.eppo.int/taxon/RUMCR> |
+| Secale cereale | Cereal rye | SECCE | cereal_rye | secale_cereale | <https://gd.eppo.int/taxon/SECCE> |
+| Setaria faberi | Giant foxtail | SETFA | grass | setaria_faberi | <https://gd.eppo.int/taxon/SETFA> |
+| Setaria pumila | Yellow foxtail | SETPU | grass | setaria_pumila | <https://gd.eppo.int/taxon/SETPU> |
+| Setaria viridis | Green foxtail | SETVI | grass | setaria_viridis | <https://gd.eppo.int/taxon/SETVI> |
+| Sinapis arvensis | Wild mustard | SINAR | broadleaf | sinapis_arvensis | <https://gd.eppo.int/taxon/SINAR> |
+| Sonchus arvensis | Perennial sowthistle | SONAR | broadleaf | sonchus_arvensis | <https://gd.eppo.int/taxon/SONAR> |
+| Stellaria media | Common chickweed | STEME | broadleaf | stellaria_media | <https://gd.eppo.int/taxon/STEME> |
+| Taraxacum officinale | Common dandelion | TAROF | broadleaf | taraxacum_officinale | <https://gd.eppo.int/taxon/TAROF> |
+| Trifolium repens | White clover | TRFRE | broadleaf | trifolium_repens | <https://gd.eppo.int/taxon/TRFRE> |
 
 # Final validation and audit tables
 

@@ -1,0 +1,25 @@
+species,common_name,eppo_code,functional_group,n_records,n_plots,missing_heights,missing_recorded_cover
+Acalypha rhomboidea,Virginia copperleaf,ACCRH,broadleaf,4,4,1,0
+Amaranthus retroflexus,Redroot pigweed,AMARE,broadleaf,1,1,0,0
+Ambrosia artemisiifolia,Common ragweed,AMBEL,broadleaf,57,30,1,1
+Calystegia sepium,Hedge bindweed,CAGSE,broadleaf,4,1,0,1
+Cirsium arvense,Canada thistle,CIRAR,broadleaf,6,5,0,0
+Convolvulus arvensis,Field bindweed,CONAR,broadleaf,1,1,0,0
+Cyperus esculentus,Yellow nutsedge,CYPES,sedge,24,20,0,0
+Fallopia convolvulus,Wild buckwheat,POLCO,broadleaf,1,1,0,0
+Hibiscus trionum,Flower-of-an-hour,HIBTR,broadleaf,25,10,0,1
+Lolium multiflorum,Annual ryegrass,LOLMU,grass,8,5,1,0
+Lysimachia arvensis,Scarlet pimpernel,ANGAR,broadleaf,1,1,0,0
+Medicago lupulina,Black medic,MEDLU,broadleaf,4,3,0,0
+Oxalis stricta,Yellow woodsorrel,OXAST,broadleaf,10,8,1,0
+Panicum capillare,Witchgrass,PANCA,grass,14,9,0,0
+Persicaria maculosa,Ladysthumb,POLPE,broadleaf,22,15,0,1
+Plantago major,Broadleaf plantain,PLAMA,broadleaf,14,11,0,0
+Polygonum aviculare,Prostrate knotweed,POLAV,broadleaf,4,4,0,0
+Rumex crispus,Curly dock,RUMCR,broadleaf,3,3,0,0
+Secale cereale,Cereal rye,SECCE,cereal_rye,6,3,0,0
+Setaria faberi,Giant foxtail,SETFA,grass,5,3,1,0
+Setaria pumila,Yellow foxtail,SETPU,grass,19,11,0,0
+Sonchus arvensis,Perennial sowthistle,SONAR,broadleaf,2,1,0,0
+Stellaria media,Common chickweed,STEME,broadleaf,3,3,0,0
+Taraxacum officinale,Common dandelion,TAROF,broadleaf,19,13,1,0

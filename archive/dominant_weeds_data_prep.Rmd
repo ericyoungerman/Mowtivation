@@ -207,25 +207,25 @@ stopifnot(nrow(species_records) == 257L,
 
 # Species reference lookup
 
-Scientific names follow the field records with the three spelling corrections above. Existing species codes and names shared with the earlier 2023 repeated-assessment worksheet are retained. For species not in that worksheet, the standard species code is left missing pending verification; the scientific name is the stable join key. Cereal rye is classified separately as a cover crop recorded among dominant weeds, without assuming whether it survived termination or re-established.
+Scientific names follow the field records with the three spelling corrections above. All 28 scientific names and corresponding EPPO codes were checked against the [EPPO Global Database](https://gd.eppo.int/) on 7 December 2026. Existing verified codes are retained and missing codes are supplied. Codes may reflect historical synonyms (e.g., ANGAR for Lysimachia arvensis). The lookup is stored locally for reproducibility; no live web requests are made during knitting. The scientific name remains the stable join key, and original field names remain in `species_raw`. Cereal rye is classified separately as a cover crop recorded among dominant weeds, without assuming whether it survived termination or re-established.
 
 ```{r lookup}
 species_lookup <- tribble(
-  ~species, ~common_name, ~species_code, ~functional_group,
-  "Acalypha rhomboidea", "Virginia copperleaf", NA_character_, "broadleaf",
-  "Amaranthus retroflexus", "Redroot pigweed", NA_character_, "broadleaf",
+  ~species, ~common_name, ~eppo_code, ~functional_group,
+  "Acalypha rhomboidea", "Virginia copperleaf", "ACCRH", "broadleaf",
+  "Amaranthus retroflexus", "Redroot pigweed", "AMARE", "broadleaf",
   "Ambrosia artemisiifolia", "Common ragweed", "AMBEL", "broadleaf",
   "Calystegia sepium", "Hedge bindweed", "CAGSE", "broadleaf",
   "Chenopodium album", "Common lambsquarters", "CHEAL", "broadleaf",
   "Cirsium arvense", "Canada thistle", "CIRAR", "broadleaf",
-  "Convolvulus arvensis", "Field bindweed", NA_character_, "broadleaf",
+  "Convolvulus arvensis", "Field bindweed", "CONAR", "broadleaf",
   "Cyperus esculentus", "Yellow nutsedge", "CYPES", "sedge",
   "Fallopia convolvulus", "Wild buckwheat", "POLCO", "broadleaf",
-  "Hibiscus trionum", "Flower-of-an-hour", NA_character_, "broadleaf",
+  "Hibiscus trionum", "Flower-of-an-hour", "HIBTR", "broadleaf",
   "Lolium multiflorum", "Annual ryegrass", "LOLMU", "grass",
-  "Lysimachia arvensis", "Scarlet pimpernel", NA_character_, "broadleaf",
-  "Medicago lupulina", "Black medic", NA_character_, "broadleaf",
-  "Oxalis stricta", "Yellow woodsorrel", NA_character_, "broadleaf",
+  "Lysimachia arvensis", "Scarlet pimpernel", "ANGAR", "broadleaf",
+  "Medicago lupulina", "Black medic", "MEDLU", "broadleaf",
+  "Oxalis stricta", "Yellow woodsorrel", "OXAST", "broadleaf",
   "Panicum capillare", "Witchgrass", "PANCA", "grass",
   "Persicaria maculosa", "Ladysthumb", "POLPE", "broadleaf",
   "Plantago major", "Broadleaf plantain", "PLAMA", "broadleaf",
@@ -237,11 +237,16 @@ species_lookup <- tribble(
   "Setaria viridis", "Green foxtail", "SETVI", "grass",
   "Sinapis arvensis", "Wild mustard", "SINAR", "broadleaf",
   "Sonchus arvensis", "Perennial sowthistle", "SONAR", "broadleaf",
-  "Stellaria media", "Common chickweed", NA_character_, "broadleaf",
+  "Stellaria media", "Common chickweed", "STEME", "broadleaf",
   "Taraxacum officinale", "Common dandelion", "TAROF", "broadleaf",
   "Trifolium repens", "White clover", "TRFRE", "broadleaf"
-) |> mutate(species_key = str_replace_all(str_to_lower(species), " ", "_"))
-stopifnot(!anyDuplicated(species_lookup$species),
+) |> mutate(species_key = str_replace_all(str_to_lower(species), " ", "_"),
+             eppo_url = paste0("https://gd.eppo.int/taxon/", eppo_code))
+stopifnot(nrow(species_lookup) == 28L,
+          !anyNA(species_lookup$eppo_code),
+          !anyDuplicated(species_lookup$eppo_code),
+          all(str_detect(species_lookup$eppo_code, "^[A-Z]{5}$")),
+          !anyDuplicated(species_lookup$species),
           all(species_records$species %in% species_lookup$species))
 species_records <- species_records |> left_join(species_lookup, by = "species")
 knitr::kable(species_lookup)

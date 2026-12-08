@@ -28,6 +28,12 @@ recorded as dominant were not necessarily absent. Some missing total
 cover observations were recovered from quadrat photographs before the
 corrected source workbook was saved.
 
+Treatment labels in the corrected source workbook reflect implemented
+management, including the documented RIC/RNO swaps. No additional
+treatment recoding is performed here. Retain site-year, subplot,
+quadrat, zone and date identifiers for potential linkage to earlier
+assessments at the same sampling areas.
+
 Keep total weed cover at the quadrat-zone level, and species records in
 a separate linked table. This Rmd does not fit statistical models or
 modify `combined_processed.rds`.
@@ -61,7 +67,7 @@ knitr::kable(tibble(file = basename(raw_file), MD5 = unname(tools::md5sum(raw_fi
 
 | file                                | MD5                              |
 |:------------------------------------|:---------------------------------|
-| peak_dominant_weed_assessments.xlsx | 2df7e7ef4d17f5fa20a250de506023da |
+| peak_dominant_weed_assessments.xlsx | 4185b05fa3a1907d92405261fee85d97 |
 
 # Import and validate sample identifiers
 
@@ -259,6 +265,7 @@ species_records <- zone_rows |>
          recorded_cover, height, species_recorded_cover_pct, species_height_cm) |>
   rename(species_recorded_cover_raw = recorded_cover, species_height_raw = height)
 
+# Dataset-specific audit count for the corrected workbook.
 stopifnot(nrow(species_records) == 257L,
           !anyDuplicated(species_records[c("zone_id", "species")]),
           all(is.na(species_records$species_recorded_cover_pct) |
@@ -355,10 +362,12 @@ knitr::kable(species_lookup)
 
 # Final validation and audit tables
 
-Every positive-cover zone should have at least one recorded dominant
-species in this workbook, and zero-cover zones should have none. A
-missing height or protocol-limited cover estimate does not invalidate a
-species identity. Do not force recorded cover to sum to 50%.
+In the current workbook, positive-cover zones have at least one recorded
+dominant species and zero-cover zones have none. This is a
+dataset-specific audit, not a general assumption about future
+assessments. A missing height or protocol-limited cover estimate does
+not invalidate a species identity. Do not force recorded cover to sum to
+50%.
 
 ``` r
 zone_counts <- species_records |> count(zone_id, name = "n_recorded_species")
@@ -381,7 +390,7 @@ cover_audit <- weed_cover |> group_by(site_year, zone) |>
             zero_cover = sum(weed_cover_pct == 0, na.rm = TRUE),
             positive_cover = sum(weed_cover_pct > 0, na.rm = TRUE), .groups = "drop")
 species_audit <- species_records |> group_by(site_year) |>
-  summarise(n_species_records = n(), n_species = n_distinct(species),
+  summarise(n_species_records = n(), n_distinct_recorded_taxa = n_distinct(species),
             missing_heights = sum(is.na(species_height_cm)),
             missing_recorded_cover = sum(is.na(species_recorded_cover_pct)), .groups = "drop")
 knitr::kable(cover_audit)
@@ -400,11 +409,11 @@ knitr::kable(cover_audit)
 knitr::kable(species_audit)
 ```
 
-| site_year | n_species_records | n_species | missing_heights | missing_recorded_cover |
-|:----------|------------------:|----------:|----------------:|-----------------------:|
-| V_2023    |               123 |        16 |               4 |                      1 |
-| O2E_2024  |                51 |        12 |               2 |                      3 |
-| O2W_2024  |                83 |        15 |               0 |                      0 |
+| site_year | n_species_records | n_distinct_recorded_taxa | missing_heights | missing_recorded_cover |
+|:---|---:|---:|---:|---:|
+| V_2023 | 123 | 16 | 4 | 1 |
+| O2E_2024 | 51 | 12 | 2 | 3 |
+| O2W_2024 | 83 | 15 | 0 | 0 |
 
 ``` r
 # Flag nonstandard cover totals for review, not correction.
