@@ -13,6 +13,8 @@ Soybean crop biomass
 - [Sensitivity to the random-effects
   structure](#sensitivity-to-the-random-effects-structure)
 - [Check model assumptions](#check-model-assumptions)
+- [Test management system, site-year, and their
+  interaction](#test-management-system-site-year-and-their-interaction)
 - [Estimated marginal means](#estimated-marginal-means)
 - [Hypothesis-aligned management
   comparisons](#hypothesis-aligned-management-comparisons)
@@ -26,6 +28,8 @@ Soybean crop biomass
 - [Results summary](#results-summary)
 - [Appendix: sensitivity to residual
   variance](#appendix-sensitivity-to-residual-variance)
+- [Appendix: sensitivity to original randomized
+  assignments](#appendix-sensitivity-to-original-randomized-assignments)
 - [Reproducibility and remaining
   limitations](#reproducibility-and-remaining-limitations)
 
@@ -46,18 +50,15 @@ are the observational units, while comparisons between systems with
 different termination methods depend on whole-plot replication. The five
 systems are not a fully crossed factorial treatment.
 
-In 2023, an operations error caused one subplot randomized to RNO to
-receive RIC (high-residue cultivation). All other treatments were
-implemented as assigned. This error did not alter the termination whole
-plots: TIM and TIC remained together, and the three rolled-system
-subplots remained within their roller-crimped whole plot. The primary
-analysis retains the original randomized treatment labels rather than
-reclassifying the affected subplot. The processed data retain one record
-for each randomized treatment per block; the affected subplot’s identity
-is not independently verified here against a randomization map. RIC
-received only one late cultivation event rather than the intended
-repeated cultivations, so interpretation concerns the management as
-implemented.
+Four reciprocal RIC/RNO treatment swaps occurred within rolled whole
+plots: two in Field V in 2023 and one in each 2024 field. The primary
+analysis uses management as implemented. The eight affected plot records
+are documented in `data/raw/treatment_deviations.csv`. Replication and
+whole-plot assignments are unchanged, but subplot assignments depart
+from the original randomization. A separate sensitivity analysis
+reconstructs the original randomized assignments. RIC received only one
+late cultivation event in 2023 rather than the intended repeated
+cultivations, which is also relevant to interpretation.
 
 # Analysis overview
 
@@ -398,11 +399,12 @@ biomass_model_full <- lmerTest::lmer(
 
 # Evaluate random-effects structure
 
-The initial model estimated the additional block-level variance at zero
-and reported a singular fit. We retain it for documentation and fit a
-simpler model with the whole-plot intercept. The latter preserves
-within-whole-plot correlation and is used for the subsequent analysis.
-Singularity alone does not establish a treatment effect or its absence.
+The initial model estimates negligible additional block-level variance
+and is not technically singular in the corrected dataset. We retain it
+for documentation and use the simpler model with the whole-plot
+intercept as before. The latter preserves within-whole-plot correlation.
+The sensitivity check below evaluates whether dropping the block
+intercept changes inference.
 
 ``` r
 show_table(
@@ -445,8 +447,8 @@ cat(
 
 # Sensitivity to the random-effects structure
 
-The initial model includes a block intercept whose estimated variance
-was zero. To check whether omitting it changes inference, compare the
+The initial model includes a block intercept whose estimated variance is
+near zero. To check whether omitting it changes inference, compare the
 treatment estimated marginal means and their SEs from both models,
 averaging site-years equally. We also compare all pairwise treatment
 contrasts. This is a sensitivity check, not a new model-selection test.
@@ -551,7 +553,7 @@ show_table(sensitivity_decisions, "Changes in pairwise decisions at α = 0.05", 
 
 Changes in pairwise decisions at α = 0.05
 
-The initial model’s estimated block variance was 0.0. Dropping that
+The initial model’s estimated block variance was 1.48e-02. Dropping that
 intercept changes pooled treatment means by at most 2.73e-12 kg/ha and
 pairwise contrast SEs by at most 2.92e-03 kg/ha. There are 0 changed
 decisions across the two comparison procedures. These checks assess
@@ -653,7 +655,8 @@ ggplot(diag_data, aes(site_year, residual, color = treatment)) +
 ```
 
 ![](soybean_biomass_files/figure-gfm/residual-diagnostics-3.png)<!-- -->
-\# Test management system, site-year, and their interaction
+
+# Test management system, site-year, and their interaction
 
 Type III tests use Satterthwaite degrees of freedom with sum contrasts.
 The management-system test addresses mean differences averaged over the
@@ -1251,10 +1254,10 @@ fully crossed factorial.
 Biomass was lower in 2023 Field V than in either 2024 experiment; the
 two 2024 site-years did not differ by LSD (p = 0.512). These are
 comparisons among observed experiments, not isolated effects of calendar
-year. The 2023 RNO subplot that inadvertently received cultivation
-limits interpretation of RNO versus RIC: the primary comparison
-estimates differences by randomized assignment, including this
-implementation deviation. No subplot has been reclassified.
+year. The primary comparisons use implemented management labels. The
+RIC/RNO swaps represent departures from subplot randomization; the
+as-assigned sensitivity analysis below assesses their influence on
+inference.
 
 Differences in soybean establishment, competition from living cereal
 rye, planting conditions, and residue effects are possible explanations,
@@ -1406,15 +1409,193 @@ while uncertainty within individual site-years changes, as the SE table
 shows. No additional site-year-specific pairwise comparisons are
 performed.
 
+# Appendix: sensitivity to original randomized assignments
+
+The primary analysis remains as implemented. Restore the original
+randomized labels for all eight affected records using the same
+deviation log as the weed biomass analysis. Refit the same primary model
+and compare omnibus tests, the three hypothesis-aligned contrasts, and
+all ten pooled pairwise comparisons. This assesses sensitivity to
+assignment rather than comparing with the earlier partially corrected
+dataset. The original response values, whole-plot IDs, and replication
+are retained. All comparison p-values are unadjusted.
+
+``` r
+dev <- readr::read_csv(here("data", "raw", "treatment_deviations.csv"),
+  col_types = readr::cols(.default = readr::col_character()),
+  show_col_types = FALSE)
+ids <- processed_data |>
+  transmute(site_year = as.character(site_year), block = as.character(block),
+            plot = as.character(plot), treatment = as.character(treatment))
+stopifnot(nrow(dev) == 8L, !anyDuplicated(dev[c("site_year", "plot")]),
+          !anyDuplicated(ids[c("site_year", "plot")]),
+          nrow(anti_join(dev, ids, by = c("site_year", "plot"))) == 0L)
+assigned_ids <- ids |>
+  left_join(dev, by = c("site_year", "plot"))
+affected <- !is.na(assigned_ids$treatment_assigned)
+stopifnot(sum(affected) == 8L,
+          all(assigned_ids$treatment[affected] == assigned_ids$treatment_implemented[affected]),
+          all(assigned_ids$treatment_assigned[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment_assigned[affected] != assigned_ids$treatment[affected]),
+          identical(as.character(biomass_data$treatment), ids$treatment),
+          identical(as.character(biomass_data$site_year), ids$site_year),
+          identical(as.character(biomass_data$block), ids$block))
+assigned_data <- biomass_data |>
+  mutate(treatment = factor(coalesce(assigned_ids$treatment_assigned, ids$treatment),
+                            levels = treatment_levels))
+contrasts(assigned_data$treatment) <- contr.sum(5)
+contrasts(assigned_data$site_year) <- contr.sum(3)
+stopifnot(all(count(assigned_data, site_year, block, treatment)$n == 1L),
+          identical(unname(method_lookup[as.character(assigned_data$treatment)]),
+                    as.character(assigned_data$termination_method)))
+show_table(assigned_ids |> filter(!is.na(treatment_assigned)),
+           "Verified treatment deviations")
+```
+
+| site_year | block | plot | treatment | treatment_assigned | treatment_implemented | reason |
+|:---|:---|:---|:---|:---|:---|:---|
+| V_2023 | 1 | 104 | RNO | RIC | RNO | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 1 | 105 | RIC | RNO | RIC | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 4 | 401 | RIC | RNO | RIC | High-residue cultivation applied to plot 401 instead of 402 |
+| V_2023 | 4 | 402 | RNO | RIC | RNO | High-residue cultivation applied to plot 401 instead of 402 |
+| O2W_2024 | 4 | 401 | RNO | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2W_2024 | 4 | 402 | RIC | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 401 | RNO | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 402 | RIC | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+
+Verified treatment deviations
+
+``` r
+assigned_model <- update(biomass_model, data = assigned_data)
+print(lme4::VarCorr(assigned_model))
+```
+
+    ##  Groups       Name        Std.Dev.
+    ##  main_plot_id (Intercept) 463.29  
+    ##  Residual                 562.84
+
+``` r
+cat("As-assigned model singular:", lme4::isSingular(assigned_model), "\n")
+```
+
+    ## As-assigned model singular: FALSE
+
+``` r
+assigned_messages <- assigned_model@optinfo$conv$lme4$messages
+if (length(assigned_messages)) print(assigned_messages)
+assigned_anova <- anova(assigned_model, type = 3, ddf = "Satterthwaite")
+assignment_anova <- as.data.frame(biomass_anova) |>
+  tibble::rownames_to_column("term") |>
+  transmute(term, implemented_F = `F value`, implemented_p = `Pr(>F)`) |>
+  left_join(as.data.frame(assigned_anova) |>
+    tibble::rownames_to_column("term") |>
+    transmute(term, assigned_F = `F value`, assigned_p = `Pr(>F)`), by = "term") |>
+  mutate(changed_decision = (implemented_p < 0.05) != (assigned_p < 0.05))
+show_table(assignment_anova, "Omnibus tests by treatment assignment", digits = 4)
+```
+
+| term | implemented_F | implemented_p | assigned_F | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|:---|
+| treatment | 4.9237 | 0.0031 | 5.2861 | 0.0021 | FALSE |
+| site_year | 90.1888 | 0.0000 | 90.1793 | 0.0000 | FALSE |
+| treatment:site_year | 1.1232 | 0.3734 | 1.0344 | 0.4306 | FALSE |
+
+Omnibus tests by treatment assignment
+
+``` r
+assigned_emm <- emmeans(assigned_model, ~ treatment, weights = "equal")
+```
+
+    ## NOTE: Results may be misleading due to involvement in interactions
+
+``` r
+compare_assignment <- function(implemented, assigned) {
+  as.data.frame(summary(implemented, infer = c(TRUE, TRUE), adjust = "none")) |>
+    select(contrast, implemented_estimate = estimate,
+           implemented_lower = lower.CL, implemented_upper = upper.CL,
+           implemented_p = p.value) |>
+    left_join(as.data.frame(summary(assigned, infer = c(TRUE, TRUE), adjust = "none")) |>
+      select(contrast, assigned_estimate = estimate,
+             assigned_lower = lower.CL, assigned_upper = upper.CL,
+             assigned_p = p.value), by = "contrast") |>
+    mutate(changed_decision = (implemented_p < 0.05) != (assigned_p < 0.05))
+}
+assigned_targeted <- emmeans::contrast(assigned_emm, method = list(
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0)))
+assignment_targeted <- compare_assignment(biomass_targeted, assigned_targeted)
+assignment_pairs <- compare_assignment(crop_biomass_lsd, pairs(assigned_emm, adjust = "none"))
+show_table(assignment_targeted, "Hypothesis-aligned contrasts by assignment (kg/ha; 95% CI)", digits = 4)
+```
+
+| contrast | implemented_estimate | implemented_lower | implemented_upper | implemented_p | assigned_estimate | assigned_lower | assigned_upper | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|
+| TIC - TIM | 213.2917 | -262.8453 | 689.4286 | 0.3663 | 213.2917 | -257.9085 | 684.4918 | 0.3614 | FALSE |
+| RIM - RNO | -295.5333 | -771.6703 | 180.6036 | 0.2138 | -425.0167 | -896.2168 | 46.1835 | 0.0752 | FALSE |
+| RIC - RNO | -11.0833 | -487.2203 | 465.0536 | 0.9623 | -270.0500 | -741.2501 | 201.1501 | 0.2500 | FALSE |
+
+Hypothesis-aligned contrasts by assignment (kg/ha; 95% CI)
+
+``` r
+show_table(assignment_pairs, "Pooled pairwise contrasts by assignment (kg/ha; 95% CI)", digits = 4)
+```
+
+| contrast | implemented_estimate | implemented_lower | implemented_upper | implemented_p | assigned_estimate | assigned_lower | assigned_upper | assigned_p | changed_decision |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|
+| RNO - RIM | 295.5333 | -180.6036 | 771.6703 | 0.2138 | 425.0167 | -46.1835 | 896.2168 | 0.0752 | FALSE |
+| RNO - RIC | 11.0833 | -465.0536 | 487.2203 | 0.9623 | 270.0500 | -201.1501 | 741.2501 | 0.2500 | FALSE |
+| RNO - TIM | -775.6750 | -1381.3953 | -169.9547 | 0.0135 | -646.1917 | -1249.7637 | -42.6196 | 0.0366 | FALSE |
+| RNO - TIC | -988.9667 | -1594.6869 | -383.2464 | 0.0021 | -859.4833 | -1463.0554 | -255.9113 | 0.0065 | FALSE |
+| RIM - RIC | -284.4500 | -760.5869 | 191.6869 | 0.2310 | -154.9667 | -626.1668 | 316.2335 | 0.5057 | FALSE |
+| RIM - TIM | -1071.2083 | -1676.9286 | -465.4881 | 0.0010 | -1071.2083 | -1674.7804 | -467.6363 | 0.0010 | FALSE |
+| RIM - TIC | -1284.5000 | -1890.2203 | -678.7797 | 0.0001 | -1284.5000 | -1888.0721 | -680.9279 | 0.0001 | FALSE |
+| RIC - TIM | -786.7583 | -1392.4786 | -181.0381 | 0.0123 | -916.2417 | -1519.8137 | -312.6696 | 0.0040 | FALSE |
+| RIC - TIC | -1000.0500 | -1605.7703 | -394.3297 | 0.0019 | -1129.5333 | -1733.1054 | -525.9613 | 0.0005 | FALSE |
+| TIM - TIC | -213.2917 | -689.4286 | 262.8453 | 0.3663 | -213.2917 | -684.4918 | 257.9085 | 0.3614 | FALSE |
+
+Pooled pairwise contrasts by assignment (kg/ha; 95% CI)
+
+``` r
+sens_dir <- file.path(tab_dir, "assignment_sensitivity")
+dir.create(sens_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(assignment_anova, file.path(sens_dir, "omnibus_tests.csv"))
+readr::write_csv(assignment_targeted, file.path(sens_dir, "hypothesis_aligned_comparisons.csv"))
+readr::write_csv(assignment_pairs, file.path(sens_dir, "pairwise_comparisons.csv"))
+```
+
+There were 0 changed omnibus decisions, 0 changed hypothesis-aligned
+decisions, and 0 changed pooled pairwise decisions at the nominal 0.05
+threshold. The pairwise comparisons are unadjusted; protected-LSD
+interpretation requires a significant omnibus treatment test. Review
+effect estimates and intervals as well as threshold crossings. These
+results do not replace the primary as-implemented analysis.
+
+``` r
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(assigned_model), resid(assigned_model),
+     xlab = "Fitted biomass (kg/ha)", ylab = "Residual (kg/ha)",
+     main = "As assigned: residuals vs fitted")
+abline(h = 0, lty = 2)
+qqnorm(resid(assigned_model), main = "As assigned: normal Q-Q")
+qqline(resid(assigned_model))
+```
+
+![](soybean_biomass_files/figure-gfm/assignment-sensitivity-diagnostics-1.png)<!-- -->
+
+``` r
+par(old_par)
+```
+
 # Reproducibility and remaining limitations
 
-The processed-data checks preserve one originally labeled treatment per
-block; they cannot independently establish the randomized identity of
-the affected 2023 subplot without its field record. Any discrepancy with
-that record should be flagged before analysis, not corrected by silently
-changing treatment labels. The operations error does not change the
-whole-plot grouping. Interpret RNO–RIC comparisons with the
-implementation deviation in mind.
+The processed data contain one implemented treatment per block for each
+management system. The deviation log documents the original and
+implemented labels for eight plot records. The sensitivity analysis
+verifies these records against the processed data and restores the
+original assignments in a separate analysis dataset. Neither the
+processed data nor the primary results are modified by this check. The
+deviations do not change whole-plot grouping.
 
 The analysis uses the processed RDS directly. Packages include
 tidyverse, here, conflicted, WrensBookshelf, lmerTest/lme4, emmeans,

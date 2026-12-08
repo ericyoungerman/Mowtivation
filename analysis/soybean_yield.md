@@ -191,7 +191,7 @@ show_table(
 
 | input                                 | MD5                              |
 |:--------------------------------------|:---------------------------------|
-| data/processed/combined_processed.rds | 961d925f8e3687b4b7fdf68df99c66b8 |
+| data/processed/combined_processed.rds | 47c3f8580412ddc012033b8fe3b4dc58 |
 
 Processed-data provenance
 
@@ -280,14 +280,14 @@ show_table(raw_summary, "Observed soybean yield: mean and SD (kg/ha)", digits = 
 | V_2023    | Rolled, high-residue cultivation |   4 |   3823.5 |  350.2 |
 | V_2023    | Tilled, mowing                   |   4 |   3421.2 |  251.7 |
 | V_2023    | Tilled, cultivation              |   4 |   3990.0 |  397.4 |
-| O2E_2024  | Rolled, no control               |   4 |   5091.5 |  101.0 |
+| O2E_2024  | Rolled, no control               |   4 |   5170.6 |  234.8 |
 | O2E_2024  | Rolled, mowing                   |   4 |   5001.0 |  341.4 |
-| O2E_2024  | Rolled, high-residue cultivation |   4 |   5170.6 |  329.6 |
+| O2E_2024  | Rolled, high-residue cultivation |   4 |   5091.5 |  252.4 |
 | O2E_2024  | Tilled, mowing                   |   4 |   4808.8 |  606.1 |
 | O2E_2024  | Tilled, cultivation              |   4 |   4763.6 |  678.9 |
-| O2W_2024  | Rolled, no control               |   4 |   4582.7 |  381.6 |
+| O2W_2024  | Rolled, no control               |   4 |   4556.3 |  424.5 |
 | O2W_2024  | Rolled, mowing                   |   4 |   4667.5 |  218.7 |
-| O2W_2024  | Rolled, high-residue cultivation |   4 |   4710.8 |  486.8 |
+| O2W_2024  | Rolled, high-residue cultivation |   4 |   4737.2 |  437.7 |
 | O2W_2024  | Tilled, mowing                   |   4 |   4718.4 |  243.1 |
 | O2W_2024  | Tilled, cultivation              |   4 |   5287.4 |  447.9 |
 
@@ -328,9 +328,9 @@ show_table(
 
 | management_system |   n | mean_kg_ha | sd_kg_ha | se_kg_ha |
 |:------------------|----:|-----------:|---------:|---------:|
-| RNO               |  12 |     4470.4 |    681.5 |    196.7 |
+| RNO               |  12 |     4488.0 |    722.4 |    208.5 |
 | RIM               |  12 |     4594.4 |    593.0 |    171.2 |
-| RIC               |  12 |     4568.3 |    684.6 |    197.6 |
+| RIC               |  12 |     4550.7 |    643.7 |    185.8 |
 | TIM               |  12 |     4316.1 |    756.2 |    218.3 |
 | TIC               |  12 |     4680.3 |    730.3 |    210.8 |
 
@@ -414,9 +414,9 @@ VarCorr(yield_mod)
 ```
 
     ##  Groups       Name        Std.Dev.
-    ##  main_plot_id (Intercept) 189.13  
+    ##  main_plot_id (Intercept) 190.34  
     ##  block_id     (Intercept)   0.00  
-    ##  Residual                 404.04
+    ##  Residual                 402.57
 
 Check the shape and spread of residuals, especially whether variability
 differs among site-years. The site-year summaries below are descriptive
@@ -451,9 +451,9 @@ show_table(residual_by_site_year, digits = 1,
 
 | site_year |   n | residual_sd | residual_min | residual_max |
 |:----------|----:|------------:|-------------:|-------------:|
-| V_2023    |  20 |       365.5 |       -511.5 |        868.0 |
-| O2E_2024  |  20 |       359.4 |       -860.7 |        482.9 |
-| O2W_2024  |  20 |       263.9 |       -502.3 |        581.5 |
+| V_2023    |  20 |       364.7 |       -508.9 |        865.7 |
+| O2E_2024  |  20 |       358.8 |       -858.6 |        480.5 |
+| O2W_2024  |  20 |       259.9 |       -420.9 |        580.3 |
 
 Residual variation by site-year (kg/ha)
 
@@ -482,9 +482,9 @@ show_table(as.data.frame(yield_anova) |> tibble::rownames_to_column("Effect"),
 
 | Effect             |    Sum Sq |   Mean Sq | NumDF |  DenDF | F value | Pr(\>F) |
 |:-------------------|----------:|----------:|------:|-------:|--------:|:--------|
-| weed_trt           |  918454.3 |  229613.6 |     4 | 31.531 |   1.407 | 0.254   |
-| site_year          | 9789121.6 | 4894560.8 |     2 | 17.335 |  29.982 | \<0.001 |
-| weed_trt:site_year | 1563531.8 |  195441.5 |     8 | 31.531 |   1.197 | 0.332   |
+| weed_trt           |  884420.1 |  221105.0 |     4 | 31.564 |   1.364 | 0.268   |
+| site_year          | 9717888.9 | 4858944.4 |     2 | 17.329 |  29.981 | \<0.001 |
+| weed_trt:site_year | 1624793.4 |  203099.2 |     8 | 31.564 |   1.253 | 0.302   |
 
 Type III tests (Satterthwaite degrees of freedom)
 
@@ -523,11 +523,11 @@ show_table(trt_table, digits = 1,
 
 | weed_trt                         | emmean |    SE |   df | lower.CL | upper.CL |
 |:---------------------------------|-------:|------:|-----:|---------:|---------:|
-| Rolled, no control               | 4470.4 | 128.8 | 42.9 |   4210.7 |   4730.2 |
-| Rolled, mowing                   | 4594.4 | 128.8 | 42.9 |   4334.6 |   4854.1 |
-| Rolled, high-residue cultivation | 4568.3 | 128.8 | 42.9 |   4308.6 |   4828.0 |
-| Tilled, mowing                   | 4316.1 | 128.8 | 42.9 |   4056.4 |   4575.9 |
-| Tilled, cultivation              | 4680.3 | 128.8 | 42.9 |   4420.6 |   4940.1 |
+| Rolled, no control               | 4488.0 | 128.5 | 42.8 |   4228.7 |   4747.3 |
+| Rolled, mowing                   | 4594.4 | 128.5 | 42.8 |   4335.1 |   4853.7 |
+| Rolled, high-residue cultivation | 4550.7 | 128.5 | 42.8 |   4291.4 |   4810.0 |
+| Tilled, mowing                   | 4316.1 | 128.5 | 42.8 |   4056.8 |   4575.4 |
+| Tilled, cultivation              | 4680.3 | 128.5 | 42.8 |   4421.0 |   4939.6 |
 
 Model-estimated yield by treatment (kg/ha, 13% moisture; pointwise 95%
 CIs)
@@ -543,9 +543,9 @@ show_table(planned_yield_table,
 
 | contrast  | estimate |     SE |    df | lower.CL | upper.CL | t.ratio | p.value |
 |:----------|---------:|-------:|------:|---------:|---------:|--------:|:--------|
-| TIC - TIM |   364.20 | 164.95 | 27.55 |    26.07 |   702.33 |    2.21 | 0.036   |
-| RIM - RNO |   123.97 | 164.95 | 27.55 |  -214.16 |   462.10 |    0.75 | 0.459   |
-| RIC - RNO |    97.89 | 164.95 | 27.55 |  -240.24 |   436.02 |    0.59 | 0.558   |
+| TIC - TIM |   364.20 | 164.35 | 27.54 |    27.29 |   701.10 |    2.22 | 0.035   |
+| RIM - RNO |   106.38 | 164.35 | 27.54 |  -230.53 |   443.29 |    0.65 | 0.523   |
+| RIC - RNO |    62.72 | 164.35 | 27.54 |  -274.19 |   399.62 |    0.38 | 0.706   |
 
 Hypothesis-driven yield comparisons (unadjusted)
 
@@ -560,7 +560,7 @@ show_table(system_table, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -228.95 | 321.24 | 0.35 | 0.730 |
+| Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -228.92 | 321.21 | 0.35 | 0.729 |
 
 Exploratory rolled vs tilled packages (kg/ha; unadjusted test, pointwise
 95% CI)
@@ -574,7 +574,7 @@ show_table(mowing_table, "Exploratory rolled vs tilled mowing (kg/ha; unadjusted
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled mowing minus tilled mowing | 278.26 | 182.13 | 42.85 | -89.07 | 645.59 | 1.53 | 0.134 |
+| Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 1.53 | 0.133 |
 
 Exploratory rolled vs tilled mowing (kg/ha; unadjusted test, pointwise
 95% CI)
@@ -768,22 +768,22 @@ show_table(trt_table_bu, digits = 2,
 
 | weed_trt                         | emmean |   SE |    df | lower.CL | upper.CL |
 |:---------------------------------|-------:|-----:|------:|---------:|---------:|
-| Rolled, no control               |  66.47 | 1.91 | 42.85 |    62.61 |    70.34 |
-| Rolled, mowing                   |  68.32 | 1.91 | 42.85 |    64.45 |    72.18 |
-| Rolled, high-residue cultivation |  67.93 | 1.91 | 42.85 |    64.07 |    71.79 |
-| Tilled, mowing                   |  64.18 | 1.91 | 42.85 |    60.32 |    68.04 |
-| Tilled, cultivation              |  69.59 | 1.91 | 42.85 |    65.73 |    73.46 |
+| Rolled, no control               |  66.74 | 1.91 | 42.78 |    62.88 |    70.59 |
+| Rolled, mowing                   |  68.32 | 1.91 | 42.78 |    64.46 |    72.17 |
+| Rolled, high-residue cultivation |  67.67 | 1.91 | 42.78 |    63.81 |    71.52 |
+| Tilled, mowing                   |  64.18 | 1.91 | 42.78 |    60.32 |    68.03 |
+| Tilled, cultivation              |  69.59 | 1.91 | 42.78 |    65.74 |    73.45 |
 
 Model-estimated soybean yield in bu/ac
 
 # Results summary
 
 The primary split-plot model detected no statistically significant
-overall treatment effect (Satterthwaite F = 1.41; p = 0.254) or
-treatment-by-site-year interaction (F = 1.20; p = 0.332). Yield differed
+overall treatment effect (Satterthwaite F = 1.36; p = 0.268) or
+treatment-by-site-year interaction (F = 1.25; p = 0.302). Yield differed
 among site-years (p \<0.001). The exploratory rolled-minus-tilled
 package difference was 46 kg/ha (pointwise 95% CI: -229 to 321;
-unadjusted p = 0.730). Nonsignificant difference tests do not establish
+unadjusted p = 0.729). Nonsignificant difference tests do not establish
 equivalence.
 
 # Interpretation notes
@@ -840,8 +840,8 @@ show_table(model_checks, digits = 2,
 
 | model                       | singular | main_plot_sd | residual_sd |
 |:----------------------------|:---------|-------------:|------------:|
-| Primary: block + main plot  | TRUE     |       189.13 |      404.04 |
-| Sensitivity: main plot only | FALSE    |       189.13 |      404.04 |
+| Primary: block + main plot  | TRUE     |       190.34 |      402.57 |
+| Sensitivity: main plot only | FALSE    |       190.34 |      402.57 |
 
 Random-effect sensitivity: variance components (kg/ha)
 
@@ -871,16 +871,16 @@ show_table(sensitivity_contrasts, digits = 2,
 
 | model | contrast | estimate | SE | df | lower.CL | upper.CL | p.value |
 |:---|:---|---:|---:|---:|---:|---:|:---|
-| Primary: block + main plot | TIC - TIM | 364.20 | 164.95 | 27.55 | 26.07 | 702.33 | 0.036 |
-| Primary: block + main plot | RIM - RNO | 123.97 | 164.95 | 27.55 | -214.16 | 462.10 | 0.459 |
-| Primary: block + main plot | RIC - RNO | 97.89 | 164.95 | 27.55 | -240.24 | 436.02 | 0.558 |
-| Primary: block + main plot | Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -228.95 | 321.24 | 0.730 |
-| Primary: block + main plot | Rolled mowing minus tilled mowing | 278.26 | 182.13 | 42.85 | -89.07 | 645.59 | 0.134 |
-| Sensitivity: main plot only | TIC - TIM | 364.20 | 164.95 | 27.55 | 26.07 | 702.33 | 0.036 |
-| Sensitivity: main plot only | RIM - RNO | 123.97 | 164.95 | 27.55 | -214.16 | 462.10 | 0.459 |
-| Sensitivity: main plot only | RIC - RNO | 97.89 | 164.95 | 27.55 | -240.24 | 436.02 | 0.558 |
-| Sensitivity: main plot only | Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -228.95 | 321.24 | 0.730 |
-| Sensitivity: main plot only | Rolled mowing minus tilled mowing | 278.26 | 182.13 | 42.85 | -89.07 | 645.59 | 0.134 |
+| Primary: block + main plot | TIC - TIM | 364.20 | 164.35 | 27.54 | 27.29 | 701.10 | 0.035 |
+| Primary: block + main plot | RIM - RNO | 106.38 | 164.35 | 27.54 | -230.53 | 443.29 | 0.523 |
+| Primary: block + main plot | RIC - RNO | 62.72 | 164.35 | 27.54 | -274.19 | 399.62 | 0.706 |
+| Primary: block + main plot | Rolled minus tilled packages | 46.14 | 131.50 | 19.18 | -228.92 | 321.21 | 0.729 |
+| Primary: block + main plot | Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 0.133 |
+| Sensitivity: main plot only | TIC - TIM | 364.20 | 164.35 | 27.54 | 27.29 | 701.10 | 0.035 |
+| Sensitivity: main plot only | RIM - RNO | 106.38 | 164.35 | 27.54 | -230.53 | 443.29 | 0.523 |
+| Sensitivity: main plot only | RIC - RNO | 62.72 | 164.35 | 27.54 | -274.19 | 399.62 | 0.706 |
+| Sensitivity: main plot only | Rolled minus tilled packages | 46.14 | 131.50 | 19.18 | -228.92 | 321.21 | 0.729 |
+| Sensitivity: main plot only | Rolled mowing minus tilled mowing | 278.26 | 181.79 | 42.78 | -88.42 | 644.93 | 0.133 |
 
 Planned contrasts under both random-effect structures (kg/ha; pointwise
 95% CI)
@@ -941,7 +941,7 @@ show_table(noninferiority_primary, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -181.16 | Inf | 3.77 | \<0.001 |
+| Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -181.13 | Inf | 3.77 | \<0.001 |
 
 Exploratory noninferiority: rolled minus tilled management packages;
 margin −450 kg/ha
@@ -959,7 +959,7 @@ show_table(equivalence_primary, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | t.ratio | p.value |
 |:---|---:|---:|---:|---:|---:|---:|:---|
-| Rolled minus tilled packages | 46.14 | 131.52 | 19.19 | -181.16 | 273.45 | -3.07 | 0.003 |
+| Rolled minus tilled packages | 46.14 | 131.5 | 19.18 | -181.13 | 273.42 | -3.07 | 0.003 |
 
 Exploratory TOST equivalence: rolled versus tilled packages; margin ±450
 kg/ha
@@ -972,9 +972,9 @@ show_table(ordinary_90ci, digits = 2,
   caption = "Ordinary two-sided 90% confidence interval for checking equivalence boundaries")
 ```
 
-| contrast                     | estimate |     SE |    df | lower.CL | upper.CL |
-|:-----------------------------|---------:|-------:|------:|---------:|---------:|
-| Rolled minus tilled packages |    46.14 | 131.52 | 19.19 |  -181.16 |   273.45 |
+| contrast                     | estimate |    SE |    df | lower.CL | upper.CL |
+|:-----------------------------|---------:|------:|------:|---------:|---------:|
+| Rolled minus tilled packages |    46.14 | 131.5 | 19.18 |  -181.13 |   273.42 |
 
 Ordinary two-sided 90% confidence interval for checking equivalence
 boundaries
@@ -1052,9 +1052,9 @@ show_table(
 
 | contrast | estimate_kg_ha | lower_90ci_kg_ha | upper_90ci_kg_ha | margin_kg_ha | noninferiority_p | equivalence_p |
 |:---|---:|---:|---:|---:|:---|:---|
-| Rolled minus tilled packages | 46.1 | -181.2 | 273.4 | 225 | 0.027 | 0.095 |
-| Rolled minus tilled packages | 46.1 | -181.2 | 273.4 | 450 | \<0.001 | 0.003 |
-| Rolled minus tilled packages | 46.1 | -181.2 | 273.4 | 675 | \<0.001 | \<0.001 |
+| Rolled minus tilled packages | 46.1 | -181.1 | 273.4 | 225 | 0.027 | 0.095 |
+| Rolled minus tilled packages | 46.1 | -181.1 | 273.4 | 450 | \<0.001 | 0.003 |
+| Rolled minus tilled packages | 46.1 | -181.1 | 273.4 | 675 | \<0.001 | \<0.001 |
 
 Exploratory noninferiority and equivalence of soybean yield: rolled
 minus tilled management packages (kg ha⁻¹ at 13% moisture; ordinary
@@ -1095,10 +1095,10 @@ show_table(vs_tic_table, digits = 2,
 
 | contrast | estimate | SE | df | lower.CL | upper.CL | p_equiv | p_equiv_holm | equivalence_supported_holm |
 |:---|---:|---:|---:|---:|---:|:---|:---|:---|
-| Rolled, no control - Tilled, cultivation | -209.91 | 182.13 | 42.85 | -516.10 | 96.28 | 0.097 | 0.194 | FALSE |
-| Rolled, mowing - Tilled, cultivation | -85.94 | 182.13 | 42.85 | -392.13 | 220.25 | 0.026 | 0.104 | FALSE |
-| (Rolled, high-residue cultivation) - Tilled, cultivation | -112.02 | 182.13 | 42.85 | -418.21 | 194.17 | 0.035 | 0.106 | FALSE |
-| Tilled, mowing - Tilled, cultivation | -364.20 | 164.95 | 27.55 | -644.95 | -83.44 | 0.304 | 0.304 | FALSE |
+| Rolled, no control - Tilled, cultivation | -192.32 | 181.79 | 42.78 | -497.96 | 113.32 | 0.082 | 0.164 | FALSE |
+| Rolled, mowing - Tilled, cultivation | -85.94 | 181.79 | 42.78 | -391.58 | 219.70 | 0.026 | 0.103 | FALSE |
+| (Rolled, high-residue cultivation) - Tilled, cultivation | -129.60 | 181.79 | 42.78 | -435.25 | 176.04 | 0.043 | 0.128 | FALSE |
+| Tilled, mowing - Tilled, cultivation | -364.20 | 164.35 | 27.54 | -643.94 | -84.46 | 0.303 | 0.303 | FALSE |
 
 Exploratory equivalence to TIC (±450 kg/ha): pointwise 90% CIs,
 unadjusted and Holm-adjusted TOST p-values

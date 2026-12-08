@@ -663,6 +663,44 @@ readr::write_csv(as.data.frame(summary(crop_biomass_lsd)) |>
                    select(contrast, estimate, SE, df, t.ratio, p.value),
                  file.path(tab_dir, "treatment_comparisons_fisher_lsd.csv"))
 ```
+# Observed means and SE for manuscript Table 2
+
+The following table reports observed soybean aboveground biomass means and
+standard errors across the three site-years for each management system. With
+four subplot observations per site-year, each system contributes 12 observations.
+These descriptive SEs pool site-year and within-site-year variation; they are
+not the model-based precision of treatment comparisons. Letters are from the
+mixed-model Fisher's LSD comparisons above, not tests of the raw SEs.
+
+```{r crop-biomass-manuscript-raw-summary}
+biomass_manuscript_summary <- biomass_data |>
+  group_by(treatment) |>
+  summarise(
+    n = n(),
+    mean_biomass = mean(bean_biomass_kg_ha),
+    sd_biomass = sd(bean_biomass_kg_ha),
+    se_biomass = sd_biomass / sqrt(n),
+    .groups = "drop"
+  ) |>
+  left_join(
+    crop_biomass_cld |>
+      select(treatment, .group),
+    by = "treatment"
+  ) |>
+  arrange(treatment)
+
+show_table(
+  biomass_manuscript_summary,
+  "Observed soybean crop biomass by management system: mean ± SE (kg/ha); model-based LSD letters",
+  digits = 1
+)
+
+readr::write_csv(
+  biomass_manuscript_summary,
+  file.path(tab_dir, "treatment_raw_means_se_for_manuscript.csv")
+)
+```
+
 # Model-estimated biomass figures
 
 The first figure shows management-system estimated marginal means with
