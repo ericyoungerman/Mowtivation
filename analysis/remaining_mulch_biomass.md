@@ -21,7 +21,12 @@ Total rolled mulch biomass at peak weed sampling
   - [In-row and inter-row mulch biomass (2024
     only)](#in-row-and-inter-row-mulch-biomass-2024-only)
   - [Interpretation notes](#interpretation-notes)
-  - [R session](#r-session)
+- [Appendix: sensitivity to residual
+  variance](#appendix-sensitivity-to-residual-variance)
+- [Appendix: sensitivity to original randomized
+  assignments](#appendix-sensitivity-to-original-randomized-assignments)
+- [Reproducibility](#reproducibility)
+- [R session](#r-session)
 
 # Question and experimental design
 
@@ -39,6 +44,14 @@ subplots grouped within 12 rolled main plots. The response is
 **remaining mulch biomass**, not a direct pre/post estimate of biomass
 removed by an operation.
 
+Four reciprocal RIC/RNO treatment swaps occurred within rolled whole
+plots: two in Field V in 2023 and one in each 2024 field. The primary
+analysis uses management as implemented. The eight affected plot records
+are documented in `data/raw/treatment_deviations.csv`. Replication and
+whole-plot membership are unchanged, but subplot assignments depart from
+the original randomization. A separate sensitivity analysis restores the
+original assignments.
+
 # Setup
 
 ``` r
@@ -46,6 +59,7 @@ library(tidyverse)
 library(here)
 library(conflicted)
 library(WrensBookshelf)
+library(nlme)
 library(lmerTest)
 library(emmeans)
 
@@ -137,6 +151,22 @@ show_table(mulch |> count(site_year, treatment), "Validated rolled mulch observa
 
 Validated rolled mulch observations
 
+``` r
+show_table(tibble(input = "data/processed/combined_processed.rds",
+                  MD5 = unname(tools::md5sum(data_path))),
+           "Processed-data provenance")
+```
+
+| input                                 | MD5                              |
+|:--------------------------------------|:---------------------------------|
+| data/processed/combined_processed.rds | 47c3f8580412ddc012033b8fe3b4dc58 |
+
+Processed-data provenance
+
+``` r
+stopifnot(all(count(mulch, site_year, block, treatment)$n == 1L))
+```
+
 # Describe the observations
 
 The tables and figures below show **observed plot means ± standard
@@ -171,12 +201,12 @@ show_table(summary_by_site, "Observed mulch biomass by site-year and treatment (
 | V_2023    | RNO       |   4 | 5798.0 | 1187.9 | 594.0 |
 | V_2023    | RIM       |   4 | 5375.2 | 1239.7 | 619.8 |
 | V_2023    | RIC       |   4 | 5911.5 | 1138.0 | 569.0 |
-| O2E_2024  | RNO       |   4 | 6683.0 |  851.4 | 425.7 |
+| O2E_2024  | RNO       |   4 | 6639.7 |  880.1 | 440.0 |
 | O2E_2024  | RIM       |   4 | 5602.8 | 1060.0 | 530.0 |
-| O2E_2024  | RIC       |   4 | 5832.3 |  888.7 | 444.4 |
-| O2W_2024  | RNO       |   4 | 3652.7 | 1076.9 | 538.4 |
+| O2E_2024  | RIC       |   4 | 5875.7 |  913.0 | 456.5 |
+| O2W_2024  | RNO       |   4 | 3401.0 | 1311.5 | 655.7 |
 | O2W_2024  | RIM       |   4 | 3457.8 |  335.9 | 167.9 |
-| O2W_2024  | RIC       |   4 | 4193.8 | 1368.5 | 684.2 |
+| O2W_2024  | RIC       |   4 | 4445.5 |  883.4 | 441.7 |
 
 Observed mulch biomass by site-year and treatment (kg/ha)
 
@@ -186,9 +216,9 @@ show_table(summary_overall, "Observed mulch biomass by treatment (kg/ha)")
 
 | treatment |   n |   mean |     sd |    se |
 |:----------|----:|-------:|-------:|------:|
-| RNO       |  12 | 5377.9 | 1632.4 | 471.2 |
+| RNO       |  12 | 5279.6 | 1766.0 | 509.8 |
 | RIM       |  12 | 4811.9 | 1328.9 | 383.6 |
-| RIC       |  12 | 5312.5 | 1327.8 | 383.3 |
+| RIC       |  12 | 5410.9 | 1141.0 | 329.4 |
 
 Observed mulch biomass by treatment (kg/ha)
 
@@ -203,6 +233,12 @@ show_table(summary_site_year, "Observed mulch biomass by site-year, averaged wit
 | O2W_2024  |        4 | 3768.1 | 784.1 | 392.0 |
 
 Observed mulch biomass by site-year, averaged within blocks (kg/ha)
+
+``` r
+readr::write_csv(summary_overall, file.path(tab_dir, "treatment_raw_means_se.csv"))
+readr::write_csv(summary_by_site, file.path(tab_dir, "site_year_treatment_raw_means_se.csv"))
+readr::write_csv(summary_site_year, file.path(tab_dir, "site_year_raw_means_se.csv"))
+```
 
 The across-site-year raw SE above includes between-site-year
 variability. That SE is descriptive and should not be used to test
@@ -247,10 +283,10 @@ variance_table <- as.data.frame(lme4::VarCorr(mulch_model)) |>
 show_table(variance_table, "Variance components (kg/ha scale)")
 ```
 
-| component |  variance |     SD |
-|:----------|----------:|-------:|
-| block_id  |   85538.9 |  292.5 |
-| Residual  | 1028528.3 | 1014.2 |
+| component | variance |    SD |
+|:----------|---------:|------:|
+| block_id  | 109910.6 | 331.5 |
+| Residual  | 955413.2 | 977.5 |
 
 Variance components (kg/ha scale)
 
@@ -297,9 +333,9 @@ diagnostics |> group_by(site_year) |>
 
 | site_year | residual_sd |
 |:----------|------------:|
-| V_2023    |      1019.1 |
-| O2E_2024  |       800.7 |
-| O2W_2024  |       822.8 |
+| V_2023    |      1004.7 |
+| O2E_2024  |       804.6 |
+| O2W_2024  |       698.3 |
 
 # Tests and overall estimates
 
@@ -314,8 +350,8 @@ show_table(anova_table, "Type III tests (Satterthwaite degrees of freedom)", dig
 | Effect              | NumDF | DenDF | F value | Pr(\>F) |
 |:--------------------|------:|------:|--------:|:--------|
 | site_year           |     2 |     9 | 13.9904 | 0.002   |
-| treatment           |     2 |    18 |  1.1186 | 0.348   |
-| site_year:treatment |     4 |    18 |  0.5086 | 0.730   |
+| treatment           |     2 |    18 |  1.2449 | 0.312   |
+| site_year:treatment |     4 |    18 |  0.8716 | 0.500   |
 
 Type III tests (Satterthwaite degrees of freedom)
 
@@ -340,11 +376,11 @@ show_table(as.data.frame(confint(emm_treatment)),
            "Overall model-estimated treatment means (kg/ha)")
 ```
 
-| treatment | emmean |    SE |   df | lower.CL | upper.CL |
-|:----------|-------:|------:|-----:|---------:|---------:|
-| RNO       | 5377.9 | 304.7 | 26.7 |   4752.4 |   6003.5 |
-| RIM       | 4811.9 | 304.7 | 26.7 |   4186.4 |   5437.4 |
-| RIC       | 5312.5 | 304.7 | 26.7 |   4687.0 |   5938.1 |
+| treatment | emmean |  SE |   df | lower.CL | upper.CL |
+|:----------|-------:|----:|-----:|---------:|---------:|
+| RNO       | 5279.6 | 298 | 26.4 |   4667.6 |   5891.5 |
+| RIM       | 4811.9 | 298 | 26.4 |   4200.0 |   5423.9 |
+| RIC       | 5410.9 | 298 | 26.4 |   4798.9 |   6022.9 |
 
 Overall model-estimated treatment means (kg/ha)
 
@@ -358,8 +394,8 @@ show_table(planned_results, "Planned comparisons versus RNO (unadjusted, pointwi
 
 | contrast  | estimate |      SE |  df |  lower.CL | upper.CL | t.ratio | p.value |
 |:----------|---------:|--------:|----:|----------:|---------:|--------:|:--------|
-| RIM - RNO | -566.008 | 414.031 |  18 | -1435.854 |  303.838 |  -1.367 | 0.188   |
-| RIC - RNO |  -65.383 | 414.031 |  18 |  -935.229 |  804.463 |  -0.158 | 0.876   |
+| RIM - RNO | -467.658 | 399.043 |  18 | -1306.017 |  370.700 |  -1.172 | 0.256   |
+| RIC - RNO |  131.317 | 399.043 |  18 |  -707.042 |  969.675 |   0.329 | 0.746   |
 
 Planned comparisons versus RNO (unadjusted, pointwise 95% CIs)
 
@@ -398,14 +434,25 @@ if (site_year_p < 0.05) {
   site_year_pairs <- as.data.frame(summary(
     pairs(emm_site_year, adjust = "none"), infer = c(TRUE, TRUE)
   ))
-  show_table(site_year_pairs, "Site-year Fisher's LSD comparisons", digits = 3)
+  print(show_table(site_year_pairs, "Site-year Fisher's LSD comparisons", digits = 3))
   readr::write_csv(site_year_pairs,
                  file.path(tab_dir, "site_year_comparisons_fisher_lsd.csv"))
 } else {
   cat("Site-year omnibus test not significant; no post-hoc comparisons.\n")
 }
+```
 
+    ## 
+    ## 
+    ## Table: Site-year Fisher's LSD comparisons
+    ## 
+    ## |contrast            | estimate|      SE| df|  lower.CL| upper.CL| t.ratio|p.value |
+    ## |:-------------------|--------:|-------:|--:|---------:|--------:|-------:|:-------|
+    ## |V_2023 - O2E_2024   | -344.475| 462.808|  9| -1391.418|  702.468|  -0.744|0.476   |
+    ## |V_2023 - O2W_2024   | 1926.792| 462.808|  9|   879.848| 2973.735|   4.163|0.002   |
+    ## |O2E_2024 - O2W_2024 | 2271.267| 462.808|  9|  1224.323| 3318.210|   4.908|<0.001  |
 
+``` r
 readr::write_csv(as.data.frame(confint(emm_site_year)),
                  file.path(tab_dir, "site_year_model_means.csv"))
 ```
@@ -486,9 +533,9 @@ ggsave(here("figures", "mulch_biomass", "site_year_raw_means.png"),
 # Results summary
 
 The site-year effect was significant (p = 0.002), but treatment (p =
-0.348) and the treatment × site-year interaction (p = 0.73) were not
-significant. The planned RIM–RNO contrast was -566 kg/ha (unadjusted
-pointwise 95% CI: -1436 to 304 kg/ha; p = 0.188). This single
+0.312) and the treatment × site-year interaction (p = 0.5) were not
+significant. The planned RIM–RNO contrast was -468 kg/ha (unadjusted
+pointwise 95% CI: -1306 to 371 kg/ha; p = 0.256). This single
 post-treatment sampling occasion does not directly quantify biomass lost
 through mowing or cultivation.
 
@@ -582,18 +629,18 @@ show_table(mulch_zone_summary,
 
 | site_year | sampling_zone | treatment |   n |   mean |     sd |    se |
 |:----------|:--------------|:----------|----:|-------:|-------:|------:|
-| O2E_2024  | In-row        | RNO       |   4 | 1759.8 |   76.5 |  38.2 |
+| O2E_2024  | In-row        | RNO       |   4 | 1673.8 |  245.6 | 122.8 |
 | O2E_2024  | In-row        | RIM       |   4 | 1176.6 |  169.3 |  84.6 |
-| O2E_2024  | In-row        | RIC       |   4 | 1336.0 |  349.4 | 174.7 |
-| O2E_2024  | Inter-row     | RNO       |   4 | 4923.3 |  847.7 | 423.9 |
+| O2E_2024  | In-row        | RIC       |   4 | 1422.0 |  380.8 | 190.4 |
+| O2E_2024  | Inter-row     | RNO       |   4 | 4965.9 |  834.8 | 417.4 |
 | O2E_2024  | Inter-row     | RIM       |   4 | 4426.2 |  968.5 | 484.2 |
-| O2E_2024  | Inter-row     | RIC       |   4 | 4496.3 |  585.5 | 292.8 |
-| O2W_2024  | In-row        | RNO       |   4 |  703.8 |  328.0 | 164.0 |
+| O2E_2024  | Inter-row     | RIC       |   4 | 4453.7 |  557.9 | 279.0 |
+| O2W_2024  | In-row        | RNO       |   4 |  840.9 |  320.0 | 160.0 |
 | O2W_2024  | In-row        | RIM       |   4 |  846.7 |  159.4 |  79.7 |
-| O2W_2024  | In-row        | RIC       |   4 | 1123.0 |  279.3 | 139.7 |
-| O2W_2024  | Inter-row     | RNO       |   4 | 2948.9 |  932.6 | 466.3 |
+| O2W_2024  | In-row        | RIC       |   4 |  985.9 |  431.7 | 215.8 |
+| O2W_2024  | Inter-row     | RNO       |   4 | 2560.2 | 1311.7 | 655.8 |
 | O2W_2024  | Inter-row     | RIM       |   4 | 2611.1 |  270.4 | 135.2 |
-| O2W_2024  | Inter-row     | RIC       |   4 | 3070.9 | 1281.8 | 640.9 |
+| O2W_2024  | Inter-row     | RIC       |   4 | 3459.6 |  512.9 | 256.4 |
 
 2024 in-row and inter-row contributions to mulch biomass (kg/ha)
 
@@ -640,7 +687,274 @@ descriptive; planned contrasts use model-based uncertainty. The 2024
 zone data are descriptive and do not provide independent treatment
 tests.
 
-## R session
+# Appendix: sensitivity to residual variance
+
+The primary model assumes a common residual variance. The residual plots
+suggest somewhat different spreads among site-years and
+lighter-than-normal tails, but do not establish a severe assumption
+violation. As a sensitivity check, compare common and site-year-specific
+residual variance using the same fixed effects and block intercept,
+fitted with `nlme` by REML. The likelihood comparison addresses variance
+structure, not residual normality. The primary model remains the
+reference. Both sensitivity fits use the same engine and
+degrees-of-freedom method.
+
+``` r
+variance_data <- mulch
+contrasts(variance_data$treatment) <- NULL
+contrasts(variance_data$site_year) <- NULL
+variance_equal <- nlme::lme(
+  mulch_kg_ha ~ site_year * treatment, random = ~ 1 | block_id,
+  data = variance_data, method = "REML",
+  contrasts = list(site_year = contr.sum(3), treatment = contr.sum(3)))
+variance_by_year <- update(variance_equal,
+  weights = nlme::varIdent(form = ~ 1 | site_year))
+variance_comparison <- as.data.frame(anova(variance_equal, variance_by_year)) |>
+  tibble::rownames_to_column("model")
+show_table(variance_comparison, "Common versus site-year-specific residual variance (REML)", digits = 3)
+```
+
+| model | call | Model | df | AIC | BIC | logLik | Test | L.Ratio | p-value |
+|:---|:---|---:|---:|---:|---:|---:|:---|---:|---:|
+| variance_equal | lme.formula(fixed = mulch_kg_ha ~ site_year \* treatment, data = variance_data, random = ~1 \| block_id, method = “REML”, contrasts = list(site_year = contr.sum(3), treatment = contr.sum(3))) | 1 | 11 | 498.738 | 512.993 | -238.369 |  | NA | NA |
+| variance_by_year | lme.formula(fixed = mulch_kg_ha ~ site_year \* treatment, data = variance_data, random = ~1 \| block_id, weights = nlme::varIdent(form = ~1 \| site_year), method = “REML”, contrasts = list(site_year = contr.sum(3), treatment = contr.sum(3))) | 2 | 13 | 501.032 | 517.878 | -237.516 | 1 vs 2 | 1.706 | 0.426 |
+
+Common versus site-year-specific residual variance (REML)
+
+``` r
+ratios <- coef(variance_by_year$modelStruct$varStruct,
+               unconstrained = FALSE, allCoef = TRUE)
+show_table(tibble(site_year = names(ratios), residual_SD_ratio = unname(ratios)),
+           "Relative residual SD by site-year", digits = 3)
+```
+
+| site_year | residual_SD_ratio |
+|:----------|------------------:|
+| V_2023    |             1.000 |
+| O2E_2024  |             0.798 |
+| O2W_2024  |             0.569 |
+
+Relative residual SD by site-year
+
+``` r
+# Keep effect estimates, intervals and p-values, not just threshold decisions.
+contrast_comparison <- function(reference, alternative) {
+  cols <- function(x, label) {
+    as.data.frame(summary(x, infer = c(TRUE, TRUE), adjust = "none")) |>
+      select(contrast, estimate, SE, df, lower.CL, upper.CL, p.value) |>
+      rename(p = p.value) |>
+      rename_with(~ paste0(.x, "_", label), -contrast)
+  }
+  out <- left_join(cols(reference, "reference"), cols(alternative, "alternative"),
+                   by = "contrast")
+  stopifnot(!anyNA(out))
+  out |> mutate(changed_decision = (p_reference < 0.05) != (p_alternative < 0.05))
+}
+planned_mulch <- function(model) {
+  contrast(emmeans(model, ~ treatment, weights = "equal"),
+           method = "trt.vs.ctrl", ref = 1)
+}
+site_mulch <- function(model) {
+  pairs(emmeans(model, ~ site_year, weights = "equal"), adjust = "none")
+}
+```
+
+``` r
+variance_planned <- contrast_comparison(planned_mulch(variance_equal),
+                                        planned_mulch(variance_by_year))
+variance_site <- contrast_comparison(site_mulch(variance_equal),
+                                     site_mulch(variance_by_year))
+show_table(variance_planned, "Planned contrasts: common (reference) versus unequal residual variance", digits = 3)
+```
+
+| contrast | estimate_reference | SE_reference | df_reference | lower.CL_reference | upper.CL_reference | p_reference | estimate_alternative | SE_alternative | df_alternative | lower.CL_alternative | upper.CL_alternative | p_alternative | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| RIM - RNO | -467.658 | 399.043 | 18 | -1306.017 | 370.701 | 0.256 | -467.658 | 381.641 | 18 | -1269.456 | 334.139 | 0.236 | FALSE |
+| RIC - RNO | 131.317 | 399.043 | 18 | -707.042 | 969.676 | 0.746 | 131.317 | 381.641 | 18 | -670.481 | 933.114 | 0.735 | FALSE |
+
+Planned contrasts: common (reference) versus unequal residual variance
+
+``` r
+show_table(variance_site, "Site-year contrasts: common (reference) versus unequal residual variance", digits = 3)
+```
+
+| contrast | estimate_reference | SE_reference | df_reference | lower.CL_reference | upper.CL_reference | p_reference | estimate_alternative | SE_alternative | df_alternative | lower.CL_alternative | upper.CL_alternative | p_alternative | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| V_2023 - O2E_2024 | -344.475 | 462.807 | 9 | -1391.418 | 702.468 | 0.476 | -344.475 | 550.764 | 9 | -1590.390 | 901.440 | 0.547 | FALSE |
+| V_2023 - O2W_2024 | 1926.792 | 462.807 | 9 | 879.849 | 2973.735 | 0.002 | 1926.792 | 518.012 | 9 | 754.968 | 3098.615 | 0.005 | FALSE |
+| O2E_2024 - O2W_2024 | 2271.267 | 462.807 | 9 | 1224.324 | 3318.210 | \<0.001 | 2271.267 | 477.425 | 9 | 1191.255 | 3351.278 | 0.001 | FALSE |
+
+Site-year contrasts: common (reference) versus unequal residual variance
+
+``` r
+variance_dir <- file.path(tab_dir, "variance_sensitivity")
+dir.create(variance_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(variance_comparison, file.path(variance_dir, "model_comparison.csv"))
+readr::write_csv(variance_planned, file.path(variance_dir, "planned_comparisons.csv"))
+readr::write_csv(variance_site, file.path(variance_dir, "site_year_comparisons.csv"))
+```
+
+The alternative variance model changed 0 of the two planned treatment
+decisions and 0 of the three site-year pairwise decisions at the nominal
+0.05 threshold. These are sensitivity comparisons, not additional
+confirmatory tests. Review the likelihood comparison, estimates and
+intervals before drawing conclusions.
+
+# Appendix: sensitivity to original randomized assignments
+
+Restore all eight original subplot labels in a separate dataset. The
+response, block membership, and primary model specification are
+unchanged. This compares implemented and originally assigned management,
+not the earlier partially corrected dataset. The 2024 zone summaries
+remain descriptive and are not subjected to additional tests.
+
+``` r
+dev <- readr::read_csv(here("data", "raw", "treatment_deviations.csv"),
+  col_types = readr::cols(.default = readr::col_character()),
+  show_col_types = FALSE)
+ids <- combined |>
+  filter(as.character(treatment) %in% c("RNO", "RIM", "RIC")) |>
+  transmute(site_year = as.character(site_year), block = as.character(block),
+            plot = as.character(plot), treatment = as.character(treatment),
+            mulch_kg_ha = as.numeric(mulch_biomass_kg_ha))
+stopifnot(nrow(dev) == 8L, !anyDuplicated(dev[c("site_year", "plot")]),
+          !anyDuplicated(ids[c("site_year", "plot")]),
+          nrow(anti_join(dev, ids, by = c("site_year", "plot"))) == 0L)
+assigned_ids <- ids |> left_join(dev, by = c("site_year", "plot"))
+affected <- !is.na(assigned_ids$treatment_assigned)
+stopifnot(sum(affected) == 8L,
+          all(assigned_ids$treatment[affected] == assigned_ids$treatment_implemented[affected]),
+          all(assigned_ids$treatment_assigned[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment_assigned[affected] != assigned_ids$treatment[affected]),
+          identical(as.character(mulch$site_year), ids$site_year),
+          identical(as.character(mulch$block), ids$block),
+          identical(as.character(mulch$treatment), ids$treatment),
+          identical(mulch$mulch_kg_ha, ids$mulch_kg_ha))
+assigned_mulch <- mulch |>
+  mutate(treatment = factor(coalesce(assigned_ids$treatment_assigned, ids$treatment),
+                            levels = levels(mulch$treatment)))
+stopifnot(!anyNA(assigned_mulch),
+          all(count(assigned_mulch, site_year, block, treatment)$n == 1L),
+          identical(assigned_mulch$block_id, mulch$block_id),
+          identical(assigned_mulch$main_plot_id, mulch$main_plot_id))
+show_table(assigned_ids |> filter(!is.na(treatment_assigned)), "Verified treatment deviations")
+```
+
+| site_year | block | plot | treatment | mulch_kg_ha | treatment_assigned | treatment_implemented | reason |
+|:---|:---|:---|:---|---:|:---|:---|:---|
+| V_2023 | 1 | 104 | RNO | 4820.6 | RIC | RNO | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 1 | 105 | RIC | 6132.8 | RNO | RIC | High-residue cultivation applied to plot 105 instead of 104 |
+| V_2023 | 4 | 401 | RIC | 5233.7 | RNO | RIC | High-residue cultivation applied to plot 401 instead of 402 |
+| V_2023 | 4 | 402 | RNO | 4720.9 | RIC | RNO | High-residue cultivation applied to plot 401 instead of 402 |
+| O2W_2024 | 4 | 401 | RNO | 2188.6 | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2W_2024 | 4 | 402 | RIC | 3195.3 | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 401 | RNO | 6145.7 | RIC | RNO | High-residue cultivation applied to plot 402 instead of 401 |
+| O2E_2024 | 4 | 402 | RIC | 6319.2 | RNO | RIC | High-residue cultivation applied to plot 402 instead of 401 |
+
+Verified treatment deviations
+
+``` r
+assigned_model <- update(mulch_model, data = assigned_mulch)
+print(lme4::VarCorr(assigned_model))
+```
+
+    ##  Groups   Name        Std.Dev.
+    ##  block_id (Intercept) 329.71  
+    ##  Residual             979.29
+
+``` r
+cat("As-assigned model singular:", lme4::isSingular(assigned_model), "\n")
+```
+
+    ## As-assigned model singular: FALSE
+
+``` r
+assigned_messages <- assigned_model@optinfo$conv$lme4$messages
+if (length(assigned_messages)) print(assigned_messages)
+assigned_anova <- anova(assigned_model, type = 3, ddf = "Satterthwaite") |>
+  as.data.frame() |> tibble::rownames_to_column("Effect")
+assignment_anova <- anova_table |>
+  transmute(Effect, implemented_F = `F value`, p_implemented = `Pr(>F)`) |>
+  left_join(assigned_anova |>
+    transmute(Effect, assigned_F = `F value`, p_assigned = `Pr(>F)`), by = "Effect") |>
+  mutate(changed_decision = (p_implemented < 0.05) != (p_assigned < 0.05))
+show_table(assignment_anova, "Omnibus tests by assignment", digits = 3)
+```
+
+| Effect | implemented_F | p_implemented | assigned_F | p_assigned | changed_decision |
+|:---|---:|:---|---:|:---|:---|
+| site_year | 13.990 | 0.002 | 13.990 | 0.002 | FALSE |
+| treatment | 1.245 | 0.312 | 1.614 | 0.227 | FALSE |
+| site_year:treatment | 0.872 | 0.500 | 0.665 | 0.625 | FALSE |
+
+Omnibus tests by assignment
+
+``` r
+assignment_planned <- contrast_comparison(planned_vs_rno, planned_mulch(assigned_model))
+assignment_site <- contrast_comparison(site_mulch(mulch_model), site_mulch(assigned_model))
+show_table(assignment_planned, "Planned contrasts: implemented (reference) versus assigned", digits = 3)
+```
+
+| contrast | estimate_reference | SE_reference | df_reference | lower.CL_reference | upper.CL_reference | p_reference | estimate_alternative | SE_alternative | df_alternative | lower.CL_alternative | upper.CL_alternative | p_alternative | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| RIM - RNO | -467.658 | 399.043 | 18 | -1306.017 | 370.700 | 0.256 | -718.092 | 399.795 | 18 | -1558.030 | 121.846 | 0.089 | FALSE |
+| RIC - RNO | 131.317 | 399.043 | 18 | -707.042 | 969.675 | 0.746 | -369.550 | 399.795 | 18 | -1209.488 | 470.388 | 0.368 | FALSE |
+
+Planned contrasts: implemented (reference) versus assigned
+
+``` r
+show_table(assignment_site, "Site-year contrasts: implemented (reference) versus assigned", digits = 3)
+```
+
+| contrast | estimate_reference | SE_reference | df_reference | lower.CL_reference | upper.CL_reference | p_reference | estimate_alternative | SE_alternative | df_alternative | lower.CL_alternative | upper.CL_alternative | p_alternative | changed_decision |
+|:---|---:|---:|---:|---:|---:|:---|---:|---:|---:|---:|---:|:---|:---|
+| V_2023 - O2E_2024 | -344.475 | 462.808 | 9 | -1391.418 | 702.468 | 0.476 | -344.475 | 462.808 | 9 | -1391.418 | 702.468 | 0.476 | FALSE |
+| V_2023 - O2W_2024 | 1926.792 | 462.808 | 9 | 879.848 | 2973.735 | 0.002 | 1926.792 | 462.808 | 9 | 879.848 | 2973.735 | 0.002 | FALSE |
+| O2E_2024 - O2W_2024 | 2271.267 | 462.808 | 9 | 1224.323 | 3318.210 | \<0.001 | 2271.267 | 462.808 | 9 | 1224.323 | 3318.210 | \<0.001 | FALSE |
+
+Site-year contrasts: implemented (reference) versus assigned
+
+``` r
+sens_dir <- file.path(tab_dir, "assignment_sensitivity")
+dir.create(sens_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(assignment_anova, file.path(sens_dir, "omnibus_tests.csv"))
+readr::write_csv(assignment_planned, file.path(sens_dir, "planned_comparisons.csv"))
+readr::write_csv(assignment_site, file.path(sens_dir, "site_year_comparisons.csv"))
+```
+
+There were 0 changed omnibus decisions, 0 changed planned treatment
+decisions, and 0 changed site-year pairwise decisions. The comparisons
+use unadjusted pointwise intervals and nominal 0.05 thresholds.
+Unchanged decisions do not demonstrate equivalent effects. The primary
+dataset and manuscript outputs are not overwritten by either sensitivity
+analysis.
+
+``` r
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(assigned_model), resid(assigned_model),
+     xlab = "Fitted mulch biomass (kg/ha)", ylab = "Residual (kg/ha)",
+     main = "As assigned: residuals vs fitted")
+abline(h = 0, lty = 2)
+qqnorm(resid(assigned_model), main = "As assigned: normal Q-Q")
+qqline(resid(assigned_model))
+```
+
+![](remaining_mulch_biomass_files/figure-gfm/assignment-diagnostics-1.png)<!-- -->
+
+``` r
+par(old_par)
+```
+
+# Reproducibility
+
+The processed-data MD5 identifies the input used for this run. The
+deviation log is used only to reconstruct original assignments for
+sensitivity analysis. The additional residual variance check requires
+`nlme`. Existing figure and primary table filenames are retained;
+sensitivity tables are exported separately.
+
+# R session
 
 ``` r
 sessionInfo()
@@ -665,11 +979,11 @@ sessionInfo()
     ## 
     ## other attached packages:
     ##  [1] emmeans_1.11.2-8     lmerTest_3.1-3       lme4_1.1-37         
-    ##  [4] Matrix_1.7-4         WrensBookshelf_0.1.0 conflicted_1.2.0    
-    ##  [7] here_1.0.2           lubridate_1.9.4      forcats_1.0.1       
-    ## [10] stringr_1.5.2        dplyr_1.1.4          purrr_1.1.0         
-    ## [13] readr_2.1.5          tidyr_1.3.1          tibble_3.3.0        
-    ## [16] ggplot2_4.0.0        tidyverse_2.0.0     
+    ##  [4] Matrix_1.7-4         nlme_3.1-168         WrensBookshelf_0.1.0
+    ##  [7] conflicted_1.2.0     here_1.0.2           lubridate_1.9.4     
+    ## [10] forcats_1.0.1        stringr_1.5.2        dplyr_1.1.4         
+    ## [13] purrr_1.1.0          readr_2.1.5          tidyr_1.3.1         
+    ## [16] tibble_3.3.0         ggplot2_4.0.0        tidyverse_2.0.0     
     ## 
     ## loaded via a namespace (and not attached):
     ##  [1] gtable_0.3.6        xfun_0.61           lattice_0.22-7     
@@ -681,17 +995,17 @@ sessionInfo()
     ## [19] codetools_0.2-20    htmltools_0.5.8.1   yaml_2.3.10        
     ## [22] crayon_1.5.3        pillar_1.11.1       nloptr_2.2.1       
     ## [25] MASS_7.3-65         cachem_1.1.0        reformulas_0.4.4   
-    ## [28] boot_1.3-32         multcomp_1.4-29     nlme_3.1-168       
-    ## [31] tidyselect_1.2.1    digest_0.6.37       mvtnorm_1.3-3      
-    ## [34] stringi_1.8.7       labeling_0.4.3      splines_4.5.2      
-    ## [37] rprojroot_2.1.1     fastmap_1.2.0       grid_4.5.2         
-    ## [40] cli_3.6.5           magrittr_2.0.4      survival_3.8-3     
-    ## [43] TH.data_1.1-4       withr_3.0.2         scales_1.4.0       
-    ## [46] bit64_4.6.0-1       timechange_0.3.0    estimability_1.5.1 
-    ## [49] rmarkdown_2.30      bit_4.6.0           ragg_1.5.0         
-    ## [52] zoo_1.8-14          hms_1.1.4           memoise_2.0.1      
-    ## [55] coda_0.19-4.1       evaluate_1.0.5      knitr_1.50         
-    ## [58] rbibutils_2.3       rlang_1.1.6         Rcpp_1.1.0         
-    ## [61] xtable_1.8-4        glue_1.8.0          vroom_1.6.6        
-    ## [64] rstudioapi_0.17.1   minqa_1.2.8         R6_2.6.1           
-    ## [67] systemfonts_1.3.1   multcompView_0.1-10
+    ## [28] boot_1.3-32         multcomp_1.4-29     tidyselect_1.2.1   
+    ## [31] digest_0.6.37       mvtnorm_1.3-3       stringi_1.8.7      
+    ## [34] labeling_0.4.3      splines_4.5.2       rprojroot_2.1.1    
+    ## [37] fastmap_1.2.0       grid_4.5.2          cli_3.6.5          
+    ## [40] magrittr_2.0.4      survival_3.8-3      TH.data_1.1-4      
+    ## [43] withr_3.0.2         scales_1.4.0        bit64_4.6.0-1      
+    ## [46] timechange_0.3.0    estimability_1.5.1  rmarkdown_2.30     
+    ## [49] bit_4.6.0           ragg_1.5.0          zoo_1.8-14         
+    ## [52] hms_1.1.4           memoise_2.0.1       coda_0.19-4.1      
+    ## [55] evaluate_1.0.5      knitr_1.50          rbibutils_2.3      
+    ## [58] rlang_1.1.6         Rcpp_1.1.0          xtable_1.8-4       
+    ## [61] glue_1.8.0          vroom_1.6.6         rstudioapi_0.17.1  
+    ## [64] minqa_1.2.8         R6_2.6.1            systemfonts_1.3.1  
+    ## [67] multcompView_0.1-10

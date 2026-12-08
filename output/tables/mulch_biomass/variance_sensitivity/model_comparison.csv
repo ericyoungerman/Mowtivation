@@ -1,0 +1,3 @@
+model,call,Model,df,AIC,BIC,logLik,Test,L.Ratio,p-value
+variance_equal,"lme.formula(fixed = mulch_kg_ha ~ site_year * treatment, data = variance_data,     random = ~1 | block_id, method = ""REML"", contrasts = list(site_year = contr.sum(3),         treatment = contr.sum(3)))",1,11,498.73830220420894,512.9925077302565,-238.36915110210447,,NA,NA
+variance_by_year,"lme.formula(fixed = mulch_kg_ha ~ site_year * treatment, data = variance_data,     random = ~1 | block_id, weights = nlme::varIdent(form = ~1 |         site_year), method = ""REML"", contrasts = list(site_year = contr.sum(3),         treatment = contr.sum(3)))",2,13,501.0318199775893,517.8776992356455,-237.51590998879465,1 vs 2,1.7064822266196416,0.4260318742580465

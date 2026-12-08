@@ -20,6 +20,13 @@ blocks per site-year. Each rolled subplot contributes one observation (3 site-ye
 is **remaining mulch biomass**, not a direct pre/post estimate of biomass
 removed by an operation.
 
+Four reciprocal RIC/RNO treatment swaps occurred within rolled whole plots:
+two in Field V in 2023 and one in each 2024 field. The primary analysis uses
+management as implemented. The eight affected plot records are documented in
+`data/raw/treatment_deviations.csv`. Replication and whole-plot membership are
+unchanged, but subplot assignments depart from the original randomization.
+A separate sensitivity analysis restores the original assignments.
+
 # Setup
 
 ```{r setup, include=FALSE}
@@ -31,6 +38,7 @@ library(tidyverse)
 library(here)
 library(conflicted)
 library(WrensBookshelf)
+library(nlme)
 library(lmerTest)
 library(emmeans)
 
@@ -107,6 +115,13 @@ stopifnot(n_distinct(mulch$block_id) == 12L,
 show_table(mulch |> count(site_year, treatment), "Validated rolled mulch observations")
 ```
 
+```{r data-provenance}
+show_table(tibble(input = "data/processed/combined_processed.rds",
+                  MD5 = unname(tools::md5sum(data_path))),
+           "Processed-data provenance")
+stopifnot(all(count(mulch, site_year, block, treatment)$n == 1L))
+```
+
 # Describe the observations
 
 The tables and figures below show **observed plot means ± standard errors**.
@@ -136,6 +151,12 @@ summary_site_year <- block_means |>
 show_table(summary_by_site, "Observed mulch biomass by site-year and treatment (kg/ha)")
 show_table(summary_overall, "Observed mulch biomass by treatment (kg/ha)")
 show_table(summary_site_year, "Observed mulch biomass by site-year, averaged within blocks (kg/ha)")
+```
+
+```{r export-observed-summaries}
+readr::write_csv(summary_overall, file.path(tab_dir, "treatment_raw_means_se.csv"))
+readr::write_csv(summary_by_site, file.path(tab_dir, "site_year_treatment_raw_means_se.csv"))
+readr::write_csv(summary_site_year, file.path(tab_dir, "site_year_raw_means_se.csv"))
 ```
 
 The across-site-year raw SE above includes between-site-year variability.
@@ -259,7 +280,7 @@ if (site_year_p < 0.05) {
   site_year_pairs <- as.data.frame(summary(
     pairs(emm_site_year, adjust = "none"), infer = c(TRUE, TRUE)
   ))
-  show_table(site_year_pairs, "Site-year Fisher's LSD comparisons", digits = 3)
+  print(show_table(site_year_pairs, "Site-year Fisher's LSD comparisons", digits = 3))
   readr::write_csv(site_year_pairs,
                  file.path(tab_dir, "site_year_comparisons_fisher_lsd.csv"))
 } else {
@@ -469,7 +490,171 @@ mulch loss. Raw SEs are descriptive; planned contrasts use model-based
 uncertainty. The 2024 zone data are descriptive and do not provide
 independent treatment tests.
 
-## R session
+# Appendix: sensitivity to residual variance
+
+The primary model assumes a common residual variance. The residual plots
+suggest somewhat different spreads among site-years and lighter-than-normal
+tails, but do not establish a severe assumption violation. As a sensitivity
+check, compare common and site-year-specific residual variance using the
+same fixed effects and block intercept, fitted with `nlme` by REML. The
+likelihood comparison addresses variance structure, not residual normality.
+The primary model remains the reference. Both sensitivity fits use the same
+engine and degrees-of-freedom method.
+
+```{r residual-variance-sensitivity}
+variance_data <- mulch
+contrasts(variance_data$treatment) <- NULL
+contrasts(variance_data$site_year) <- NULL
+variance_equal <- nlme::lme(
+  mulch_kg_ha ~ site_year * treatment, random = ~ 1 | block_id,
+  data = variance_data, method = "REML",
+  contrasts = list(site_year = contr.sum(3), treatment = contr.sum(3)))
+variance_by_year <- update(variance_equal,
+  weights = nlme::varIdent(form = ~ 1 | site_year))
+variance_comparison <- as.data.frame(anova(variance_equal, variance_by_year)) |>
+  tibble::rownames_to_column("model")
+show_table(variance_comparison, "Common versus site-year-specific residual variance (REML)", digits = 3)
+ratios <- coef(variance_by_year$modelStruct$varStruct,
+               unconstrained = FALSE, allCoef = TRUE)
+show_table(tibble(site_year = names(ratios), residual_SD_ratio = unname(ratios)),
+           "Relative residual SD by site-year", digits = 3)
+```
+
+```{r sensitivity-helpers}
+# Keep effect estimates, intervals and p-values, not just threshold decisions.
+contrast_comparison <- function(reference, alternative) {
+  cols <- function(x, label) {
+    as.data.frame(summary(x, infer = c(TRUE, TRUE), adjust = "none")) |>
+      select(contrast, estimate, SE, df, lower.CL, upper.CL, p.value) |>
+      rename(p = p.value) |>
+      rename_with(~ paste0(.x, "_", label), -contrast)
+  }
+  out <- left_join(cols(reference, "reference"), cols(alternative, "alternative"),
+                   by = "contrast")
+  stopifnot(!anyNA(out))
+  out |> mutate(changed_decision = (p_reference < 0.05) != (p_alternative < 0.05))
+}
+planned_mulch <- function(model) {
+  contrast(emmeans(model, ~ treatment, weights = "equal"),
+           method = "trt.vs.ctrl", ref = 1)
+}
+site_mulch <- function(model) {
+  pairs(emmeans(model, ~ site_year, weights = "equal"), adjust = "none")
+}
+```
+
+```{r variance-contrasts}
+variance_planned <- contrast_comparison(planned_mulch(variance_equal),
+                                        planned_mulch(variance_by_year))
+variance_site <- contrast_comparison(site_mulch(variance_equal),
+                                     site_mulch(variance_by_year))
+show_table(variance_planned, "Planned contrasts: common (reference) versus unequal residual variance", digits = 3)
+show_table(variance_site, "Site-year contrasts: common (reference) versus unequal residual variance", digits = 3)
+variance_dir <- file.path(tab_dir, "variance_sensitivity")
+dir.create(variance_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(variance_comparison, file.path(variance_dir, "model_comparison.csv"))
+readr::write_csv(variance_planned, file.path(variance_dir, "planned_comparisons.csv"))
+readr::write_csv(variance_site, file.path(variance_dir, "site_year_comparisons.csv"))
+```
+
+The alternative variance model changed `r sum(variance_planned$changed_decision)`
+of the two planned treatment decisions and `r sum(variance_site$changed_decision)`
+of the three site-year pairwise decisions at the nominal 0.05 threshold.
+These are sensitivity comparisons, not additional confirmatory tests.
+Review the likelihood comparison, estimates and intervals before drawing conclusions.
+
+# Appendix: sensitivity to original randomized assignments
+
+Restore all eight original subplot labels in a separate dataset. The
+response, block membership, and primary model specification are unchanged.
+This compares implemented and originally assigned management, not the earlier
+partially corrected dataset. The 2024 zone summaries remain descriptive and
+are not subjected to additional tests.
+
+```{r assignment-validation}
+dev <- readr::read_csv(here("data", "raw", "treatment_deviations.csv"),
+  col_types = readr::cols(.default = readr::col_character()),
+  show_col_types = FALSE)
+ids <- combined |>
+  filter(as.character(treatment) %in% c("RNO", "RIM", "RIC")) |>
+  transmute(site_year = as.character(site_year), block = as.character(block),
+            plot = as.character(plot), treatment = as.character(treatment),
+            mulch_kg_ha = as.numeric(mulch_biomass_kg_ha))
+stopifnot(nrow(dev) == 8L, !anyDuplicated(dev[c("site_year", "plot")]),
+          !anyDuplicated(ids[c("site_year", "plot")]),
+          nrow(anti_join(dev, ids, by = c("site_year", "plot"))) == 0L)
+assigned_ids <- ids |> left_join(dev, by = c("site_year", "plot"))
+affected <- !is.na(assigned_ids$treatment_assigned)
+stopifnot(sum(affected) == 8L,
+          all(assigned_ids$treatment[affected] == assigned_ids$treatment_implemented[affected]),
+          all(assigned_ids$treatment_assigned[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment[affected] %in% c("RIC", "RNO")),
+          all(assigned_ids$treatment_assigned[affected] != assigned_ids$treatment[affected]),
+          identical(as.character(mulch$site_year), ids$site_year),
+          identical(as.character(mulch$block), ids$block),
+          identical(as.character(mulch$treatment), ids$treatment),
+          identical(mulch$mulch_kg_ha, ids$mulch_kg_ha))
+assigned_mulch <- mulch |>
+  mutate(treatment = factor(coalesce(assigned_ids$treatment_assigned, ids$treatment),
+                            levels = levels(mulch$treatment)))
+stopifnot(!anyNA(assigned_mulch),
+          all(count(assigned_mulch, site_year, block, treatment)$n == 1L),
+          identical(assigned_mulch$block_id, mulch$block_id),
+          identical(assigned_mulch$main_plot_id, mulch$main_plot_id))
+show_table(assigned_ids |> filter(!is.na(treatment_assigned)), "Verified treatment deviations")
+```
+
+```{r assignment-model}
+assigned_model <- update(mulch_model, data = assigned_mulch)
+print(lme4::VarCorr(assigned_model))
+cat("As-assigned model singular:", lme4::isSingular(assigned_model), "\n")
+assigned_messages <- assigned_model@optinfo$conv$lme4$messages
+if (length(assigned_messages)) print(assigned_messages)
+assigned_anova <- anova(assigned_model, type = 3, ddf = "Satterthwaite") |>
+  as.data.frame() |> tibble::rownames_to_column("Effect")
+assignment_anova <- anova_table |>
+  transmute(Effect, implemented_F = `F value`, p_implemented = `Pr(>F)`) |>
+  left_join(assigned_anova |>
+    transmute(Effect, assigned_F = `F value`, p_assigned = `Pr(>F)`), by = "Effect") |>
+  mutate(changed_decision = (p_implemented < 0.05) != (p_assigned < 0.05))
+show_table(assignment_anova, "Omnibus tests by assignment", digits = 3)
+assignment_planned <- contrast_comparison(planned_vs_rno, planned_mulch(assigned_model))
+assignment_site <- contrast_comparison(site_mulch(mulch_model), site_mulch(assigned_model))
+show_table(assignment_planned, "Planned contrasts: implemented (reference) versus assigned", digits = 3)
+show_table(assignment_site, "Site-year contrasts: implemented (reference) versus assigned", digits = 3)
+sens_dir <- file.path(tab_dir, "assignment_sensitivity")
+dir.create(sens_dir, recursive = TRUE, showWarnings = FALSE)
+readr::write_csv(assignment_anova, file.path(sens_dir, "omnibus_tests.csv"))
+readr::write_csv(assignment_planned, file.path(sens_dir, "planned_comparisons.csv"))
+readr::write_csv(assignment_site, file.path(sens_dir, "site_year_comparisons.csv"))
+```
+
+There were `r sum(assignment_anova$changed_decision)` changed omnibus decisions,
+`r sum(assignment_planned$changed_decision)` changed planned treatment decisions,
+and `r sum(assignment_site$changed_decision)` changed site-year pairwise decisions.
+The comparisons use unadjusted pointwise intervals and nominal 0.05 thresholds.
+Unchanged decisions do not demonstrate equivalent effects. The primary dataset
+and manuscript outputs are not overwritten by either sensitivity analysis.
+
+```{r assignment-diagnostics, fig.width=10, fig.height=5}
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(assigned_model), resid(assigned_model),
+     xlab = "Fitted mulch biomass (kg/ha)", ylab = "Residual (kg/ha)",
+     main = "As assigned: residuals vs fitted")
+abline(h = 0, lty = 2)
+qqnorm(resid(assigned_model), main = "As assigned: normal Q-Q")
+qqline(resid(assigned_model))
+par(old_par)
+```
+
+# Reproducibility
+
+The processed-data MD5 identifies the input used for this run. The deviation
+log is used only to reconstruct original assignments for sensitivity analysis.
+The additional residual variance check requires `nlme`. Existing figure and
+primary table filenames are retained; sensitivity tables are exported separately.
+
+# R session
 
 ```{r session-info}
 sessionInfo()

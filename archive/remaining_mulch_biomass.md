@@ -33,11 +33,11 @@ is a secondary planned comparison.
 
 Only the three rolled treatments have mulch measurements. Total mulch
 biomass was measured in 2023 Field V, 2024 O2 East, and 2024 O2 West,
-with four randomized blocks per site-year. Each rolled subplot
-contributes one observation (3 site-years × 4 blocks × 3 treatments = 36
-subplots), with subplots grouped within 12 rolled main plots. The
-response is **remaining mulch biomass**, not a direct pre/post estimate
-of biomass removed by an operation.
+with four blocks per site-year. Each rolled subplot contributes one
+observation (3 site-years × 4 blocks × 3 treatments = 36 subplots), with
+subplots grouped within 12 rolled main plots. The response is
+**remaining mulch biomass**, not a direct pre/post estimate of biomass
+removed by an operation.
 
 # Setup
 
@@ -171,12 +171,12 @@ show_table(summary_by_site, "Observed mulch biomass by site-year and treatment (
 | V_2023    | RNO       |   4 | 5798.0 | 1187.9 | 594.0 |
 | V_2023    | RIM       |   4 | 5375.2 | 1239.7 | 619.8 |
 | V_2023    | RIC       |   4 | 5911.5 | 1138.0 | 569.0 |
-| O2E_2024  | RNO       |   4 | 6683.0 |  851.4 | 425.7 |
+| O2E_2024  | RNO       |   4 | 6639.7 |  880.1 | 440.0 |
 | O2E_2024  | RIM       |   4 | 5602.8 | 1060.0 | 530.0 |
-| O2E_2024  | RIC       |   4 | 5832.3 |  888.7 | 444.4 |
-| O2W_2024  | RNO       |   4 | 3652.7 | 1076.9 | 538.4 |
+| O2E_2024  | RIC       |   4 | 5875.7 |  913.0 | 456.5 |
+| O2W_2024  | RNO       |   4 | 3401.0 | 1311.5 | 655.7 |
 | O2W_2024  | RIM       |   4 | 3457.8 |  335.9 | 167.9 |
-| O2W_2024  | RIC       |   4 | 4193.8 | 1368.5 | 684.2 |
+| O2W_2024  | RIC       |   4 | 4445.5 |  883.4 | 441.7 |
 
 Observed mulch biomass by site-year and treatment (kg/ha)
 
@@ -186,9 +186,9 @@ show_table(summary_overall, "Observed mulch biomass by treatment (kg/ha)")
 
 | treatment |   n |   mean |     sd |    se |
 |:----------|----:|-------:|-------:|------:|
-| RNO       |  12 | 5377.9 | 1632.4 | 471.2 |
+| RNO       |  12 | 5279.6 | 1766.0 | 509.8 |
 | RIM       |  12 | 4811.9 | 1328.9 | 383.6 |
-| RIC       |  12 | 5312.5 | 1327.8 | 383.3 |
+| RIC       |  12 | 5410.9 | 1141.0 | 329.4 |
 
 Observed mulch biomass by treatment (kg/ha)
 
@@ -205,9 +205,16 @@ show_table(summary_site_year, "Observed mulch biomass by site-year, averaged wit
 Observed mulch biomass by site-year, averaged within blocks (kg/ha)
 
 The across-site-year raw SE above includes between-site-year
-variability. Because treatment was randomized *within* site-year and
-block, that SE is descriptive and should not be used to test treatment
-differences. Inference comes from the blocked model below.
+variability. That SE is descriptive and should not be used to test
+treatment differences. The original randomized treatment layout was
+reused across three physically separate field areas, so independent
+randomization across site-years cannot be assumed. The blocked model
+below assumes that errors at corresponding positions across fields are
+independent after accounting for the fitted effects, and that treatment
+placement is not systematically associated with underlying field
+gradients after accounting for the design. This limitation primarily
+qualifies management-system inference and will be discussed with Matt
+before manuscript finalization.
 
 # Fit the primary model
 
@@ -240,10 +247,10 @@ variance_table <- as.data.frame(lme4::VarCorr(mulch_model)) |>
 show_table(variance_table, "Variance components (kg/ha scale)")
 ```
 
-| component |  variance |     SD |
-|:----------|----------:|-------:|
-| block_id  |   85538.9 |  292.5 |
-| Residual  | 1028528.3 | 1014.2 |
+| component | variance |    SD |
+|:----------|---------:|------:|
+| block_id  | 109910.6 | 331.5 |
+| Residual  | 955413.2 | 977.5 |
 
 Variance components (kg/ha scale)
 
@@ -290,9 +297,9 @@ diagnostics |> group_by(site_year) |>
 
 | site_year | residual_sd |
 |:----------|------------:|
-| V_2023    |      1019.1 |
-| O2E_2024  |       800.7 |
-| O2W_2024  |       822.8 |
+| V_2023    |      1004.7 |
+| O2E_2024  |       804.6 |
+| O2W_2024  |       698.3 |
 
 # Tests and overall estimates
 
@@ -307,8 +314,8 @@ show_table(anova_table, "Type III tests (Satterthwaite degrees of freedom)", dig
 | Effect              | NumDF | DenDF | F value | Pr(\>F) |
 |:--------------------|------:|------:|--------:|:--------|
 | site_year           |     2 |     9 | 13.9904 | 0.002   |
-| treatment           |     2 |    18 |  1.1186 | 0.348   |
-| site_year:treatment |     4 |    18 |  0.5086 | 0.730   |
+| treatment           |     2 |    18 |  1.2449 | 0.312   |
+| site_year:treatment |     4 |    18 |  0.8716 | 0.500   |
 
 Type III tests (Satterthwaite degrees of freedom)
 
@@ -333,11 +340,11 @@ show_table(as.data.frame(confint(emm_treatment)),
            "Overall model-estimated treatment means (kg/ha)")
 ```
 
-| treatment | emmean |    SE |   df | lower.CL | upper.CL |
-|:----------|-------:|------:|-----:|---------:|---------:|
-| RNO       | 5377.9 | 304.7 | 26.7 |   4752.4 |   6003.5 |
-| RIM       | 4811.9 | 304.7 | 26.7 |   4186.4 |   5437.4 |
-| RIC       | 5312.5 | 304.7 | 26.7 |   4687.0 |   5938.1 |
+| treatment | emmean |  SE |   df | lower.CL | upper.CL |
+|:----------|-------:|----:|-----:|---------:|---------:|
+| RNO       | 5279.6 | 298 | 26.4 |   4667.6 |   5891.5 |
+| RIM       | 4811.9 | 298 | 26.4 |   4200.0 |   5423.9 |
+| RIC       | 5410.9 | 298 | 26.4 |   4798.9 |   6022.9 |
 
 Overall model-estimated treatment means (kg/ha)
 
@@ -351,8 +358,8 @@ show_table(planned_results, "Planned comparisons versus RNO (unadjusted, pointwi
 
 | contrast  | estimate |      SE |  df |  lower.CL | upper.CL | t.ratio | p.value |
 |:----------|---------:|--------:|----:|----------:|---------:|--------:|:--------|
-| RIM - RNO | -566.008 | 414.031 |  18 | -1435.854 |  303.838 |  -1.367 | 0.188   |
-| RIC - RNO |  -65.383 | 414.031 |  18 |  -935.229 |  804.463 |  -0.158 | 0.876   |
+| RIM - RNO | -467.658 | 399.043 |  18 | -1306.017 |  370.700 |  -1.172 | 0.256   |
+| RIC - RNO |  131.317 | 399.043 |  18 |  -707.042 |  969.675 |   0.329 | 0.746   |
 
 Planned comparisons versus RNO (unadjusted, pointwise 95% CIs)
 
@@ -479,9 +486,9 @@ ggsave(here("figures", "mulch_biomass", "site_year_raw_means.png"),
 # Results summary
 
 The site-year effect was significant (p = 0.002), but treatment (p =
-0.348) and the treatment × site-year interaction (p = 0.73) were not
-significant. The planned RIM–RNO contrast was -566 kg/ha (unadjusted
-pointwise 95% CI: -1436 to 304 kg/ha; p = 0.188). This single
+0.312) and the treatment × site-year interaction (p = 0.5) were not
+significant. The planned RIM–RNO contrast was -468 kg/ha (unadjusted
+pointwise 95% CI: -1306 to 371 kg/ha; p = 0.256). This single
 post-treatment sampling occasion does not directly quantify biomass lost
 through mowing or cultivation.
 
@@ -575,18 +582,18 @@ show_table(mulch_zone_summary,
 
 | site_year | sampling_zone | treatment |   n |   mean |     sd |    se |
 |:----------|:--------------|:----------|----:|-------:|-------:|------:|
-| O2E_2024  | In-row        | RNO       |   4 | 1759.8 |   76.5 |  38.2 |
+| O2E_2024  | In-row        | RNO       |   4 | 1673.8 |  245.6 | 122.8 |
 | O2E_2024  | In-row        | RIM       |   4 | 1176.6 |  169.3 |  84.6 |
-| O2E_2024  | In-row        | RIC       |   4 | 1336.0 |  349.4 | 174.7 |
-| O2E_2024  | Inter-row     | RNO       |   4 | 4923.3 |  847.7 | 423.9 |
+| O2E_2024  | In-row        | RIC       |   4 | 1422.0 |  380.8 | 190.4 |
+| O2E_2024  | Inter-row     | RNO       |   4 | 4965.9 |  834.8 | 417.4 |
 | O2E_2024  | Inter-row     | RIM       |   4 | 4426.2 |  968.5 | 484.2 |
-| O2E_2024  | Inter-row     | RIC       |   4 | 4496.3 |  585.5 | 292.8 |
-| O2W_2024  | In-row        | RNO       |   4 |  703.8 |  328.0 | 164.0 |
+| O2E_2024  | Inter-row     | RIC       |   4 | 4453.7 |  557.9 | 279.0 |
+| O2W_2024  | In-row        | RNO       |   4 |  840.9 |  320.0 | 160.0 |
 | O2W_2024  | In-row        | RIM       |   4 |  846.7 |  159.4 |  79.7 |
-| O2W_2024  | In-row        | RIC       |   4 | 1123.0 |  279.3 | 139.7 |
-| O2W_2024  | Inter-row     | RNO       |   4 | 2948.9 |  932.6 | 466.3 |
+| O2W_2024  | In-row        | RIC       |   4 |  985.9 |  431.7 | 215.8 |
+| O2W_2024  | Inter-row     | RNO       |   4 | 2560.2 | 1311.7 | 655.8 |
 | O2W_2024  | Inter-row     | RIM       |   4 | 2611.1 |  270.4 | 135.2 |
-| O2W_2024  | Inter-row     | RIC       |   4 | 3070.9 | 1281.8 | 640.9 |
+| O2W_2024  | Inter-row     | RIC       |   4 | 3459.6 |  512.9 | 256.4 |
 
 2024 in-row and inter-row contributions to mulch biomass (kg/ha)
 
