@@ -176,7 +176,7 @@ show_table(
 
 | input                                 | MD5                              |
 |:--------------------------------------|:---------------------------------|
-| data/processed/combined_processed.rds | 217fbf0aa2d75c95b9463ee4a0f0bbb8 |
+| data/processed/combined_processed.rds | 47c3f8580412ddc012033b8fe3b4dc58 |
 
 Processed-data provenance
 
@@ -318,14 +318,14 @@ show_table(
 | V_2023    | RIC       |       4 |       5167.6 |     1056.0 |
 | V_2023    | TIM       |       4 |       5072.6 |     1072.4 |
 | V_2023    | TIC       |       4 |       5637.2 |      883.0 |
-| O2E_2024  | RNO       |       4 |       8364.9 |      741.7 |
+| O2E_2024  | RNO       |       4 |       8570.2 |      693.2 |
 | O2E_2024  | RIM       |       4 |       8061.0 |      445.9 |
-| O2E_2024  | RIC       |       4 |       8444.7 |      939.2 |
+| O2E_2024  | RIC       |       4 |       8239.4 |      939.7 |
 | O2E_2024  | TIM       |       4 |       9086.5 |      429.0 |
 | O2E_2024  | TIC       |       4 |       8878.4 |      120.2 |
-| O2W_2024  | RNO       |       4 |       7976.3 |      755.6 |
+| O2W_2024  | RNO       |       4 |       7791.9 |     1047.3 |
 | O2W_2024  | RIM       |       4 |       7593.6 |      426.1 |
-| O2W_2024  | RIC       |       4 |       7468.9 |      964.6 |
+| O2W_2024  | RIC       |       4 |       7653.3 |      750.7 |
 | O2W_2024  | TIM       |       4 |       9261.5 |      754.3 |
 | O2W_2024  | TIC       |       4 |       9544.9 |      682.1 |
 
@@ -396,8 +396,6 @@ biomass_model_full <- lmerTest::lmer(
 )
 ```
 
-    ## boundary (singular) fit: see help('isSingular')
-
 # Evaluate random-effects structure
 
 The initial model estimated the additional block-level variance at zero
@@ -416,9 +414,9 @@ show_table(
 
 | component    | variance |    SD |
 |:-------------|---------:|------:|
-| main_plot_id | 215890.5 | 464.6 |
-| block_id     |      0.0 |   0.0 |
-| Residual     | 313585.5 | 560.0 |
+| main_plot_id | 212015.3 | 460.5 |
+| block_id     |      0.0 |   0.1 |
+| Residual     | 323488.4 | 568.8 |
 
 Variance components for initial biomass model
 
@@ -426,7 +424,7 @@ Variance components for initial biomass model
 cat("Initial model singular:", lme4::isSingular(biomass_model_full), "\n")
 ```
 
-    ## Initial model singular: TRUE
+    ## Initial model singular: FALSE
 
 ``` r
 biomass_model <- lmerTest::lmer(
@@ -488,11 +486,11 @@ show_table(
 
 | treatment | full_mean | full_SE | full_df | simple_mean | simple_SE | simple_df | mean_difference | SE_difference |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| RNO | 7024.25 | 210.05 | 35.88 | 7024.25 | 210.05 | 35.88 | 0 | 0 |
-| RIM | 6735.67 | 210.05 | 35.88 | 6735.67 | 210.05 | 35.88 | 0 | 0 |
-| RIC | 7027.07 | 210.05 | 35.88 | 7027.07 | 210.05 | 35.88 | 0 | 0 |
-| TIM | 7806.88 | 210.05 | 35.88 | 7806.88 | 210.05 | 35.88 | 0 | 0 |
-| TIC | 8020.17 | 210.05 | 35.88 | 8020.17 | 210.05 | 35.88 | 0 | 0 |
+| RNO | 7031.20 | 211.25 | 36.3 | 7031.20 | 211.25 | 36.3 | 0 | 0 |
+| RIM | 6735.67 | 211.25 | 36.3 | 6735.67 | 211.25 | 36.3 | 0 | 0 |
+| RIC | 7020.12 | 211.25 | 36.3 | 7020.12 | 211.25 | 36.3 | 0 | 0 |
+| TIM | 7806.88 | 211.25 | 36.3 | 7806.87 | 211.25 | 36.3 | 0 | 0 |
+| TIC | 8020.17 | 211.25 | 36.3 | 8020.17 | 211.25 | 36.3 | 0 | 0 |
 
 Treatment EMM sensitivity to the random-effects structure (kg/ha)
 
@@ -520,16 +518,16 @@ show_table(
 
 | contrast | full_estimate | full_SE | full_df | full_p | simple_estimate | simple_SE | simple_df | simple_p | estimate_difference | SE_difference |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| RNO - RIM | 288.5833 | 228.6137 | 27.3281 | 0.2175 | 288.5833 | 228.6137 | 27.3281 | 0.2175 | 0 | 0 |
-| RNO - RIC | -2.8167 | 228.6137 | 27.3281 | 0.9903 | -2.8167 | 228.6137 | 27.3281 | 0.9903 | 0 | 0 |
-| RNO - TIM | -782.6250 | 297.0623 | 35.8791 | 0.0124 | -782.6250 | 297.0623 | 35.8791 | 0.0124 | 0 | 0 |
-| RNO - TIC | -995.9167 | 297.0623 | 35.8791 | 0.0019 | -995.9167 | 297.0623 | 35.8791 | 0.0019 | 0 | 0 |
-| RIM - RIC | -291.4000 | 228.6137 | 27.3281 | 0.2132 | -291.4000 | 228.6137 | 27.3281 | 0.2132 | 0 | 0 |
-| RIM - TIM | -1071.2083 | 297.0623 | 35.8791 | 0.0009 | -1071.2083 | 297.0623 | 35.8791 | 0.0009 | 0 | 0 |
-| RIM - TIC | -1284.5000 | 297.0623 | 35.8791 | 0.0001 | -1284.5000 | 297.0623 | 35.8791 | 0.0001 | 0 | 0 |
-| RIC - TIM | -779.8083 | 297.0623 | 35.8791 | 0.0126 | -779.8083 | 297.0623 | 35.8791 | 0.0126 | 0 | 0 |
-| RIC - TIC | -993.1000 | 297.0623 | 35.8791 | 0.0019 | -993.1000 | 297.0623 | 35.8791 | 0.0019 | 0 | 0 |
-| TIM - TIC | -213.2917 | 228.6137 | 27.3281 | 0.3590 | -213.2917 | 228.6137 | 27.3281 | 0.3590 | 0 | 0 |
+| RNO - RIM | 295.5333 | 232.1954 | 27.3466 | 0.2138 | 295.5333 | 232.1925 | 27.3471 | 0.2138 | 0 | -0.0029 |
+| RNO - RIC | 11.0833 | 232.1954 | 27.3466 | 0.9623 | 11.0833 | 232.1925 | 27.3471 | 0.9623 | 0 | -0.0029 |
+| RNO - TIM | -775.6750 | 298.7484 | 36.3026 | 0.0135 | -775.6750 | 298.7507 | 36.3007 | 0.0135 | 0 | 0.0023 |
+| RNO - TIC | -988.9667 | 298.7484 | 36.3026 | 0.0021 | -988.9667 | 298.7507 | 36.3007 | 0.0021 | 0 | 0.0023 |
+| RIM - RIC | -284.4500 | 232.1954 | 27.3466 | 0.2310 | -284.4500 | 232.1925 | 27.3471 | 0.2310 | 0 | -0.0029 |
+| RIM - TIM | -1071.2083 | 298.7484 | 36.3026 | 0.0010 | -1071.2083 | 298.7507 | 36.3007 | 0.0010 | 0 | 0.0023 |
+| RIM - TIC | -1284.5000 | 298.7484 | 36.3026 | 0.0001 | -1284.5000 | 298.7507 | 36.3007 | 0.0001 | 0 | 0.0023 |
+| RIC - TIM | -786.7583 | 298.7484 | 36.3026 | 0.0123 | -786.7583 | 298.7507 | 36.3007 | 0.0123 | 0 | 0.0023 |
+| RIC - TIC | -1000.0500 | 298.7484 | 36.3026 | 0.0019 | -1000.0500 | 298.7507 | 36.3007 | 0.0019 | 0 | 0.0023 |
+| TIM - TIC | -213.2917 | 232.1954 | 27.3466 | 0.3663 | -213.2917 | 232.1925 | 27.3471 | 0.3663 | 0 | -0.0029 |
 
 Pairwise treatment-contrast sensitivity (kg/ha; unadjusted p-values)
 
@@ -554,8 +552,8 @@ show_table(sensitivity_decisions, "Changes in pairwise decisions at α = 0.05", 
 Changes in pairwise decisions at α = 0.05
 
 The initial model’s estimated block variance was 0.0. Dropping that
-intercept changes pooled treatment means by at most 9.09e-12 kg/ha and
-pairwise contrast SEs by at most 1.19e-05 kg/ha. There are 0 changed
+intercept changes pooled treatment means by at most 2.73e-12 kg/ha and
+pairwise contrast SEs by at most 2.92e-03 kg/ha. There are 0 changed
 decisions across the two comparison procedures. These checks assess
 numerical stability, not whether blocking was unnecessary in the design.
 EMMs are compared using means, SEs, and degrees of freedom; p-values
@@ -587,8 +585,8 @@ show_table(
 
 | component    | variance |    SD |
 |:-------------|---------:|------:|
-| main_plot_id | 215890.6 | 464.6 |
-| Residual     | 313585.4 | 560.0 |
+| main_plot_id | 212031.7 | 460.5 |
+| Residual     | 323480.2 | 568.8 |
 
 Variance components for soybean biomass (kg/ha)
 
@@ -679,9 +677,9 @@ show_table(
 
 | term                |   Sum Sq |    Mean Sq | NumDF |  DenDF | F value | Pr(\>F) |
 |:--------------------|---------:|-----------:|------:|-------:|--------:|--------:|
-| treatment           |  6208297 |  1552074.2 |     4 | 33.409 |   4.949 |   0.003 |
-| site_year           | 56554818 | 28277409.1 |     2 | 17.484 |  90.174 |   0.000 |
-| treatment:site_year |  3131650 |   391456.3 |     8 | 33.409 |   1.248 |   0.303 |
+| treatment           |  6370908 |  1592727.0 |     4 | 33.429 |   4.924 |   0.003 |
+| site_year           | 58348567 | 29174283.3 |     2 | 17.483 |  90.189 |   0.000 |
+| treatment:site_year |  2906749 |   363343.6 |     8 | 33.429 |   1.123 |   0.373 |
 
 Type III ANOVA for soybean biomass
 
@@ -690,9 +688,9 @@ readr::write_csv(as.data.frame(biomass_anova) |> tibble::rownames_to_column("ter
                  file.path(tab_dir, "primary_model_anova.csv"))
 ```
 
-The management-system test gave F = 4.949 (p = 0.003), and the site-year
-test gave F = 90.174 (p \< 0.001). The interaction gave F = 1.248 (p =
-0.303). A nonsignificant interaction does not establish identical system
+The management-system test gave F = 4.924 (p = 0.003), and the site-year
+test gave F = 90.189 (p \< 0.001). The interaction gave F = 1.123 (p =
+0.373). A nonsignificant interaction does not establish identical system
 effects. The interaction remains in the model regardless of this test.
 
 # Estimated marginal means
@@ -718,11 +716,11 @@ show_table(
 
 | treatment | emmean |    SE |   df | lower.CL | upper.CL |
 |:----------|-------:|------:|-----:|---------:|---------:|
-| RNO       | 7024.3 | 210.1 | 35.9 |   6598.2 |   7450.3 |
-| RIM       | 6735.7 | 210.1 | 35.9 |   6309.6 |   7161.7 |
-| RIC       | 7027.1 | 210.1 | 35.9 |   6601.0 |   7453.1 |
-| TIM       | 7806.9 | 210.1 | 35.9 |   7380.8 |   8232.9 |
-| TIC       | 8020.2 | 210.1 | 35.9 |   7594.1 |   8446.2 |
+| RNO       | 7031.2 | 211.2 | 36.3 |   6602.9 |   7459.5 |
+| RIM       | 6735.7 | 211.2 | 36.3 |   6307.4 |   7164.0 |
+| RIC       | 7020.1 | 211.2 | 36.3 |   6591.8 |   7448.4 |
+| TIM       | 7806.9 | 211.2 | 36.3 |   7378.6 |   8235.2 |
+| TIC       | 8020.2 | 211.2 | 36.3 |   7591.9 |   8448.5 |
 
 Estimated marginal mean soybean biomass by management system (kg/ha)
 
@@ -747,9 +745,9 @@ show_table(biomass_cell_table, "Model-estimated treatment means ± SE within sit
 
 | site_year            | RNO        | RIM        | RIC        | TIM        | TIC        |
 |:---------------------|:-----------|:-----------|:-----------|:-----------|:-----------|
-| 2023 – Field V       | 4732 ± 364 | 4552 ± 364 | 5168 ± 364 | 5073 ± 364 | 5637 ± 364 |
-| 2024 – Field O2 East | 8365 ± 364 | 8061 ± 364 | 8445 ± 364 | 9087 ± 364 | 8878 ± 364 |
-| 2024 – Field O2 West | 7976 ± 364 | 7594 ± 364 | 7469 ± 364 | 9262 ± 364 | 9545 ± 364 |
+| 2023 – Field V       | 4732 ± 366 | 4552 ± 366 | 5168 ± 366 | 5073 ± 366 | 5637 ± 366 |
+| 2024 – Field O2 East | 8570 ± 366 | 8061 ± 366 | 8239 ± 366 | 9086 ± 366 | 8878 ± 366 |
+| 2024 – Field O2 West | 7792 ± 366 | 7594 ± 366 | 7653 ± 366 | 9261 ± 366 | 9545 ± 366 |
 
 Model-estimated treatment means ± SE within site-year (kg/ha)
 
@@ -789,9 +787,9 @@ show_table(biomass_targeted_table,
 
 | contrast  | estimate |      SE |     df | lower.CL | upper.CL | t.ratio | p.value |
 |:----------|---------:|--------:|-------:|---------:|---------:|--------:|--------:|
-| TIC - TIM |  213.292 | 228.614 | 27.328 | -255.522 |  682.105 |   0.933 |   0.359 |
-| RIM - RNO | -288.583 | 228.614 | 27.328 | -757.397 |  180.230 |  -1.262 |   0.218 |
-| RIC - RNO |    2.817 | 228.614 | 27.328 | -465.997 |  471.630 |   0.012 |   0.990 |
+| TIC - TIM |  213.292 | 232.193 | 27.347 | -262.845 |  689.429 |   0.919 |   0.366 |
+| RIM - RNO | -295.533 | 232.193 | 27.347 | -771.670 |  180.604 |  -1.273 |   0.214 |
+| RIC - RNO |  -11.083 | 232.193 | 27.347 | -487.220 |  465.054 |  -0.048 |   0.962 |
 
 Hypothesis-aligned soybean biomass comparisons (unadjusted)
 
@@ -827,16 +825,16 @@ show_table(
 
 | contrast  |  estimate |      SE |     df | t.ratio | p.value |
 |:----------|----------:|--------:|-------:|--------:|--------:|
-| RNO - RIM |   288.583 | 228.614 | 27.328 |   1.262 |   0.218 |
-| RNO - RIC |    -2.817 | 228.614 | 27.328 |  -0.012 |   0.990 |
-| RNO - TIM |  -782.625 | 297.062 | 35.879 |  -2.635 |   0.012 |
-| RNO - TIC |  -995.917 | 297.062 | 35.879 |  -3.353 |   0.002 |
-| RIM - RIC |  -291.400 | 228.614 | 27.328 |  -1.275 |   0.213 |
-| RIM - TIM | -1071.208 | 297.062 | 35.879 |  -3.606 |   0.001 |
-| RIM - TIC | -1284.500 | 297.062 | 35.879 |  -4.324 |   0.000 |
-| RIC - TIM |  -779.808 | 297.062 | 35.879 |  -2.625 |   0.013 |
-| RIC - TIC |  -993.100 | 297.062 | 35.879 |  -3.343 |   0.002 |
-| TIM - TIC |  -213.292 | 228.614 | 27.328 |  -0.933 |   0.359 |
+| RNO - RIM |   295.533 | 232.193 | 27.347 |   1.273 |   0.214 |
+| RNO - RIC |    11.083 | 232.193 | 27.347 |   0.048 |   0.962 |
+| RNO - TIM |  -775.675 | 298.751 | 36.301 |  -2.596 |   0.014 |
+| RNO - TIC |  -988.967 | 298.751 | 36.301 |  -3.310 |   0.002 |
+| RIM - RIC |  -284.450 | 232.193 | 27.347 |  -1.225 |   0.231 |
+| RIM - TIM | -1071.208 | 298.751 | 36.301 |  -3.586 |   0.001 |
+| RIM - TIC | -1284.500 | 298.751 | 36.301 |  -4.300 |   0.000 |
+| RIC - TIM |  -786.758 | 298.751 | 36.301 |  -2.633 |   0.012 |
+| RIC - TIC | -1000.050 | 298.751 | 36.301 |  -3.347 |   0.002 |
+| TIM - TIC |  -213.292 | 232.193 | 27.347 |  -0.919 |   0.366 |
 
 Fisher’s LSD comparisons among management systems (kg/ha)
 
@@ -865,11 +863,11 @@ show_table(
 
 |     | treatment | emmean |    SE | .group |
 |:----|:----------|-------:|------:|:-------|
-| 2   | TIC       | 8020.2 | 210.1 | a      |
-| 1   | TIM       | 7806.9 | 210.1 | a      |
-| 3   | RIC       | 7027.1 | 210.1 | b      |
-| 4   | RNO       | 7024.3 | 210.1 | b      |
-| 5   | RIM       | 6735.7 | 210.1 | b      |
+| 2   | TIC       | 8020.2 | 211.2 | a      |
+| 3   | TIM       | 7806.9 | 211.2 | a      |
+| 1   | RNO       | 7031.2 | 211.2 | b      |
+| 4   | RIC       | 7020.1 | 211.2 | b      |
+| 5   | RIM       | 6735.7 | 211.2 | b      |
 
 Fisher’s LSD groupings for soybean crop biomass
 
@@ -915,9 +913,9 @@ show_table(
 
 | treatment |   n | mean_biomass | sd_biomass | se_biomass | .group |
 |:----------|----:|-------------:|-----------:|-----------:|:-------|
-| RNO       |  12 |       7024.2 |     1808.7 |      522.1 | b      |
+| RNO       |  12 |       7031.2 |     1869.7 |      539.7 | b      |
 | RIM       |  12 |       6735.7 |     1666.6 |      481.1 | b      |
-| RIC       |  12 |       7027.1 |     1690.4 |      488.0 | b      |
+| RIC       |  12 |       7020.1 |     1622.6 |      468.4 | b      |
 | TIM       |  12 |       7806.9 |     2145.3 |      619.3 | a      |
 | TIC       |  12 |       8020.2 |     1876.6 |      541.7 | a      |
 
@@ -1095,9 +1093,9 @@ show_table(
 
 | contrast            |  estimate |      SE |     df | t.ratio | p.value |
 |:--------------------|----------:|--------:|-------:|--------:|--------:|
-| V_2023 - O2E_2024   | -3534.830 | 295.787 | 17.484 | -11.951 |   0.000 |
-| V_2023 - O2W_2024   | -3336.745 | 295.787 | 17.484 | -11.281 |   0.000 |
-| O2E_2024 - O2W_2024 |   198.085 | 295.787 | 17.484 |   0.670 |   0.512 |
+| V_2023 - O2E_2024   | -3534.830 | 295.764 | 17.483 | -11.952 |   0.000 |
+| V_2023 - O2W_2024   | -3336.745 | 295.764 | 17.483 | -11.282 |   0.000 |
+| O2E_2024 - O2W_2024 |   198.085 | 295.764 | 17.483 |   0.670 |   0.512 |
 
 Fisher’s LSD comparisons among site-years (kg/ha)
 
@@ -1237,10 +1235,10 @@ ggsave(
 Across the three observed site-years, soybean crop biomass differed
 among the five management systems (p = 0.003) and among site-years (p \<
 0.001). There was no statistically significant treatment-by-site-year
-interaction (p = 0.303), but the model retains it to estimate system
+interaction (p = 0.373), but the model retains it to estimate system
 means within individual site-years.
 
-Estimated means were RNO: 7,024; RIM: 6,736; RIC: 7,027; TIM: 7,807;
+Estimated means were RNO: 7,031; RIM: 6,736; RIC: 7,020; TIM: 7,807;
 TIC: 8,020 kg/ha. The tilled systems generally had higher biomass than
 the roller-crimped systems. Fisher’s LSD detected differences in 6 of
 the ten pairwise management-system comparisons. The three
@@ -1302,8 +1300,8 @@ show_table(variance_comparison |>
 
 | model            | Model |  df |     AIC |     BIC |   logLik | Test   | L.Ratio | p-value |
 |:-----------------|------:|----:|--------:|--------:|---------:|:-------|--------:|--------:|
-| variance_equal   |     1 |  17 | 790.528 | 821.241 | -378.264 |        |      NA |      NA |
-| variance_by_year |     2 |  19 | 792.594 | 826.921 | -377.297 | 1 vs 2 |   1.933 |    0.38 |
+| variance_equal   |     1 |  17 | 791.377 | 822.090 | -378.688 |        |      NA |      NA |
+| variance_by_year |     2 |  19 | 793.435 | 827.762 | -377.718 | 1 vs 2 |   1.942 |   0.379 |
 
 Common versus site-year-specific residual variance (REML)
 
@@ -1320,8 +1318,8 @@ show_table(
 | site_year            | residual_SD_ratio |
 |:---------------------|------------------:|
 | 2023 – Field V       |             1.000 |
-| 2024 – Field O2 East |             0.682 |
-| 2024 – Field O2 West |             0.701 |
+| 2024 – Field O2 East |             0.649 |
+| 2024 – Field O2 West |             0.775 |
 
 Residual SD ratios relative to 2023 Field V
 
@@ -1354,16 +1352,16 @@ show_table(variance_sensitivity,
 
 | contrast | common_estimate | common_SE | common_df | common_p | unequal_estimate | unequal_SE | unequal_df | unequal_p |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
-| RNO - RIM | 288.5833 | 228.6143 | 24 | 0.2190 | 288.5833 | 229.8074 | 24 | 0.2213 |
-| RNO - RIC | -2.8167 | 228.6143 | 24 | 0.9903 | -2.8167 | 229.8074 | 24 | 0.9903 |
-| RNO - TIM | -782.6250 | 297.0618 | 24 | 0.0145 | -782.6250 | 296.0916 | 24 | 0.0142 |
-| RNO - TIC | -995.9167 | 297.0618 | 24 | 0.0026 | -995.9167 | 296.0916 | 24 | 0.0026 |
-| RIM - RIC | -291.4000 | 228.6143 | 24 | 0.2146 | -291.4000 | 229.8074 | 24 | 0.2170 |
-| RIM - TIM | -1071.2083 | 297.0618 | 24 | 0.0014 | -1071.2083 | 296.0916 | 24 | 0.0014 |
-| RIM - TIC | -1284.5000 | 297.0618 | 24 | 0.0002 | -1284.5000 | 296.0916 | 24 | 0.0002 |
-| RIC - TIM | -779.8083 | 297.0618 | 24 | 0.0148 | -779.8083 | 296.0916 | 24 | 0.0146 |
-| RIC - TIC | -993.1000 | 297.0618 | 24 | 0.0027 | -993.1000 | 296.0916 | 24 | 0.0026 |
-| TIM - TIC | -213.2917 | 228.6143 | 24 | 0.3601 | -213.2917 | 229.8074 | 24 | 0.3626 |
+| RNO - RIM | 295.5333 | 232.1931 | 24 | 0.2153 | 295.5333 | 234.6705 | 24 | 0.2200 |
+| RNO - RIC | 11.0833 | 232.1931 | 24 | 0.9623 | 11.0833 | 234.6705 | 24 | 0.9627 |
+| RNO - TIM | -775.6750 | 298.7503 | 24 | 0.0158 | -775.6750 | 296.6945 | 24 | 0.0152 |
+| RNO - TIC | -988.9667 | 298.7503 | 24 | 0.0029 | -988.9667 | 296.6945 | 24 | 0.0028 |
+| RIM - RIC | -284.4500 | 232.1931 | 24 | 0.2324 | -284.4500 | 234.6705 | 24 | 0.2373 |
+| RIM - TIM | -1071.2083 | 298.7503 | 24 | 0.0015 | -1071.2083 | 296.6945 | 24 | 0.0014 |
+| RIM - TIC | -1284.5000 | 298.7503 | 24 | 0.0002 | -1284.5000 | 296.6945 | 24 | 0.0002 |
+| RIC - TIM | -786.7583 | 298.7503 | 24 | 0.0146 | -786.7583 | 296.6945 | 24 | 0.0140 |
+| RIC - TIC | -1000.0500 | 298.7503 | 24 | 0.0027 | -1000.0500 | 296.6945 | 24 | 0.0025 |
+| TIM - TIC | -213.2917 | 232.1931 | 24 | 0.3674 | -213.2917 | 234.6705 | 24 | 0.3724 |
 
 Pooled contrast sensitivity to residual variance (kg/ha; unadjusted
 p-values)
@@ -1384,17 +1382,17 @@ show_table(variance_cell_se, "Range of treatment-mean SEs within each site-year 
 
 | site_year            | model                          | min_SE | max_SE |
 |:---------------------|:-------------------------------|-------:|-------:|
-| 2023 – Field V       | Common residual variance       |  363.8 |  363.8 |
-| 2023 – Field V       | Residual variance by site-year |  416.9 |  416.9 |
-| 2024 – Field O2 East | Common residual variance       |  363.8 |  363.8 |
-| 2024 – Field O2 East | Residual variance by site-year |  329.8 |  329.8 |
-| 2024 – Field O2 West | Common residual variance       |  363.8 |  363.8 |
-| 2024 – Field O2 West | Residual variance by site-year |  334.6 |  334.6 |
+| 2023 – Field V       | Common residual variance       |  365.9 |  365.9 |
+| 2023 – Field V       | Residual variance by site-year |  414.8 |  414.8 |
+| 2024 – Field O2 East | Common residual variance       |  365.9 |  365.9 |
+| 2024 – Field O2 East | Residual variance by site-year |  317.9 |  317.9 |
+| 2024 – Field O2 West | Common residual variance       |  365.9 |  365.9 |
+| 2024 – Field O2 West | Residual variance by site-year |  350.7 |  350.7 |
 
 Range of treatment-mean SEs within each site-year (kg/ha)
 
-The residual-variance comparison gave p = 0.380; AIC was 790.53 for
-common variance and 792.59 for unequal variance. There were 0 changed
+The residual-variance comparison gave p = 0.379; AIC was 791.38 for
+common variance and 793.44 for unequal variance. There were 0 changed
 pooled LSD decisions between these two sensitivity fits. Their
 unadjusted p-values use nlme/emmeans containment degrees of freedom
 rather than the primary model’s Satterthwaite approximation; compare
