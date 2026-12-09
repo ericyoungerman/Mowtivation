@@ -1,0 +1,280 @@
+---
+title: "Repeated weed assessments"
+output:
+  github_document:
+    toc: true
+  html_document:
+    toc: true
+    self_contained: true
+    code_folding: hide
+always_allow_html: true
+---
+
+# Question and experimental design
+
+How did observed total weed cover change across paired pre- and post-management
+assessments, and how did these patterns vary by management system, event,
+site-year, and in-row versus inter-row zone?
+
+This descriptive analysis uses the validated repeated-assessment datasets.
+The split-plot randomized complete block design included four blocks in each
+of three site-years. The two permanent quadrats (A and B) and their two zones
+are subsamples of each management subplot, not independent experimental units.
+Treatments are classified by management **as implemented**.
+
+Pre/post changes are differences in visually estimated **total weed cover**
+(percentage points), not proportional reductions in abundance or evidence of
+individual-plant mortality, survival, or regrowth. Assessment intervals vary
+among events, so no daily rates or elapsed-time adjustments are calculated.
+Only physically matched, complete quadrats are used in the paired analysis.
+Unpaired observations remain available for later seasonal descriptions.
+This document contains no statistical models, hypothesis tests, or compact
+letter displays.
+
+This first version addresses paired cover responses. Seasonal recorded grass
+dominance and species-specific heights will be considered separately after the
+cover summaries have been reviewed.
+
+# Setup
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE, error = FALSE)
+```
+
+```{r packages}
+library(tidyverse)
+library(here)
+library(WrensBookshelf)
+
+treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+experiment_labels <- c(V_2023 = "2023 – Field V",
+                       O2E_2024 = "2024 – Field O2 East",
+                       O2W_2024 = "2024 – Field O2 West")
+zone_labels <- c(in_row = "In-row", inter_row = "Inter-row")
+treatment_colors <- setNames(
+  WrensBookshelf::WB_brewer(name = "WhatWellBuild", n = 5, type = "discrete"),
+  treatment_levels
+)
+theme_set(theme_classic(base_size = 16))
+
+fig_dir <- here("figures", "repeated_weed_assessments")
+tab_dir <- here("output", "tables", "repeated_weed_assessments")
+dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(tab_dir, recursive = TRUE, showWarnings = FALSE)
+
+show_table <- function(x, caption, digits = 1) {
+  knitr::kable(x, caption = caption, digits = digits)
+}
+export_table <- function(x, name) {
+  readr::write_csv(x, file.path(tab_dir, paste0(name, ".csv")))
+}
+export_fig <- function(p, name, width = 12, height = 7) {
+  ggplot2::ggsave(file.path(fig_dir, paste0(name, ".png")), p,
+                  width = width, height = height, units = "in", dpi = 300,
+                  bg = "white")
+}
+se <- function(x) {
+  if (sum(!is.na(x)) > 1L) sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x))) else NA_real_
+}
+standardize <- function(x) x |>
+  mutate(site_year = factor(site_year, levels = names(experiment_labels)),
+         treatment = factor(treatment, levels = treatment_levels),
+         block = as.integer(as.character(block)),
+         plot = as.integer(as.character(plot)),
+         zone = factor(zone, levels = names(zone_labels)))
+```
+
+# Import and validate
+
+The `roles` table retains event-specific pre/post designations. The `cover`
+table contains **unique dated sampling occasions**; an occasion serving as
+post for one event and pre for the next appears only once there.
+
+```{r import}
+processed_dir <- here("data", "processed")
+paths <- file.path(processed_dir,
+                   c("repeated_weed_cover.rds",
+                     "repeated_weed_species.rds",
+                     "repeated_weed_assessment_roles.rds"))
+stopifnot(all(file.exists(paths)))
+show_table(tibble(file = basename(paths), md5 = unname(tools::md5sum(paths))),
+           "Processed repeated-assessment files")
+
+cover <- readRDS(paths[1]) |> standardize()
+species <- readRDS(paths[2]) |> standardize()
+roles <- readRDS(paths[3]) |> standardize()
+stopifnot(nrow(cover) == 648L, nrow(species) == 765L,
+          nrow(roles) == 784L,
+          !anyDuplicated(cover$assessment_id),
+          !anyDuplicated(species[c("assessment_id", "species")]),
+          all(species$assessment_id %in% cover$assessment_id),
+          all(na.omit(cover$weed_cover_pct) >= 0),
+          all(na.omit(cover$weed_cover_pct) <= 100),
+          all(!is.na(roles$treatment)),
+          all(roles$assessment_timing %in% c("pre", "post")))
+
+show_table(
+  cover |>
+    group_by(site_year) |>
+    summarise(n_occasions = n(), n_plots = n_distinct(plot_id),
+              n_missing_cover = sum(is.na(weed_cover_pct)), .groups = "drop"),
+  "Unique repeated cover assessments by site-year"
+)
+```
+
+# Physically matched pre/post weed cover
+
+Match by site-year, block, physical plot, quadrat, zone, management event, and
+pre/post role. Use the **eligible** roles established in data preparation,
+which exclude known RIC/RNO deviations and the August 1, 2023 RIC assessment
+that was not the intended pre-cultivation baseline. For a complete pair, both
+numeric covers and dates must be present and the visits must bracket the
+recorded management date. Only quadrats with valid pairs in **both** zones
+enter the analysis. No missing visits are reconstructed.
+
+```{r pair-cover}
+pair_keys <- c("site_year", "block", "plot", "treatment", "quadrat", "zone",
+               "event_number")
+
+eligible_roles <- roles |>
+  filter(pair_eligible) |>
+  select(all_of(pair_keys), assessment_timing, date, management_date,
+         weed_cover_pct)
+
+stopifnot(!anyDuplicated(eligible_roles[c(pair_keys, "assessment_timing")]))
+
+zone_pairs <- eligible_roles |>
+  tidyr::pivot_wider(names_from = assessment_timing,
+                     values_from = c(date, weed_cover_pct)) |>
+  mutate(complete_pair = !is.na(date_pre) & !is.na(date_post) &
+           !is.na(weed_cover_pct_pre) & !is.na(weed_cover_pct_post) &
+           date_pre <= management_date & date_post >= management_date &
+           date_pre < date_post)
+
+# Require two complete zones per quadrat-event.
+complete_quadrats <- zone_pairs |>
+  group_by(site_year, block, plot, treatment, quadrat, event_number) |>
+  summarise(n_complete_zones = n_distinct(zone[complete_pair]),
+            .groups = "drop") |>
+  filter(n_complete_zones == 2L) |>
+  select(-n_complete_zones)
+
+paired_cover <- zone_pairs |>
+  inner_join(complete_quadrats,
+             by = c("site_year", "block", "plot", "treatment", "quadrat", "event_number")) |>
+  filter(complete_pair) |>
+  mutate(change_pp = weed_cover_pct_post - weed_cover_pct_pre)
+
+stopifnot(nrow(complete_quadrats) == 168L,
+          nrow(paired_cover) == 336L,
+          all(count(paired_cover, site_year, block, plot, quadrat,
+                    treatment, event_number)$n == 2L),
+          !anyDuplicated(paired_cover[pair_keys]))
+
+pair_counts <- complete_quadrats |>
+  group_by(site_year, treatment, event_number) |>
+  summarise(n_quadrat_pairs = n(),
+            n_plots = n_distinct(plot), .groups = "drop") |>
+  arrange(site_year, treatment, event_number)
+show_table(pair_counts, "Complete matched quadrats and subplots by event")
+export_table(pair_counts, "paired_cover_completeness")
+```
+
+## Subplot-level cover summaries
+
+Average valid quadrats within each subplot-event-zone before describing the
+management-system mean and SE. Pre, post, and change all use the **same matched
+subset**, so mean change equals mean post minus mean pre at the subplot scale.
+Report the contributing subplots and quadrats rather than assuming full
+replication at every event.
+
+```{r paired-summaries}
+subplot_cover <- paired_cover |>
+  group_by(site_year, block, plot, treatment, event_number, zone) |>
+  summarise(n_quadrats = n(),
+            pre_cover_pct = mean(weed_cover_pct_pre),
+            post_cover_pct = mean(weed_cover_pct_post),
+            change_pp = mean(change_pp),
+            .groups = "drop")
+
+stopifnot(all(subplot_cover$n_quadrats %in% c(1L, 2L)),
+          all(abs(subplot_cover$post_cover_pct - subplot_cover$pre_cover_pct -
+                  subplot_cover$change_pp) < 1e-10))
+
+cover_response <- subplot_cover |>
+  group_by(site_year, treatment, event_number, zone) |>
+  summarise(n_plots = n(),
+            n_quadrat_pairs = sum(n_quadrats),
+            mean_pre_pct = mean(pre_cover_pct),
+            se_pre_pct = se(pre_cover_pct),
+            mean_post_pct = mean(post_cover_pct),
+            se_post_pct = se(post_cover_pct),
+            mean_change_pp = mean(change_pp),
+            se_change_pp = se(change_pp),
+            n_plots_declined = sum(change_pp < 0),
+            n_plots_unchanged = sum(change_pp == 0),
+            n_plots_increased = sum(change_pp > 0),
+            .groups = "drop") |>
+  arrange(site_year, treatment, event_number, zone)
+
+show_table(cover_response,
+           "Matched pre/post weed cover and post-minus-pre change (subplot means ± SE)")
+export_table(subplot_cover, "paired_cover_by_subplot_zone")
+export_table(cover_response, "paired_cover_response_by_event_zone")
+```
+
+## Explore changes in weed cover
+
+Positive values represent higher observed cover at the post-assessment;
+negative values represent lower observed cover. Points and error bars
+represent means ± descriptive SE among subplots. These are not tests of a
+management effect. Each event is shown separately, with no assumption that
+timing or intervals are comparable among events.
+
+```{r cover-change-figure, fig.width=12, fig.height=7}
+p_cover_change <- cover_response |>
+  filter(treatment %in% c("RIM", "RIC", "TIM", "TIC")) |>
+  ggplot(aes(x = factor(event_number), y = mean_change_pp,
+             color = treatment, group = treatment)) +
+  geom_hline(yintercept = 0, color = "grey60", linewidth = 0.5) +
+  geom_line(linewidth = 0.7) +
+  geom_errorbar(aes(ymin = mean_change_pp - se_change_pp,
+                    ymax = mean_change_pp + se_change_pp),
+                width = 0.12, linewidth = 0.6) +
+  geom_point(size = 2.8) +
+  facet_grid(zone ~ site_year,
+             labeller = labeller(zone = zone_labels,
+                                 site_year = experiment_labels)) +
+  scale_color_manual(values = treatment_colors, drop = TRUE) +
+  scale_x_discrete(drop = FALSE) +
+  labs(x = "Management event number",
+       y = "Post minus pre weed cover (percentage points)",
+       color = "Management system") +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold"),
+        legend.position = "bottom")
+p_cover_change
+export_fig(p_cover_change, "paired_cover_change_by_event_zone", 12, 7)
+```
+
+# Preliminary interpretation and next steps
+
+Interpret patterns within each site-year, zone, and event, noting the number
+of contributing subplots. Because pre/post cover estimates can vary with
+assessment timing and disturbance, observed changes do not directly measure
+control efficacy or individual weed survival. Field-operation deviations are
+handled by excluding invalid treatment/event pairings rather than treating
+incidental RNO observations as a systematically sampled control.
+
+After reviewing the matched cover results, the next stage is to describe
+grass dominance across **unique** sampling occasions, distinguishing the
+first pre-mowing assessments from later dates. Species-specific summaries
+will be limited to dominant records with sufficient observations and will
+retain the conditional nature of height measurements. The peak weed datasets
+can then be linked by validated spatial identifiers where appropriate.
+
+# R session
+
+```{r session}
+sessionInfo()
+```
