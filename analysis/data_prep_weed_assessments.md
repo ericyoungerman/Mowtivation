@@ -55,7 +55,7 @@ knitr::kable(files |> transmute(site_year, file, md5 = unname(tools::md5sum(path
 | site_year | file | md5 |
 |:---|:---|:---|
 | V_2023 | Pre and Post weed assessments.2023.xlsx | 7bd09f60a1eeb27332eaec6c8f6ff02b |
-| O2E_2024 | Weed assessments.NDgardner.2024.xlsx | 970631e6f2b8c869cf3a47e31a526478 |
+| O2E_2024 | Weed assessments.NDgardner.2024.xlsx | e09391ba91c75e5e844ddc067115b128 |
 | O2W_2024 | Weed assessments.Aroostook.2024.xlsx | 195e8066a778e0e2073244dfed29131e |
 
 # Import and standardize
@@ -403,7 +403,7 @@ knitr::kable(pair_summary)
 | O2E_2024  | RIC       |            1 |               6 |                  3 |
 | O2E_2024  | RIM       |            1 |               8 |                  4 |
 | O2E_2024  | RIM       |            2 |               8 |                  4 |
-| O2E_2024  | TIC       |            1 |               0 |                  0 |
+| O2E_2024  | TIC       |            1 |               8 |                  4 |
 | O2E_2024  | TIC       |            2 |               8 |                  4 |
 | O2E_2024  | TIC       |            3 |               0 |                  0 |
 | O2E_2024  | TIM       |            1 |               8 |                  4 |
@@ -483,8 +483,8 @@ knitr::kable(tibble(dataset = c("cover", "species", "assessment roles"),
 
 | dataset          | n_rows |
 |:-----------------|-------:|
-| cover            |    648 |
-| species          |    765 |
+| cover            |    664 |
+| species          |    779 |
 | assessment roles |    784 |
 
 # R session

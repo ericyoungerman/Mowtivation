@@ -105,7 +105,7 @@ show_table(tibble(file = basename(paths), md5 = unname(tools::md5sum(paths))),
 |:-----------------------------------|:---------------------------------|
 | repeated_weed_cover.rds            | 1f73ed585d0bc93b1a307613c28c9ebb |
 | repeated_weed_species.rds          | 9c0f74b77bb23c340e9245b36ee888c2 |
-| repeated_weed_assessment_roles.rds | e52b646f7d7bf426fad54f0a309bfc5d |
+| repeated_weed_assessment_roles.rds | d334fdb84246fbaeab5cd1d3395109c1 |
 
 Processed repeated-assessment files
 
