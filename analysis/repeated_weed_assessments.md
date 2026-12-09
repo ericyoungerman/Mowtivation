@@ -103,9 +103,9 @@ show_table(tibble(file = basename(paths), md5 = unname(tools::md5sum(paths))),
 
 | file                               | md5                              |
 |:-----------------------------------|:---------------------------------|
-| repeated_weed_cover.rds            | 1f73ed585d0bc93b1a307613c28c9ebb |
-| repeated_weed_species.rds          | 9c0f74b77bb23c340e9245b36ee888c2 |
-| repeated_weed_assessment_roles.rds | d334fdb84246fbaeab5cd1d3395109c1 |
+| repeated_weed_cover.rds            | f032b31ba89404d0e4748ef587d0b85e |
+| repeated_weed_species.rds          | b3016e7689cc8e1131d361e5d8e5b8c9 |
+| repeated_weed_assessment_roles.rds | b5db65183bd4134993bd14514d0c9b09 |
 
 Processed repeated-assessment files
 
@@ -113,7 +113,7 @@ Processed repeated-assessment files
 cover <- readRDS(paths[1]) |> standardize()
 species <- readRDS(paths[2]) |> standardize()
 roles <- readRDS(paths[3]) |> standardize()
-stopifnot(nrow(cover) == 648L, nrow(species) == 765L,
+stopifnot(nrow(cover) == 664L, nrow(species) == 779L,
           nrow(roles) == 784L,
           !anyDuplicated(cover$assessment_id),
           !anyDuplicated(species[c("assessment_id", "species")]),
@@ -135,7 +135,7 @@ show_table(
 | site_year | n_occasions | n_plots | n_missing_cover |
 |:----------|------------:|--------:|----------------:|
 | V_2023    |         280 |      16 |               0 |
-| O2E_2024  |         176 |      17 |               0 |
+| O2E_2024  |         192 |      17 |               0 |
 | O2W_2024  |         192 |      17 |               0 |
 
 Unique repeated cover assessments by site-year
@@ -184,8 +184,8 @@ paired_cover <- zone_pairs |>
   filter(complete_pair) |>
   mutate(change_pp = weed_cover_pct_post - weed_cover_pct_pre)
 
-stopifnot(nrow(complete_quadrats) == 168L,
-          nrow(paired_cover) == 336L,
+stopifnot(nrow(complete_quadrats) == 176L,
+          nrow(paired_cover) == 352L,
           all(count(paired_cover, site_year, block, plot, quadrat,
                     treatment, event_number)$n == 2L),
           !anyDuplicated(paired_cover[pair_keys]))
@@ -214,6 +214,7 @@ show_table(pair_counts, "Complete matched quadrats and subplots by event")
 | O2E_2024  | RIC       |            1 |               6 |       3 |
 | O2E_2024  | TIM       |            1 |               8 |       4 |
 | O2E_2024  | TIM       |            2 |               8 |       4 |
+| O2E_2024  | TIC       |            1 |               8 |       4 |
 | O2E_2024  | TIC       |            2 |               8 |       4 |
 | O2W_2024  | RIM       |            1 |               8 |       4 |
 | O2W_2024  | RIM       |            2 |               8 |       4 |
@@ -300,6 +301,8 @@ show_table(cover_response,
 | O2E_2024 | TIM | 1 | inter_row | 4 | 8 | 28.8 | 5.3 | 35.0 | 2.9 | 6.2 | 2.6 | 0 | 1 | 3 |
 | O2E_2024 | TIM | 2 | in_row | 4 | 8 | 14.8 | 7.7 | 10.6 | 2.4 | -4.1 | 5.5 | 2 | 0 | 2 |
 | O2E_2024 | TIM | 2 | inter_row | 4 | 8 | 35.0 | 2.9 | 23.8 | 4.7 | -11.2 | 4.3 | 4 | 0 | 0 |
+| O2E_2024 | TIC | 1 | in_row | 4 | 8 | 1.8 | 0.2 | 2.5 | 1.4 | 0.8 | 1.3 | 2 | 0 | 2 |
+| O2E_2024 | TIC | 1 | inter_row | 4 | 8 | 10.0 | 2.7 | 3.5 | 1.7 | -6.5 | 1.7 | 4 | 0 | 0 |
 | O2E_2024 | TIC | 2 | in_row | 4 | 8 | 2.5 | 1.4 | 4.6 | 2.0 | 2.1 | 1.9 | 1 | 0 | 3 |
 | O2E_2024 | TIC | 2 | inter_row | 4 | 8 | 3.5 | 1.7 | 1.3 | 1.3 | -2.2 | 1.0 | 3 | 1 | 0 |
 | O2W_2024 | RIM | 1 | in_row | 4 | 8 | 0.9 | 0.6 | 1.9 | 1.2 | 1.0 | 0.9 | 1 | 1 | 2 |

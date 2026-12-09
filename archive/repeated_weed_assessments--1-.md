@@ -1,0 +1,428 @@
+Repeated weed assessments
+================
+
+- [Question and experimental design](#question-and-experimental-design)
+- [Setup](#setup)
+- [Import and validate](#import-and-validate)
+- [Physically matched pre/post weed
+  cover](#physically-matched-prepost-weed-cover)
+  - [Subplot-level cover summaries](#subplot-level-cover-summaries)
+  - [Explore changes in weed cover](#explore-changes-in-weed-cover)
+- [Preliminary interpretation and next
+  steps](#preliminary-interpretation-and-next-steps)
+- [R session](#r-session)
+
+# Question and experimental design
+
+How did observed total weed cover change across paired pre- and
+post-management assessments, and how did these patterns vary by
+management system, event, site-year, and in-row versus inter-row zone?
+
+This descriptive analysis uses the validated repeated-assessment
+datasets. The split-plot randomized complete block design included four
+blocks in each of three site-years. The two permanent quadrats (A and B)
+and their two zones are subsamples of each management subplot, not
+independent experimental units. Treatments are classified by management
+**as implemented**.
+
+Pre/post changes are differences in visually estimated **total weed
+cover** (percentage points), not proportional reductions in abundance or
+evidence of individual-plant mortality, survival, or regrowth.
+Assessment intervals vary among events, so no daily rates or
+elapsed-time adjustments are calculated. Only physically matched,
+complete quadrats are used in the paired analysis. Unpaired observations
+remain available for later seasonal descriptions. This document contains
+no statistical models, hypothesis tests, or compact letter displays.
+
+This first version addresses paired cover responses. Seasonal recorded
+grass dominance and species-specific heights will be considered
+separately after the cover summaries have been reviewed.
+
+# Setup
+
+``` r
+library(tidyverse)
+library(here)
+library(WrensBookshelf)
+
+treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+experiment_labels <- c(V_2023 = "2023 – Field V",
+                       O2E_2024 = "2024 – Field O2 East",
+                       O2W_2024 = "2024 – Field O2 West")
+zone_labels <- c(in_row = "In-row", inter_row = "Inter-row")
+treatment_colors <- setNames(
+  WrensBookshelf::WB_brewer(name = "WhatWellBuild", n = 5, type = "discrete"),
+  treatment_levels
+)
+theme_set(theme_classic(base_size = 16))
+
+fig_dir <- here("figures", "repeated_weed_assessments")
+tab_dir <- here("output", "tables", "repeated_weed_assessments")
+dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(tab_dir, recursive = TRUE, showWarnings = FALSE)
+
+show_table <- function(x, caption, digits = 1) {
+  knitr::kable(x, caption = caption, digits = digits)
+}
+export_table <- function(x, name) {
+  readr::write_csv(x, file.path(tab_dir, paste0(name, ".csv")))
+}
+export_fig <- function(p, name, width = 12, height = 7) {
+  ggplot2::ggsave(file.path(fig_dir, paste0(name, ".png")), p,
+                  width = width, height = height, units = "in", dpi = 300,
+                  bg = "white")
+}
+se <- function(x) {
+  if (sum(!is.na(x)) > 1L) sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x))) else NA_real_
+}
+standardize <- function(x) x |>
+  mutate(site_year = factor(site_year, levels = names(experiment_labels)),
+         treatment = factor(treatment, levels = treatment_levels),
+         block = as.integer(as.character(block)),
+         plot = as.integer(as.character(plot)),
+         zone = factor(zone, levels = names(zone_labels)))
+```
+
+# Import and validate
+
+The `roles` table retains event-specific pre/post designations. The
+`cover` table contains **unique dated sampling occasions**; an occasion
+serving as post for one event and pre for the next appears only once
+there.
+
+``` r
+processed_dir <- here("data", "processed")
+paths <- file.path(processed_dir,
+                   c("repeated_weed_cover.rds",
+                     "repeated_weed_species.rds",
+                     "repeated_weed_assessment_roles.rds"))
+stopifnot(all(file.exists(paths)))
+show_table(tibble(file = basename(paths), md5 = unname(tools::md5sum(paths))),
+           "Processed repeated-assessment files")
+```
+
+| file                               | md5                              |
+|:-----------------------------------|:---------------------------------|
+| repeated_weed_cover.rds            | f032b31ba89404d0e4748ef587d0b85e |
+| repeated_weed_species.rds          | b3016e7689cc8e1131d361e5d8e5b8c9 |
+| repeated_weed_assessment_roles.rds | b5db65183bd4134993bd14514d0c9b09 |
+
+Processed repeated-assessment files
+
+``` r
+cover <- readRDS(paths[1]) |> standardize()
+species <- readRDS(paths[2]) |> standardize()
+roles <- readRDS(paths[3]) |> standardize()
+stopifnot(nrow(cover) == 664L, nrow(species) == 779L,
+          nrow(roles) == 784L,
+          !anyDuplicated(cover$assessment_id),
+          !anyDuplicated(species[c("assessment_id", "species")]),
+          all(species$assessment_id %in% cover$assessment_id),
+          all(na.omit(cover$weed_cover_pct) >= 0),
+          all(na.omit(cover$weed_cover_pct) <= 100),
+          all(!is.na(roles$treatment)),
+          all(roles$assessment_timing %in% c("pre", "post")))
+
+show_table(
+  cover |>
+    group_by(site_year) |>
+    summarise(n_occasions = n(), n_plots = n_distinct(plot_id),
+              n_missing_cover = sum(is.na(weed_cover_pct)), .groups = "drop"),
+  "Unique repeated cover assessments by site-year"
+)
+```
+
+| site_year | n_occasions | n_plots | n_missing_cover |
+|:----------|------------:|--------:|----------------:|
+| V_2023    |         280 |      16 |               0 |
+| O2E_2024  |         192 |      17 |               0 |
+| O2W_2024  |         192 |      17 |               0 |
+
+Unique repeated cover assessments by site-year
+
+# Physically matched pre/post weed cover
+
+Match by site-year, block, physical plot, quadrat, zone, management
+event, and pre/post role. Use the **eligible** roles established in data
+preparation, which exclude known RIC/RNO deviations and the August 1,
+2023 RIC assessment that was not the intended pre-cultivation baseline.
+For a complete pair, both numeric covers and dates must be present and
+the visits must bracket the recorded management date. Only quadrats with
+valid pairs in **both** zones enter the analysis. No missing visits are
+reconstructed.
+
+``` r
+pair_keys <- c("site_year", "block", "plot", "treatment", "quadrat", "zone",
+               "event_number")
+
+eligible_roles <- roles |>
+  filter(pair_eligible) |>
+  select(all_of(pair_keys), assessment_timing, date, management_date,
+         weed_cover_pct)
+
+stopifnot(!anyDuplicated(eligible_roles[c(pair_keys, "assessment_timing")]))
+
+zone_pairs <- eligible_roles |>
+  tidyr::pivot_wider(names_from = assessment_timing,
+                     values_from = c(date, weed_cover_pct)) |>
+  mutate(complete_pair = !is.na(date_pre) & !is.na(date_post) &
+           !is.na(weed_cover_pct_pre) & !is.na(weed_cover_pct_post) &
+           date_pre <= management_date & date_post >= management_date &
+           date_pre < date_post)
+
+# Require two complete zones per quadrat-event.
+complete_quadrats <- zone_pairs |>
+  group_by(site_year, block, plot, treatment, quadrat, event_number) |>
+  summarise(n_complete_zones = n_distinct(zone[complete_pair]),
+            .groups = "drop") |>
+  filter(n_complete_zones == 2L) |>
+  select(-n_complete_zones)
+
+paired_cover <- zone_pairs |>
+  inner_join(complete_quadrats,
+             by = c("site_year", "block", "plot", "treatment", "quadrat", "event_number")) |>
+  filter(complete_pair) |>
+  mutate(change_pp = weed_cover_pct_post - weed_cover_pct_pre)
+
+stopifnot(nrow(complete_quadrats) == 176L,
+          nrow(paired_cover) == 352L,
+          all(count(paired_cover, site_year, block, plot, quadrat,
+                    treatment, event_number)$n == 2L),
+          !anyDuplicated(paired_cover[pair_keys]))
+
+pair_counts <- complete_quadrats |>
+  group_by(site_year, treatment, event_number) |>
+  summarise(n_quadrat_pairs = n(),
+            n_plots = n_distinct(plot), .groups = "drop") |>
+  arrange(site_year, treatment, event_number)
+show_table(pair_counts, "Complete matched quadrats and subplots by event")
+```
+
+| site_year | treatment | event_number | n_quadrat_pairs | n_plots |
+|:----------|:----------|-------------:|----------------:|--------:|
+| V_2023    | RIM       |            1 |               8 |       4 |
+| V_2023    | RIM       |            2 |               8 |       4 |
+| V_2023    | RIC       |            1 |               4 |       2 |
+| V_2023    | TIM       |            1 |               8 |       4 |
+| V_2023    | TIM       |            2 |               8 |       4 |
+| V_2023    | TIM       |            3 |               8 |       4 |
+| V_2023    | TIC       |            1 |               8 |       4 |
+| V_2023    | TIC       |            2 |               8 |       4 |
+| V_2023    | TIC       |            3 |               8 |       4 |
+| O2E_2024  | RIM       |            1 |               8 |       4 |
+| O2E_2024  | RIM       |            2 |               8 |       4 |
+| O2E_2024  | RIC       |            1 |               6 |       3 |
+| O2E_2024  | TIM       |            1 |               8 |       4 |
+| O2E_2024  | TIM       |            2 |               8 |       4 |
+| O2E_2024  | TIC       |            1 |               8 |       4 |
+| O2E_2024  | TIC       |            2 |               8 |       4 |
+| O2W_2024  | RIM       |            1 |               8 |       4 |
+| O2W_2024  | RIM       |            2 |               8 |       4 |
+| O2W_2024  | RIC       |            1 |               6 |       3 |
+| O2W_2024  | TIM       |            1 |               8 |       4 |
+| O2W_2024  | TIM       |            2 |               8 |       4 |
+| O2W_2024  | TIC       |            1 |               8 |       4 |
+| O2W_2024  | TIC       |            2 |               8 |       4 |
+
+Complete matched quadrats and subplots by event
+
+``` r
+export_table(pair_counts, "paired_cover_completeness")
+```
+
+## Subplot-level cover summaries
+
+Average valid quadrats within each subplot-event-zone before describing
+the management-system mean and SE. Pre, post, and change all use the
+**same matched subset**, so mean change equals mean post minus mean pre
+at the subplot scale. Report the contributing subplots and quadrats
+rather than assuming full replication at every event.
+
+``` r
+subplot_cover <- paired_cover |>
+  group_by(site_year, block, plot, treatment, event_number, zone) |>
+  summarise(n_quadrats = n(),
+            pre_cover_pct = mean(weed_cover_pct_pre),
+            post_cover_pct = mean(weed_cover_pct_post),
+            change_pp = mean(change_pp),
+            .groups = "drop")
+
+stopifnot(all(subplot_cover$n_quadrats %in% c(1L, 2L)),
+          all(abs(subplot_cover$post_cover_pct - subplot_cover$pre_cover_pct -
+                  subplot_cover$change_pp) < 1e-10))
+
+cover_response <- subplot_cover |>
+  group_by(site_year, treatment, event_number, zone) |>
+  summarise(n_plots = n(),
+            n_quadrat_pairs = sum(n_quadrats),
+            mean_pre_pct = mean(pre_cover_pct),
+            se_pre_pct = se(pre_cover_pct),
+            mean_post_pct = mean(post_cover_pct),
+            se_post_pct = se(post_cover_pct),
+            mean_change_pp = mean(change_pp),
+            se_change_pp = se(change_pp),
+            n_plots_declined = sum(change_pp < 0),
+            n_plots_unchanged = sum(change_pp == 0),
+            n_plots_increased = sum(change_pp > 0),
+            .groups = "drop") |>
+  arrange(site_year, treatment, event_number, zone)
+
+show_table(cover_response,
+           "Matched pre/post weed cover and post-minus-pre change (subplot means ± SE)")
+```
+
+| site_year | treatment | event_number | zone | n_plots | n_quadrat_pairs | mean_pre_pct | se_pre_pct | mean_post_pct | se_post_pct | mean_change_pp | se_change_pp | n_plots_declined | n_plots_unchanged | n_plots_increased |
+|:---|:---|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V_2023 | RIM | 1 | in_row | 4 | 8 | 9.1 | 2.1 | 11.2 | 3.0 | 2.1 | 2.8 | 1 | 0 | 3 |
+| V_2023 | RIM | 1 | inter_row | 4 | 8 | 11.5 | 3.7 | 13.8 | 3.8 | 2.2 | 2.2 | 1 | 1 | 2 |
+| V_2023 | RIM | 2 | in_row | 4 | 8 | 9.8 | 1.8 | 9.4 | 3.0 | -0.4 | 2.6 | 1 | 1 | 2 |
+| V_2023 | RIM | 2 | inter_row | 4 | 8 | 39.4 | 5.1 | 28.8 | 2.2 | -10.6 | 3.4 | 4 | 0 | 0 |
+| V_2023 | RIC | 1 | in_row | 2 | 4 | 7.5 | 2.5 | 15.0 | 5.0 | 7.5 | 2.5 | 0 | 0 | 2 |
+| V_2023 | RIC | 1 | inter_row | 2 | 4 | 46.2 | 1.2 | 21.2 | 6.2 | -25.0 | 5.0 | 2 | 0 | 0 |
+| V_2023 | TIM | 1 | in_row | 4 | 8 | 45.0 | 10.2 | 41.9 | 2.4 | -3.1 | 9.8 | 2 | 0 | 2 |
+| V_2023 | TIM | 1 | inter_row | 4 | 8 | 69.4 | 3.7 | 62.5 | 4.0 | -6.9 | 2.1 | 4 | 0 | 0 |
+| V_2023 | TIM | 2 | in_row | 4 | 8 | 41.9 | 2.4 | 40.6 | 3.3 | -1.2 | 3.8 | 2 | 0 | 2 |
+| V_2023 | TIM | 2 | inter_row | 4 | 8 | 62.5 | 4.0 | 68.1 | 3.1 | 5.6 | 6.0 | 1 | 1 | 2 |
+| V_2023 | TIM | 3 | in_row | 4 | 8 | 39.4 | 6.9 | 39.4 | 6.3 | 0.0 | 1.8 | 2 | 1 | 1 |
+| V_2023 | TIM | 3 | inter_row | 4 | 8 | 74.4 | 4.4 | 69.4 | 4.0 | -5.0 | 6.0 | 2 | 1 | 1 |
+| V_2023 | TIC | 1 | in_row | 4 | 8 | 18.1 | 5.0 | 25.6 | 7.0 | 7.5 | 5.1 | 1 | 1 | 2 |
+| V_2023 | TIC | 1 | inter_row | 4 | 8 | 43.8 | 10.4 | 13.8 | 2.2 | -30.0 | 10.9 | 3 | 1 | 0 |
+| V_2023 | TIC | 2 | in_row | 4 | 8 | 30.6 | 8.2 | 24.4 | 4.5 | -6.2 | 4.1 | 3 | 0 | 1 |
+| V_2023 | TIC | 2 | inter_row | 4 | 8 | 21.2 | 3.3 | 4.2 | 0.8 | -17.0 | 2.6 | 4 | 0 | 0 |
+| V_2023 | TIC | 3 | in_row | 4 | 8 | 31.2 | 1.6 | 14.4 | 4.1 | -16.9 | 5.3 | 4 | 0 | 0 |
+| V_2023 | TIC | 3 | inter_row | 4 | 8 | 2.6 | 1.0 | 1.9 | 1.2 | -0.8 | 0.2 | 3 | 1 | 0 |
+| O2E_2024 | RIM | 1 | in_row | 4 | 8 | 0.6 | 0.6 | 0.6 | 0.6 | 0.0 | 0.0 | 0 | 4 | 0 |
+| O2E_2024 | RIM | 1 | inter_row | 4 | 8 | 1.9 | 0.6 | 1.9 | 0.6 | 0.1 | 0.1 | 0 | 3 | 1 |
+| O2E_2024 | RIM | 2 | in_row | 4 | 8 | 0.6 | 0.6 | 0.0 | 0.0 | -0.6 | 0.6 | 1 | 3 | 0 |
+| O2E_2024 | RIM | 2 | inter_row | 4 | 8 | 1.9 | 0.6 | 5.0 | 1.0 | 3.1 | 1.5 | 0 | 1 | 3 |
+| O2E_2024 | RIC | 1 | in_row | 3 | 6 | 0.9 | 0.8 | 9.2 | 3.6 | 8.2 | 3.1 | 0 | 0 | 3 |
+| O2E_2024 | RIC | 1 | inter_row | 3 | 6 | 1.2 | 0.7 | 0.3 | 0.3 | -0.9 | 0.8 | 2 | 1 | 0 |
+| O2E_2024 | TIM | 1 | in_row | 4 | 8 | 4.5 | 0.7 | 14.8 | 7.7 | 10.2 | 7.1 | 0 | 0 | 4 |
+| O2E_2024 | TIM | 1 | inter_row | 4 | 8 | 28.8 | 5.3 | 35.0 | 2.9 | 6.2 | 2.6 | 0 | 1 | 3 |
+| O2E_2024 | TIM | 2 | in_row | 4 | 8 | 14.8 | 7.7 | 10.6 | 2.4 | -4.1 | 5.5 | 2 | 0 | 2 |
+| O2E_2024 | TIM | 2 | inter_row | 4 | 8 | 35.0 | 2.9 | 23.8 | 4.7 | -11.2 | 4.3 | 4 | 0 | 0 |
+| O2E_2024 | TIC | 1 | in_row | 4 | 8 | 1.8 | 0.2 | 2.5 | 1.4 | 0.8 | 1.3 | 2 | 0 | 2 |
+| O2E_2024 | TIC | 1 | inter_row | 4 | 8 | 10.0 | 2.7 | 3.5 | 1.7 | -6.5 | 1.7 | 4 | 0 | 0 |
+| O2E_2024 | TIC | 2 | in_row | 4 | 8 | 2.5 | 1.4 | 4.6 | 2.0 | 2.1 | 1.9 | 1 | 0 | 3 |
+| O2E_2024 | TIC | 2 | inter_row | 4 | 8 | 3.5 | 1.7 | 1.3 | 1.3 | -2.2 | 1.0 | 3 | 1 | 0 |
+| O2W_2024 | RIM | 1 | in_row | 4 | 8 | 0.9 | 0.6 | 1.9 | 1.2 | 1.0 | 0.9 | 1 | 1 | 2 |
+| O2W_2024 | RIM | 1 | inter_row | 4 | 8 | 3.2 | 1.9 | 4.6 | 2.9 | 1.3 | 1.0 | 1 | 0 | 3 |
+| O2W_2024 | RIM | 2 | in_row | 4 | 8 | 1.9 | 1.2 | 3.1 | 1.9 | 1.2 | 0.7 | 0 | 2 | 2 |
+| O2W_2024 | RIM | 2 | inter_row | 4 | 8 | 4.6 | 2.9 | 12.5 | 3.1 | 7.9 | 2.5 | 0 | 0 | 4 |
+| O2W_2024 | RIC | 1 | in_row | 3 | 6 | 0.8 | 0.8 | 1.2 | 0.7 | 0.3 | 0.3 | 0 | 2 | 1 |
+| O2W_2024 | RIC | 1 | inter_row | 3 | 6 | 1.0 | 0.9 | 0.9 | 0.9 | -0.1 | 0.1 | 1 | 2 | 0 |
+| O2W_2024 | TIM | 1 | in_row | 4 | 8 | 8.2 | 2.7 | 7.1 | 2.6 | -1.2 | 2.2 | 3 | 0 | 1 |
+| O2W_2024 | TIM | 1 | inter_row | 4 | 8 | 27.5 | 7.3 | 34.4 | 3.3 | 6.9 | 5.8 | 1 | 0 | 3 |
+| O2W_2024 | TIM | 2 | in_row | 4 | 8 | 7.1 | 2.6 | 5.0 | 0.0 | -2.1 | 2.6 | 2 | 1 | 1 |
+| O2W_2024 | TIM | 2 | inter_row | 4 | 8 | 34.4 | 3.3 | 22.5 | 3.4 | -11.9 | 4.0 | 3 | 1 | 0 |
+| O2W_2024 | TIC | 1 | in_row | 4 | 8 | 3.8 | 1.2 | 2.3 | 0.4 | -1.4 | 1.7 | 3 | 0 | 1 |
+| O2W_2024 | TIC | 1 | inter_row | 4 | 8 | 19.4 | 2.4 | 0.8 | 0.2 | -18.6 | 2.3 | 4 | 0 | 0 |
+| O2W_2024 | TIC | 2 | in_row | 4 | 8 | 2.3 | 0.4 | 1.3 | 0.6 | -1.0 | 0.8 | 2 | 1 | 1 |
+| O2W_2024 | TIC | 2 | inter_row | 4 | 8 | 0.8 | 0.2 | 0.1 | 0.1 | -0.7 | 0.2 | 4 | 0 | 0 |
+
+Matched pre/post weed cover and post-minus-pre change (subplot means ±
+SE)
+
+``` r
+export_table(subplot_cover, "paired_cover_by_subplot_zone")
+export_table(cover_response, "paired_cover_response_by_event_zone")
+```
+
+## Explore changes in weed cover
+
+Positive values represent higher observed cover at the post-assessment;
+negative values represent lower observed cover. Points and error bars
+represent means ± descriptive SE among subplots. These are not tests of
+a management effect. Each event is shown separately, with no assumption
+that timing or intervals are comparable among events.
+
+``` r
+p_cover_change <- cover_response |>
+  filter(treatment %in% c("RIM", "RIC", "TIM", "TIC")) |>
+  ggplot(aes(x = factor(event_number), y = mean_change_pp,
+             color = treatment, group = treatment)) +
+  geom_hline(yintercept = 0, color = "grey60", linewidth = 0.5) +
+  geom_line(linewidth = 0.7) +
+  geom_errorbar(aes(ymin = mean_change_pp - se_change_pp,
+                    ymax = mean_change_pp + se_change_pp),
+                width = 0.12, linewidth = 0.6) +
+  geom_point(size = 2.8) +
+  facet_grid(zone ~ site_year,
+             labeller = labeller(zone = zone_labels,
+                                 site_year = experiment_labels)) +
+  scale_color_manual(values = treatment_colors, drop = TRUE) +
+  scale_x_discrete(drop = FALSE) +
+  labs(x = "Management event number",
+       y = "Post minus pre weed cover (percentage points)",
+       color = "Management system") +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold"),
+        legend.position = "bottom")
+p_cover_change
+```
+
+![](repeated_weed_assessments--1-_files/figure-gfm/cover-change-figure-1.png)<!-- -->
+
+``` r
+export_fig(p_cover_change, "paired_cover_change_by_event_zone", 12, 7)
+```
+
+# Preliminary interpretation and next steps
+
+Interpret patterns within each site-year, zone, and event, noting the
+number of contributing subplots. Because pre/post cover estimates can
+vary with assessment timing and disturbance, observed changes do not
+directly measure control efficacy or individual weed survival.
+Field-operation deviations are handled by excluding invalid
+treatment/event pairings rather than treating incidental RNO
+observations as a systematically sampled control.
+
+After reviewing the matched cover results, the next stage is to describe
+grass dominance across **unique** sampling occasions, distinguishing the
+first pre-mowing assessments from later dates. Species-specific
+summaries will be limited to dominant records with sufficient
+observations and will retain the conditional nature of height
+measurements. The peak weed datasets can then be linked by validated
+spatial identifiers where appropriate.
+
+# R session
+
+``` r
+sessionInfo()
+```
+
+    ## R version 4.5.2 (2025-10-31)
+    ## Platform: aarch64-apple-darwin20
+    ## Running under: macOS 27.2.1
+    ## 
+    ## Matrix products: default
+    ## BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib 
+    ## LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+    ## 
+    ## locale:
+    ## [1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+    ## 
+    ## time zone: America/New_York
+    ## tzcode source: internal
+    ## 
+    ## attached base packages:
+    ## [1] stats     graphics  grDevices utils     datasets  methods   base     
+    ## 
+    ## other attached packages:
+    ##  [1] WrensBookshelf_0.1.0 here_1.0.2           lubridate_1.9.4     
+    ##  [4] forcats_1.0.1        stringr_1.5.2        dplyr_1.1.4         
+    ##  [7] purrr_1.1.0          readr_2.1.5          tidyr_1.3.1         
+    ## [10] tibble_3.3.0         ggplot2_4.0.0        tidyverse_2.0.0     
+    ## 
+    ## loaded via a namespace (and not attached):
+    ##  [1] generics_0.1.4     stringi_1.8.7      hms_1.1.4          digest_0.6.37     
+    ##  [5] magrittr_2.0.4     evaluate_1.0.5     grid_4.5.2         timechange_0.3.0  
+    ##  [9] RColorBrewer_1.1-3 fastmap_1.2.0      rprojroot_2.1.1    scales_1.4.0      
+    ## [13] textshaping_1.0.4  cli_3.6.5          rlang_1.1.6        crayon_1.5.3      
+    ## [17] bit64_4.6.0-1      withr_3.0.2        yaml_2.3.10        tools_4.5.2       
+    ## [21] parallel_4.5.2     tzdb_0.5.0         vctrs_0.6.5        R6_2.6.1          
+    ## [25] lifecycle_1.0.4    bit_4.6.0          vroom_1.6.6        ragg_1.5.0        
+    ## [29] pkgconfig_2.0.3    pillar_1.11.1      gtable_0.3.6       glue_1.8.0        
+    ## [33] systemfonts_1.3.1  xfun_0.61          tidyselect_1.2.1   rstudioapi_0.17.1 
+    ## [37] knitr_1.50         farver_2.1.2       htmltools_0.5.8.1  rmarkdown_2.30    
+    ## [41] labeling_0.4.3     compiler_4.5.2     S7_0.2.0

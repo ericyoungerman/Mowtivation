@@ -103,7 +103,7 @@ show_table(tibble(file = basename(paths), md5 = unname(tools::md5sum(paths))),
 cover <- readRDS(paths[1]) |> standardize()
 species <- readRDS(paths[2]) |> standardize()
 roles <- readRDS(paths[3]) |> standardize()
-stopifnot(nrow(cover) == 648L, nrow(species) == 765L,
+stopifnot(nrow(cover) == 664L, nrow(species) == 779L,
           nrow(roles) == 784L,
           !anyDuplicated(cover$assessment_id),
           !anyDuplicated(species[c("assessment_id", "species")]),
@@ -165,8 +165,8 @@ paired_cover <- zone_pairs |>
   filter(complete_pair) |>
   mutate(change_pp = weed_cover_pct_post - weed_cover_pct_pre)
 
-stopifnot(nrow(complete_quadrats) == 168L,
-          nrow(paired_cover) == 336L,
+stopifnot(nrow(complete_quadrats) == 176L,
+          nrow(paired_cover) == 352L,
           all(count(paired_cover, site_year, block, plot, quadrat,
                     treatment, event_number)$n == 2L),
           !anyDuplicated(paired_cover[pair_keys]))
