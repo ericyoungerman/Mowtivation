@@ -1,0 +1,306 @@
+stage,site_year,treatment,date,functional_group,species,common_name,n_in_recorded,n_inter_recorded,n_both_recorded,n_height_pairs,n_plots_with_pairs
+Peak,V_2023,RNO,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,5,1,1,1
+Peak,V_2023,RNO,2023-09-11,broadleaf,Polygonum aviculare,Prostrate knotweed,1,0,0,0,0
+Peak,V_2023,RNO,2023-09-11,broadleaf,Rumex crispus,Curly dock,1,0,0,0,0
+Peak,V_2023,RNO,2023-09-11,broadleaf,Taraxacum officinale,Common dandelion,2,4,1,1,1
+Peak,V_2023,RNO,2023-09-11,cereal_rye,Secale cereale,Cereal rye,0,2,0,0,0
+Peak,V_2023,RNO,2023-09-11,grass,Lolium multiflorum,Annual ryegrass,1,2,1,0,0
+Peak,V_2023,RNO,2023-09-11,grass,Setaria faberi,Giant foxtail,1,1,1,1,1
+Peak,V_2023,RNO,2023-09-11,grass,Setaria pumila,Yellow foxtail,0,1,0,0,0
+Peak,V_2023,RNO,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,1,3,1,1,1
+Peak,V_2023,RIM,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,1,1,1
+Peak,V_2023,RIM,2023-09-11,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Peak,V_2023,RIM,2023-09-11,broadleaf,Plantago major,Broadleaf plantain,0,1,0,0,0
+Peak,V_2023,RIM,2023-09-11,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Peak,V_2023,RIM,2023-09-11,broadleaf,Taraxacum officinale,Common dandelion,4,1,1,1,1
+Peak,V_2023,RIM,2023-09-11,cereal_rye,Secale cereale,Cereal rye,1,3,1,1,1
+Peak,V_2023,RIM,2023-09-11,grass,Lolium multiflorum,Annual ryegrass,3,2,2,2,2
+Peak,V_2023,RIM,2023-09-11,grass,Setaria pumila,Yellow foxtail,0,1,0,0,0
+Peak,V_2023,RIM,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Peak,V_2023,RIC,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,5,2,2,1
+Peak,V_2023,RIC,2023-09-11,broadleaf,Calystegia sepium,Hedge bindweed,2,2,2,2,1
+Peak,V_2023,RIC,2023-09-11,broadleaf,Fallopia convolvulus,Wild buckwheat,1,0,0,0,0
+Peak,V_2023,RIC,2023-09-11,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Peak,V_2023,RIC,2023-09-11,broadleaf,Sonchus arvensis,Perennial sowthistle,1,1,1,1,1
+Peak,V_2023,RIC,2023-09-11,broadleaf,Taraxacum officinale,Common dandelion,2,1,0,0,0
+Peak,V_2023,RIC,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Peak,V_2023,TIM,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,7,3,3,3,2
+Peak,V_2023,TIM,2023-09-11,broadleaf,Persicaria maculosa,Ladysthumb,2,2,1,1,1
+Peak,V_2023,TIM,2023-09-11,broadleaf,Plantago major,Broadleaf plantain,1,4,1,1,1
+Peak,V_2023,TIM,2023-09-11,grass,Panicum capillare,Witchgrass,3,5,2,2,1
+Peak,V_2023,TIM,2023-09-11,grass,Setaria pumila,Yellow foxtail,5,5,4,4,3
+Peak,V_2023,TIM,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,3,1,1,1,1
+Peak,V_2023,TIC,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,6,0,0,0,0
+Peak,V_2023,TIC,2023-09-11,broadleaf,Persicaria maculosa,Ladysthumb,1,1,0,0,0
+Peak,V_2023,TIC,2023-09-11,grass,Setaria faberi,Giant foxtail,3,0,0,0,0
+Peak,V_2023,TIC,2023-09-11,grass,Setaria pumila,Yellow foxtail,2,1,0,0,0
+Peak,V_2023,TIC,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,0,2,0,0,0
+Peak,O2E_2024,RNO,2024-09-04,broadleaf,Acalypha rhomboidea,Virginia copperleaf,0,1,0,0,0
+Peak,O2E_2024,RNO,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,1,0,0,0
+Peak,O2E_2024,RNO,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,0,1,0,0,0
+Peak,O2E_2024,RNO,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,0,1,0,0,0
+Peak,O2E_2024,RIM,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,3,0,0,0
+Peak,O2E_2024,RIM,2024-09-04,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Peak,O2E_2024,RIM,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,0,1,0,0,0
+Peak,O2E_2024,RIM,2024-09-04,broadleaf,Plantago major,Broadleaf plantain,0,2,0,0,0
+Peak,O2E_2024,RIM,2024-09-04,broadleaf,Taraxacum officinale,Common dandelion,0,1,0,0,0
+Peak,O2E_2024,RIC,2024-09-04,broadleaf,Acalypha rhomboidea,Virginia copperleaf,1,0,0,0,0
+Peak,O2E_2024,RIC,2024-09-04,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Peak,O2E_2024,RIC,2024-09-04,broadleaf,Polygonum aviculare,Prostrate knotweed,1,0,0,0,0
+Peak,O2E_2024,RIC,2024-09-04,broadleaf,Taraxacum officinale,Common dandelion,1,2,1,1,1
+Peak,O2E_2024,RIC,2024-09-04,grass,Setaria pumila,Yellow foxtail,0,1,0,0,0
+Peak,O2E_2024,RIC,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,0,1,0,0,0
+Peak,O2E_2024,TIM,2024-09-04,broadleaf,Acalypha rhomboidea,Virginia copperleaf,0,1,0,0,0
+Peak,O2E_2024,TIM,2024-09-04,broadleaf,Cirsium arvense,Canada thistle,1,1,1,1,1
+Peak,O2E_2024,TIM,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,2,2,2,1
+Peak,O2E_2024,TIM,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,2,1,1,1,1
+Peak,O2E_2024,TIM,2024-09-04,broadleaf,Persicaria maculosa,Ladysthumb,0,1,0,0,0
+Peak,O2E_2024,TIM,2024-09-04,grass,Panicum capillare,Witchgrass,0,1,0,0,0
+Peak,O2E_2024,TIM,2024-09-04,grass,Setaria pumila,Yellow foxtail,1,2,1,1,1
+Peak,O2E_2024,TIM,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,1,1,0,0,0
+Peak,O2E_2024,TIC,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,1,0,0,0
+Peak,O2E_2024,TIC,2024-09-04,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Peak,O2E_2024,TIC,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,2,2,2,1
+Peak,O2E_2024,TIC,2024-09-04,broadleaf,Persicaria maculosa,Ladysthumb,2,1,0,0,0
+Peak,O2E_2024,TIC,2024-09-04,grass,Panicum capillare,Witchgrass,1,0,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Acalypha rhomboidea,Virginia copperleaf,1,0,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,3,1,1,1
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,0,1,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Persicaria maculosa,Ladysthumb,2,2,1,1,1
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Plantago major,Broadleaf plantain,1,1,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Polygonum aviculare,Prostrate knotweed,0,2,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,broadleaf,Stellaria media,Common chickweed,0,2,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,grass,Panicum capillare,Witchgrass,0,1,0,0,0
+Peak,O2W_2024,RNO,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,0,3,0,0,0
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Amaranthus retroflexus,Redroot pigweed,0,1,0,0,0
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,0,0,0
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Lysimachia arvensis,Scarlet pimpernel,0,1,0,0,0
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Medicago lupulina,Black medic,1,2,1,1,1
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,1,2,1,1,1
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Plantago major,Broadleaf plantain,0,4,0,0,0
+Peak,O2W_2024,RIM,2024-09-04,broadleaf,Taraxacum officinale,Common dandelion,0,1,0,0,0
+Peak,O2W_2024,RIM,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,1,1,0,0,0
+Peak,O2W_2024,RIC,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,3,2,2,1
+Peak,O2W_2024,RIC,2024-09-04,broadleaf,Stellaria media,Common chickweed,0,1,0,0,0
+Peak,O2W_2024,RIC,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,0,1,0,0,0
+Peak,O2W_2024,TIM,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,3,2,2,2
+Peak,O2W_2024,TIM,2024-09-04,broadleaf,Convolvulus arvensis,Field bindweed,0,1,0,0,0
+Peak,O2W_2024,TIM,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,6,7,6,6,4
+Peak,O2W_2024,TIM,2024-09-04,broadleaf,Medicago lupulina,Black medic,0,1,0,0,0
+Peak,O2W_2024,TIM,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,1,0,0,0,0
+Peak,O2W_2024,TIM,2024-09-04,broadleaf,Persicaria maculosa,Ladysthumb,1,4,0,0,0
+Peak,O2W_2024,TIM,2024-09-04,grass,Panicum capillare,Witchgrass,1,2,0,0,0
+Peak,O2W_2024,TIM,2024-09-04,sedge,Cyperus esculentus,Yellow nutsedge,1,1,0,0,0
+Peak,O2W_2024,TIC,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,0,0,0,0
+Peak,O2W_2024,TIC,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,2,0,0,0,0
+Peak,O2W_2024,TIC,2024-09-04,broadleaf,Persicaria maculosa,Ladysthumb,2,1,0,0,0
+Repeated,V_2023,RIM,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,1,1,1
+Repeated,V_2023,RIM,2023-07-14,broadleaf,Calystegia sepium,Hedge bindweed,1,1,0,0,0
+Repeated,V_2023,RIM,2023-07-14,broadleaf,Plantago major,Broadleaf plantain,0,1,0,0,0
+Repeated,V_2023,RIM,2023-07-14,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Repeated,V_2023,RIM,2023-07-14,broadleaf,Taraxacum officinale,Common dandelion,4,3,2,2,1
+Repeated,V_2023,RIM,2023-07-14,broadleaf,Trifolium repens,White clover,0,2,0,0,0
+Repeated,V_2023,RIM,2023-07-14,cereal_rye,Secale cereale,Cereal rye,3,3,3,3,2
+Repeated,V_2023,RIM,2023-07-14,grass,Lolium multiflorum,Annual ryegrass,2,2,1,1,1
+Repeated,V_2023,RIM,2023-07-14,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,V_2023,RIM,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,2,1,1,1
+Repeated,V_2023,RIM,2023-07-21,broadleaf,Calystegia sepium,Hedge bindweed,0,1,0,0,0
+Repeated,V_2023,RIM,2023-07-21,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Repeated,V_2023,RIM,2023-07-21,broadleaf,Taraxacum officinale,Common dandelion,2,4,2,2,2
+Repeated,V_2023,RIM,2023-07-21,broadleaf,Trifolium repens,White clover,0,2,0,0,0
+Repeated,V_2023,RIM,2023-07-21,cereal_rye,Secale cereale,Cereal rye,4,3,3,3,3
+Repeated,V_2023,RIM,2023-07-21,grass,Lolium multiflorum,Annual ryegrass,1,0,0,0,0
+Repeated,V_2023,RIM,2023-07-21,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,V_2023,RIM,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,2,1,1,1
+Repeated,V_2023,RIM,2023-08-01,broadleaf,Calystegia sepium,Hedge bindweed,1,0,0,0,0
+Repeated,V_2023,RIM,2023-08-01,broadleaf,Taraxacum officinale,Common dandelion,2,1,0,0,0
+Repeated,V_2023,RIM,2023-08-01,cereal_rye,Secale cereale,Cereal rye,5,7,4,4,3
+Repeated,V_2023,RIM,2023-08-01,grass,Lolium multiflorum,Annual ryegrass,1,0,0,0,0
+Repeated,V_2023,RIM,2023-08-01,grass,Setaria pumila,Yellow foxtail,1,1,0,0,0
+Repeated,V_2023,RIM,2023-08-01,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,V_2023,RIM,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,1,1,1,1
+Repeated,V_2023,RIM,2023-08-11,broadleaf,Calystegia sepium,Hedge bindweed,1,0,0,0,0
+Repeated,V_2023,RIM,2023-08-11,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Repeated,V_2023,RIM,2023-08-11,broadleaf,Taraxacum officinale,Common dandelion,2,2,1,1,1
+Repeated,V_2023,RIM,2023-08-11,cereal_rye,Secale cereale,Cereal rye,5,8,5,5,4
+Repeated,V_2023,RIM,2023-08-11,grass,Lolium multiflorum,Annual ryegrass,2,1,1,1,1
+Repeated,V_2023,RIM,2023-08-11,grass,Setaria pumila,Yellow foxtail,1,2,0,0,0
+Repeated,V_2023,RIM,2023-08-11,sedge,Cyperus esculentus,Yellow nutsedge,1,1,1,1,1
+Repeated,V_2023,RIC,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,3,2,2,2
+Repeated,V_2023,RIC,2023-08-01,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Repeated,V_2023,RIC,2023-08-01,broadleaf,Sonchus arvensis,Perennial sowthistle,0,1,0,0,0
+Repeated,V_2023,RIC,2023-08-01,broadleaf,Taraxacum officinale,Common dandelion,1,1,0,0,0
+Repeated,V_2023,RIC,2023-08-01,cereal_rye,Secale cereale,Cereal rye,1,0,0,0,0
+Repeated,V_2023,RIC,2023-08-01,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,V_2023,RIC,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,3,2,2,2
+Repeated,V_2023,RIC,2023-08-11,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Repeated,V_2023,RIC,2023-08-11,broadleaf,Sonchus arvensis,Perennial sowthistle,0,1,0,0,0
+Repeated,V_2023,RIC,2023-08-11,broadleaf,Taraxacum officinale,Common dandelion,1,0,0,0,0
+Repeated,V_2023,RIC,2023-08-11,grass,Lolium multiflorum,Annual ryegrass,1,0,0,0,0
+Repeated,V_2023,RIC,2023-08-11,sedge,Cyperus esculentus,Yellow nutsedge,1,1,1,1,1
+Repeated,V_2023,RIC,2023-08-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,3,2,2,2
+Repeated,V_2023,RIC,2023-08-21,broadleaf,Rumex crispus,Curly dock,0,1,0,0,0
+Repeated,V_2023,RIC,2023-08-21,broadleaf,Sonchus arvensis,Perennial sowthistle,0,1,0,0,0
+Repeated,V_2023,RIC,2023-08-21,broadleaf,Taraxacum officinale,Common dandelion,1,1,1,1,1
+Repeated,V_2023,RIC,2023-08-21,cereal_rye,Secale cereale,Cereal rye,1,0,0,0,0
+Repeated,V_2023,RIC,2023-08-21,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,V_2023,TIM,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,8,8,8,8,4
+Repeated,V_2023,TIM,2023-07-14,broadleaf,Chenopodium album,Common lambsquarters,1,0,0,0,0
+Repeated,V_2023,TIM,2023-07-14,broadleaf,Persicaria maculosa,Ladysthumb,1,1,1,1,1
+Repeated,V_2023,TIM,2023-07-14,broadleaf,Sinapis arvensis,Wild mustard,1,1,1,1,1
+Repeated,V_2023,TIM,2023-07-14,grass,Panicum capillare,Witchgrass,1,0,0,0,0
+Repeated,V_2023,TIM,2023-07-14,grass,Setaria faberi,Giant foxtail,0,1,0,0,0
+Repeated,V_2023,TIM,2023-07-14,grass,Setaria pumila,Yellow foxtail,1,2,1,1,1
+Repeated,V_2023,TIM,2023-07-14,sedge,Cyperus esculentus,Yellow nutsedge,1,3,1,1,1
+Repeated,V_2023,TIM,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,7,6,5,5,4
+Repeated,V_2023,TIM,2023-07-21,broadleaf,Persicaria maculosa,Ladysthumb,3,0,0,0,0
+Repeated,V_2023,TIM,2023-07-21,broadleaf,Plantago major,Broadleaf plantain,1,0,0,0,0
+Repeated,V_2023,TIM,2023-07-21,grass,Panicum capillare,Witchgrass,2,1,1,1,1
+Repeated,V_2023,TIM,2023-07-21,grass,Setaria pumila,Yellow foxtail,6,4,4,4,3
+Repeated,V_2023,TIM,2023-07-21,sedge,Cyperus esculentus,Yellow nutsedge,4,3,1,1,1
+Repeated,V_2023,TIM,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,6,2,2,2,2
+Repeated,V_2023,TIM,2023-07-27,broadleaf,Persicaria maculosa,Ladysthumb,2,0,0,0,0
+Repeated,V_2023,TIM,2023-07-27,broadleaf,Plantago major,Broadleaf plantain,0,3,0,0,0
+Repeated,V_2023,TIM,2023-07-27,grass,Panicum capillare,Witchgrass,1,2,0,0,0
+Repeated,V_2023,TIM,2023-07-27,grass,Setaria pumila,Yellow foxtail,2,5,2,2,2
+Repeated,V_2023,TIM,2023-07-27,sedge,Cyperus esculentus,Yellow nutsedge,2,2,1,1,1
+Repeated,V_2023,TIM,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,8,3,3,3,2
+Repeated,V_2023,TIM,2023-08-01,broadleaf,Persicaria maculosa,Ladysthumb,1,0,0,0,0
+Repeated,V_2023,TIM,2023-08-01,broadleaf,Plantago major,Broadleaf plantain,0,2,0,0,0
+Repeated,V_2023,TIM,2023-08-01,grass,Panicum capillare,Witchgrass,1,3,1,1,1
+Repeated,V_2023,TIM,2023-08-01,grass,Setaria pumila,Yellow foxtail,2,6,1,1,1
+Repeated,V_2023,TIM,2023-08-01,sedge,Cyperus esculentus,Yellow nutsedge,1,2,1,1,1
+Repeated,V_2023,TIM,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,8,0,0,0,0
+Repeated,V_2023,TIM,2023-08-11,broadleaf,Persicaria maculosa,Ladysthumb,1,0,0,0,0
+Repeated,V_2023,TIM,2023-08-11,broadleaf,Plantago major,Broadleaf plantain,0,2,0,0,0
+Repeated,V_2023,TIM,2023-08-11,grass,Panicum capillare,Witchgrass,1,1,1,1,1
+Repeated,V_2023,TIM,2023-08-11,grass,Setaria pumila,Yellow foxtail,2,6,2,2,2
+Repeated,V_2023,TIM,2023-08-11,sedge,Cyperus esculentus,Yellow nutsedge,1,2,0,0,0
+Repeated,V_2023,TIC,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,8,8,8,8,4
+Repeated,V_2023,TIC,2023-07-07,broadleaf,Sinapis arvensis,Wild mustard,1,1,1,1,1
+Repeated,V_2023,TIC,2023-07-07,grass,Setaria faberi,Giant foxtail,3,3,3,3,2
+Repeated,V_2023,TIC,2023-07-07,grass,Setaria pumila,Yellow foxtail,4,4,4,4,2
+Repeated,V_2023,TIC,2023-07-07,grass,Setaria viridis,Green foxtail,3,3,3,3,2
+Repeated,V_2023,TIC,2023-07-07,sedge,Cyperus esculentus,Yellow nutsedge,1,1,1,1,1
+Repeated,V_2023,TIC,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,8,6,6,6,3
+Repeated,V_2023,TIC,2023-07-14,broadleaf,Persicaria maculosa,Ladysthumb,4,2,1,1,1
+Repeated,V_2023,TIC,2023-07-14,grass,Setaria faberi,Giant foxtail,0,2,0,0,0
+Repeated,V_2023,TIC,2023-07-14,grass,Setaria pumila,Yellow foxtail,3,5,3,3,2
+Repeated,V_2023,TIC,2023-07-14,sedge,Cyperus esculentus,Yellow nutsedge,2,1,0,0,0
+Repeated,V_2023,TIC,2023-07-20,broadleaf,Ambrosia artemisiifolia,Common ragweed,7,5,5,5,3
+Repeated,V_2023,TIC,2023-07-20,broadleaf,Chenopodium album,Common lambsquarters,0,1,0,0,0
+Repeated,V_2023,TIC,2023-07-20,broadleaf,Persicaria maculosa,Ladysthumb,2,2,1,1,1
+Repeated,V_2023,TIC,2023-07-20,grass,Setaria faberi,Giant foxtail,0,1,0,0,0
+Repeated,V_2023,TIC,2023-07-20,grass,Setaria pumila,Yellow foxtail,2,1,1,1,1
+Repeated,V_2023,TIC,2023-07-20,sedge,Cyperus esculentus,Yellow nutsedge,2,2,1,1,1
+Repeated,V_2023,TIC,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,7,3,3,3,3
+Repeated,V_2023,TIC,2023-07-27,broadleaf,Persicaria maculosa,Ladysthumb,0,3,0,0,0
+Repeated,V_2023,TIC,2023-07-27,grass,Setaria faberi,Giant foxtail,2,0,0,0,0
+Repeated,V_2023,TIC,2023-07-27,grass,Setaria pumila,Yellow foxtail,2,3,2,2,2
+Repeated,V_2023,TIC,2023-07-27,sedge,Cyperus esculentus,Yellow nutsedge,2,0,0,0,0
+Repeated,V_2023,TIC,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,6,2,1,1,1
+Repeated,V_2023,TIC,2023-08-01,broadleaf,Persicaria maculosa,Ladysthumb,1,2,1,1,1
+Repeated,V_2023,TIC,2023-08-01,grass,Setaria faberi,Giant foxtail,2,0,0,0,0
+Repeated,V_2023,TIC,2023-08-01,grass,Setaria pumila,Yellow foxtail,1,4,1,1,1
+Repeated,V_2023,TIC,2023-08-01,sedge,Cyperus esculentus,Yellow nutsedge,2,0,0,0,0
+Repeated,V_2023,TIC,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,6,0,0,0,0
+Repeated,V_2023,TIC,2023-08-11,broadleaf,Persicaria maculosa,Ladysthumb,1,1,0,0,0
+Repeated,V_2023,TIC,2023-08-11,grass,Setaria faberi,Giant foxtail,3,0,0,0,0
+Repeated,V_2023,TIC,2023-08-11,grass,Setaria pumila,Yellow foxtail,3,2,1,1,1
+Repeated,V_2023,TIC,2023-08-11,sedge,Cyperus esculentus,Yellow nutsedge,2,0,0,0,0
+Repeated,O2E_2024,RIM,2024-07-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-01,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-01,broadleaf,Taraxacum officinale,Common dandelion,1,2,1,1,1
+Repeated,O2E_2024,RIM,2024-07-12,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-12,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-12,broadleaf,Medicago lupulina,Black medic,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-12,broadleaf,Taraxacum officinale,Common dandelion,1,2,1,1,1
+Repeated,O2E_2024,RIM,2024-07-24,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,2,0,0,0
+Repeated,O2E_2024,RIM,2024-07-24,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-24,broadleaf,Lysimachia arvensis,Scarlet pimpernel,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-24,broadleaf,Medicago lupulina,Black medic,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-24,broadleaf,Plantago major,Broadleaf plantain,0,1,0,0,0
+Repeated,O2E_2024,RIM,2024-07-24,broadleaf,Taraxacum officinale,Common dandelion,0,2,0,0,0
+Repeated,O2E_2024,RIC,2024-07-09,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,0,0,0,0
+Repeated,O2E_2024,RIC,2024-07-09,broadleaf,Lysimachia arvensis,Scarlet pimpernel,0,2,0,0,0
+Repeated,O2E_2024,RIC,2024-07-09,broadleaf,Medicago lupulina,Black medic,0,1,0,0,0
+Repeated,O2E_2024,RIC,2024-07-09,broadleaf,Taraxacum officinale,Common dandelion,1,1,0,0,0
+Repeated,O2E_2024,RIC,2024-07-16,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,0,0,0,0
+Repeated,O2E_2024,RIC,2024-07-16,broadleaf,Lysimachia arvensis,Scarlet pimpernel,1,0,0,0,0
+Repeated,O2E_2024,RIC,2024-07-16,broadleaf,Medicago lupulina,Black medic,0,1,0,0,0
+Repeated,O2E_2024,RIC,2024-07-16,broadleaf,Polygonum aviculare,Prostrate knotweed,1,0,0,0,0
+Repeated,O2E_2024,RIC,2024-07-16,broadleaf,Taraxacum officinale,Common dandelion,2,0,0,0,0
+Repeated,O2E_2024,TIM,2024-06-28,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,1,0,0,0
+Repeated,O2E_2024,TIM,2024-06-28,broadleaf,Cirsium arvense,Canada thistle,1,1,1,1,1
+Repeated,O2E_2024,TIM,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,7,7,7,7,4
+Repeated,O2E_2024,TIM,2024-06-28,broadleaf,Persicaria maculosa,Ladysthumb,0,1,0,0,0
+Repeated,O2E_2024,TIM,2024-06-28,grass,Setaria pumila,Yellow foxtail,0,2,0,0,0
+Repeated,O2E_2024,TIM,2024-07-12,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,1,1,1
+Repeated,O2E_2024,TIM,2024-07-12,broadleaf,Cirsium arvense,Canada thistle,1,0,0,0,0
+Repeated,O2E_2024,TIM,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,6,7,6,6,4
+Repeated,O2E_2024,TIM,2024-07-12,broadleaf,Persicaria maculosa,Ladysthumb,0,1,0,0,0
+Repeated,O2E_2024,TIM,2024-07-12,grass,Setaria pumila,Yellow foxtail,0,3,0,0,0
+Repeated,O2E_2024,TIM,2024-07-24,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,0,0,0
+Repeated,O2E_2024,TIM,2024-07-24,broadleaf,Cirsium arvense,Canada thistle,1,0,0,0,0
+Repeated,O2E_2024,TIM,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,7,6,6,6,4
+Repeated,O2E_2024,TIM,2024-07-24,broadleaf,Oxalis stricta,Yellow woodsorrel,1,0,0,0,0
+Repeated,O2E_2024,TIM,2024-07-24,grass,Panicum capillare,Witchgrass,1,1,0,0,0
+Repeated,O2E_2024,TIM,2024-07-24,grass,Setaria pumila,Yellow foxtail,0,2,0,0,0
+Repeated,O2E_2024,TIC,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,7,7,7,7,4
+Repeated,O2E_2024,TIC,2024-06-25,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,0,0,0
+Repeated,O2E_2024,TIC,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,6,4,4,3
+Repeated,O2E_2024,TIC,2024-07-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,0,0,0,0
+Repeated,O2E_2024,TIC,2024-07-01,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,2,1,1,1
+Repeated,O2E_2024,TIC,2024-07-01,broadleaf,Persicaria maculosa,Ladysthumb,1,0,0,0,0
+Repeated,O2E_2024,TIC,2024-07-09,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,0,0,0,0
+Repeated,O2E_2024,TIC,2024-07-09,broadleaf,Cirsium arvense,Canada thistle,0,1,0,0,0
+Repeated,O2E_2024,TIC,2024-07-09,broadleaf,Hibiscus trionum,Flower-of-an-hour,5,2,1,1,1
+Repeated,O2E_2024,TIC,2024-07-09,broadleaf,Persicaria maculosa,Ladysthumb,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,2,1,1,1
+Repeated,O2W_2024,RIM,2024-07-01,broadleaf,Medicago lupulina,Black medic,0,2,0,0,0
+Repeated,O2W_2024,RIM,2024-07-01,broadleaf,Oxalis stricta,Yellow woodsorrel,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-01,broadleaf,Taraxacum officinale,Common dandelion,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-01,sedge,Cyperus esculentus,Yellow nutsedge,2,0,0,0,0
+Repeated,O2W_2024,RIM,2024-07-12,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,3,1,1,1
+Repeated,O2W_2024,RIM,2024-07-12,broadleaf,Medicago lupulina,Black medic,1,2,1,1,1
+Repeated,O2W_2024,RIM,2024-07-12,broadleaf,Oxalis stricta,Yellow woodsorrel,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-12,broadleaf,Taraxacum officinale,Common dandelion,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-12,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Acalypha rhomboidea,Virginia copperleaf,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,1,1,1
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Lysimachia arvensis,Scarlet pimpernel,1,0,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Medicago lupulina,Black medic,1,1,1,1,1
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Oxalis stricta,Yellow woodsorrel,0,2,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Persicaria maculosa,Ladysthumb,0,1,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Plantago major,Broadleaf plantain,0,3,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,broadleaf,Taraxacum officinale,Common dandelion,0,3,0,0,0
+Repeated,O2W_2024,RIM,2024-07-24,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,O2W_2024,RIC,2024-07-09,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,3,1,1,1
+Repeated,O2W_2024,RIC,2024-07-16,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,3,1,1,1
+Repeated,O2W_2024,RIC,2024-07-16,broadleaf,Lysimachia arvensis,Scarlet pimpernel,0,1,0,0,0
+Repeated,O2W_2024,RIC,2024-07-16,broadleaf,Medicago lupulina,Black medic,0,1,0,0,0
+Repeated,O2W_2024,RIC,2024-07-16,broadleaf,Polygonum aviculare,Prostrate knotweed,1,1,0,0,0
+Repeated,O2W_2024,TIM,2024-06-28,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,4,0,0,0
+Repeated,O2W_2024,TIM,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,8,8,8,8,4
+Repeated,O2W_2024,TIM,2024-06-28,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,0,1,0,0,0
+Repeated,O2W_2024,TIM,2024-06-28,grass,Panicum capillare,Witchgrass,0,1,0,0,0
+Repeated,O2W_2024,TIM,2024-06-28,sedge,Cyperus esculentus,Yellow nutsedge,0,1,0,0,0
+Repeated,O2W_2024,TIM,2024-07-12,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,0,0,0
+Repeated,O2W_2024,TIM,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,6,8,6,6,3
+Repeated,O2W_2024,TIM,2024-07-12,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,0,2,0,0,0
+Repeated,O2W_2024,TIM,2024-07-12,sedge,Cyperus esculentus,Yellow nutsedge,1,0,0,0,0
+Repeated,O2W_2024,TIM,2024-07-24,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,3,1,1,1
+Repeated,O2W_2024,TIM,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,7,8,7,7,4
+Repeated,O2W_2024,TIM,2024-07-24,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,0,3,0,0,0
+Repeated,O2W_2024,TIM,2024-07-24,sedge,Cyperus esculentus,Yellow nutsedge,1,1,1,1,1
+Repeated,O2W_2024,TIC,2024-06-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,0,1,0,0,0
+Repeated,O2W_2024,TIC,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,6,8,6,6,3
+Repeated,O2W_2024,TIC,2024-06-25,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,1,1,1
+Repeated,O2W_2024,TIC,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,6,4,4,4,2
+Repeated,O2W_2024,TIC,2024-06-25,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,0,1,0,0,0
+Repeated,O2W_2024,TIC,2024-07-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,0,0,0,0
+Repeated,O2W_2024,TIC,2024-07-01,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,0,0,0,0
+Repeated,O2W_2024,TIC,2024-07-01,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,0,1,0,0,0
+Repeated,O2W_2024,TIC,2024-07-09,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,0,0,0,0
+Repeated,O2W_2024,TIC,2024-07-09,broadleaf,Hibiscus trionum,Flower-of-an-hour,7,1,1,1,1
+Repeated,O2W_2024,TIC,2024-07-09,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,1,1,0,0,0

@@ -1,0 +1,122 @@
+site_year,treatment,event_number,zone,functional_group,species,common_name,n_plots,n_pairs,mean_pre_cm,se_pre_cm,mean_post_cm,se_post_cm,mean_change_cm,se_change_cm
+V_2023,RIM,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,15,NA,19,NA,4,NA
+V_2023,RIM,1,in_row,broadleaf,Taraxacum officinale,Common dandelion,2,2,10.5,0.5,11.5,0.5,1,1
+V_2023,RIM,1,in_row,cereal_rye,Secale cereale,Cereal rye,2,3,24,4,23.5,0.5,-0.5,3.4999999999999996
+V_2023,RIM,1,in_row,grass,Lolium multiflorum,Annual ryegrass,1,1,30,NA,45,NA,15,NA
+V_2023,RIM,1,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,19,NA,22,NA,3,NA
+V_2023,RIM,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,14,1,6,1,-8,2
+V_2023,RIM,1,inter_row,broadleaf,Calystegia sepium,Hedge bindweed,1,1,22,NA,18,NA,-4,NA
+V_2023,RIM,1,inter_row,broadleaf,Rumex crispus,Curly dock,1,1,20,NA,15,NA,-5,NA
+V_2023,RIM,1,inter_row,broadleaf,Taraxacum officinale,Common dandelion,1,2,14,NA,10.5,NA,-3.5,NA
+V_2023,RIM,1,inter_row,broadleaf,Trifolium repens,White clover,2,2,8.5,1.4999999999999998,8,2,-0.5,0.5
+V_2023,RIM,1,inter_row,cereal_rye,Secale cereale,Cereal rye,2,2,25,5,15,5,-10,0
+V_2023,RIM,2,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,38,NA,60,NA,22,NA
+V_2023,RIM,2,in_row,broadleaf,Calystegia sepium,Hedge bindweed,1,1,30,NA,35,NA,5,NA
+V_2023,RIM,2,in_row,broadleaf,Taraxacum officinale,Common dandelion,2,2,15,0,15,0,0,0
+V_2023,RIM,2,in_row,cereal_rye,Secale cereale,Cereal rye,4,5,14.875,3.9389878141471826,10.5,0.9574271077563381,-4.375,4.130047416999794
+V_2023,RIM,2,in_row,grass,Setaria pumila,Yellow foxtail,1,1,25,NA,25,NA,0,NA
+V_2023,RIM,2,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,18,NA,18,NA,0,NA
+V_2023,RIM,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,15,NA,12,NA,-3,NA
+V_2023,RIM,2,inter_row,broadleaf,Taraxacum officinale,Common dandelion,1,1,25,NA,22,NA,-3,NA
+V_2023,RIM,2,inter_row,cereal_rye,Secale cereale,Cereal rye,4,7,13,1.1547005383792515,10,0,-3,1.1547005383792515
+V_2023,RIM,2,inter_row,grass,Setaria pumila,Yellow foxtail,1,1,20,NA,15,NA,-5,NA
+V_2023,RIC,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,46.5,8.499999999999998,45,10,-1.5,1.4999999999999998
+V_2023,RIC,1,in_row,broadleaf,Taraxacum officinale,Common dandelion,1,1,14,NA,23,NA,9,NA
+V_2023,RIC,1,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,28,NA,50,NA,22,NA
+V_2023,RIC,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,3,43.75,1.25,33.75,1.25,-10,0
+V_2023,RIC,1,inter_row,broadleaf,Rumex crispus,Curly dock,1,1,38,NA,24,NA,-14,NA
+V_2023,RIC,1,inter_row,broadleaf,Sonchus arvensis,Perennial sowthistle,1,1,75,NA,65,NA,-10,NA
+V_2023,TIM,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,4,7,11.75,2.3496453633119474,19,3.541421560145963,7.25,1.506928443335427
+V_2023,TIM,1,in_row,broadleaf,Persicaria maculosa,Ladysthumb,1,1,13,NA,28,NA,15,NA
+V_2023,TIM,1,in_row,grass,Panicum capillare,Witchgrass,1,1,4,NA,11,NA,7,NA
+V_2023,TIM,1,in_row,grass,Setaria pumila,Yellow foxtail,1,1,8,NA,20,NA,12,NA
+V_2023,TIM,1,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,18,NA,34,NA,16,NA
+V_2023,TIM,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,4,6,13.625,2.2855980253170793,15.125,1.5595806060177417,1.5,0.8660254037844386
+V_2023,TIM,1,inter_row,grass,Setaria pumila,Yellow foxtail,2,2,16,5,15,0,-1,5
+V_2023,TIM,1,inter_row,sedge,Cyperus esculentus,Yellow nutsedge,3,3,29.333333333333332,4.333333333333334,23,2.6457513110645907,-6.333333333333333,2.0275875100994067
+V_2023,TIM,2,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,5,21.5,3.9051248379533274,34.666666666666664,4.1466184348749096,13.166666666666666,1.1666666666666667
+V_2023,TIM,2,in_row,broadleaf,Persicaria maculosa,Ladysthumb,2,2,20,8,27,5,7,2.9999999999999996
+V_2023,TIM,2,in_row,grass,Panicum capillare,Witchgrass,1,1,11,NA,30,NA,19,NA
+V_2023,TIM,2,in_row,grass,Setaria pumila,Yellow foxtail,2,2,30,10,42.5,2.5,12.5,7.5
+V_2023,TIM,2,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,2,31.5,NA,41.5,NA,10,NA
+V_2023,TIM,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,11.5,0.5,11,0,-0.5,0.5
+V_2023,TIM,2,inter_row,grass,Setaria pumila,Yellow foxtail,3,4,12.666666666666666,1.4529663145135578,13.333333333333334,1.4529663145135578,0.6666666666666666,2.3333333333333335
+V_2023,TIM,2,inter_row,sedge,Cyperus esculentus,Yellow nutsedge,2,2,20.5,1.4999999999999998,14,4,-6.5,2.5
+V_2023,TIM,3,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,4,8,45.625,3.590351654086268,63.125,3.7325985139935245,17.5,1.4433756729740645
+V_2023,TIM,3,in_row,broadleaf,Persicaria maculosa,Ladysthumb,1,1,40,NA,70,NA,30,NA
+V_2023,TIM,3,in_row,grass,Panicum capillare,Witchgrass,1,1,35,NA,55,NA,20,NA
+V_2023,TIM,3,inter_row,broadleaf,Plantago major,Broadleaf plantain,2,2,9,1,10.5,2.5,1.5,3.4999999999999996
+V_2023,TIM,3,inter_row,grass,Panicum capillare,Witchgrass,1,1,15,NA,12,NA,-3,NA
+V_2023,TIM,3,inter_row,grass,Setaria pumila,Yellow foxtail,4,6,20.375,1.0282468899377555,16.375,1.4630874888399532,-4,0.9128709291752769
+V_2023,TIM,3,inter_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,35,NA,18,NA,-17,NA
+V_2023,TIC,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,4,8,4.875,0.3145764348029479,10.125,2.8531780526283317,5.25,2.6575364531836625
+V_2023,TIC,1,in_row,grass,Setaria pumila,Yellow foxtail,2,3,12,2,14.5,4.5,2.5,6.499999999999999
+V_2023,TIC,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,6,5.166666666666667,0.16666666666666666,5.333333333333333,1.2018504251546631,0.16666666666666669,1.1666666666666667
+V_2023,TIC,1,inter_row,grass,Setaria faberi,Giant foxtail,1,2,14,NA,23.5,NA,9.5,NA
+V_2023,TIC,1,inter_row,grass,Setaria pumila,Yellow foxtail,2,4,12,2,11.5,1.4999999999999998,-0.5,0.5
+V_2023,TIC,1,inter_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,10,NA,22,NA,12,NA
+V_2023,TIC,2,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,4,6,11.25,1.181453906563152,30.5,8.472996321648361,19.25,7.8859051477937525
+V_2023,TIC,2,in_row,grass,Setaria pumila,Yellow foxtail,1,1,33,NA,20,NA,-13,NA
+V_2023,TIC,2,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,32,NA,28,NA,-4,NA
+V_2023,TIC,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,2,2,5.75,0.25,5,1,-0.75,1.25
+V_2023,TIC,2,inter_row,broadleaf,Persicaria maculosa,Ladysthumb,1,1,9,NA,5,NA,-4,NA
+V_2023,TIC,2,inter_row,grass,Setaria pumila,Yellow foxtail,1,1,36,NA,15,NA,-21,NA
+V_2023,TIC,3,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,3,6,51,5.53022000767902,70,6.2915286960589585,19,0.7637626158259734
+V_2023,TIC,3,in_row,grass,Setaria faberi,Giant foxtail,1,2,66,NA,77.5,NA,11.5,NA
+V_2023,TIC,3,in_row,sedge,Cyperus esculentus,Yellow nutsedge,2,2,47.5,2.5,67.5,2.5,20,0
+V_2023,TIC,3,inter_row,broadleaf,Persicaria maculosa,Ladysthumb,1,1,12,NA,14,NA,2,NA
+V_2023,TIC,3,inter_row,grass,Setaria pumila,Yellow foxtail,2,2,17.5,1.4999999999999998,21,2.9999999999999996,3.5,1.4999999999999998
+O2E_2024,RIM,1,in_row,broadleaf,Taraxacum officinale,Common dandelion,1,1,20,NA,10,NA,-10,NA
+O2E_2024,RIM,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,8,NA,12,NA,4,NA
+O2E_2024,RIM,1,inter_row,broadleaf,Cirsium arvense,Canada thistle,1,1,8,NA,10,NA,2,NA
+O2E_2024,RIM,1,inter_row,broadleaf,Taraxacum officinale,Common dandelion,2,2,13.5,1.4999999999999998,11,1,-2.5,2.5
+O2E_2024,RIM,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,12,NA,10,NA,-2,NA
+O2E_2024,RIM,2,inter_row,broadleaf,Cirsium arvense,Canada thistle,1,1,10,NA,5,NA,-5,NA
+O2E_2024,RIM,2,inter_row,broadleaf,Medicago lupulina,Black medic,1,1,10,NA,5,NA,-5,NA
+O2E_2024,RIM,2,inter_row,broadleaf,Taraxacum officinale,Common dandelion,2,2,11,1,12.5,2.5,1.5,1.4999999999999998
+O2E_2024,RIC,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,8,NA,15,NA,7,NA
+O2E_2024,RIC,1,in_row,broadleaf,Taraxacum officinale,Common dandelion,1,1,10,NA,15,NA,5,NA
+O2E_2024,RIC,1,inter_row,broadleaf,Medicago lupulina,Black medic,1,1,15,NA,12,NA,-3,NA
+O2E_2024,TIM,1,in_row,broadleaf,Cirsium arvense,Canada thistle,1,1,25,NA,45,NA,20,NA
+O2E_2024,TIM,1,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,6,6.625,1.1792476415070754,22.25,1.5343293866268306,15.625,2.1347814095749165
+O2E_2024,TIM,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,10,NA,15,NA,5,NA
+O2E_2024,TIM,1,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,7,10.5,0.8660254037844386,13,0.7905694150420949,2.5,1.20761472884912
+O2E_2024,TIM,1,inter_row,broadleaf,Persicaria maculosa,Ladysthumb,1,1,27,NA,12,NA,-15,NA
+O2E_2024,TIM,1,inter_row,grass,Setaria pumila,Yellow foxtail,2,2,25,5,13.5,1.4999999999999998,-11.5,6.499999999999999
+O2E_2024,TIM,2,in_row,broadleaf,Cirsium arvense,Canada thistle,1,1,45,NA,30,NA,-15,NA
+O2E_2024,TIM,2,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,6,22.25,1.5343293866268306,24.375,1.5728821740147396,2.125,1.087332362558324
+O2E_2024,TIM,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,15,NA,15,NA,0,NA
+O2E_2024,TIM,2,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,6,13,0.7905694150420949,10.5,0.5,-2.5,0.45643546458763845
+O2E_2024,TIM,2,inter_row,grass,Setaria pumila,Yellow foxtail,2,2,15.5,0.5,13.5,1.4999999999999998,-2,2
+O2E_2024,TIC,1,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,4,5,0,5.166666666666667,1.1666666666666667,0.16666666666666666,1.1666666666666667
+O2E_2024,TIC,1,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,6,5,0,4.5,0.5773502691896258,-0.5,0.5773502691896258
+O2E_2024,TIC,2,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,5,NA,8,NA,3,NA
+O2E_2024,TIC,2,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,2,2,4.5,1.4999999999999998,6.5,1.4999999999999998,2,2.9999999999999996
+O2E_2024,TIC,2,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,1,2,4.5,NA,5.5,NA,1,NA
+O2W_2024,RIM,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,20,NA,28,NA,8,NA
+O2W_2024,RIM,1,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,25,NA,30,NA,5,NA
+O2W_2024,RIM,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,2,22.5,NA,13.5,NA,-9,NA
+O2W_2024,RIM,1,inter_row,broadleaf,Medicago lupulina,Black medic,1,2,22.5,NA,13.5,NA,-9,NA
+O2W_2024,RIM,1,inter_row,broadleaf,Oxalis stricta,Yellow woodsorrel,1,1,7,NA,10,NA,3,NA
+O2W_2024,RIM,2,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,28,NA,45,NA,17,NA
+O2W_2024,RIM,2,in_row,sedge,Cyperus esculentus,Yellow nutsedge,1,1,30,NA,30,NA,0,NA
+O2W_2024,RIM,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,2,13.5,NA,12.5,NA,-1,NA
+O2W_2024,RIM,2,inter_row,broadleaf,Medicago lupulina,Black medic,1,1,15,NA,20,NA,5,NA
+O2W_2024,RIM,2,inter_row,broadleaf,Oxalis stricta,Yellow woodsorrel,1,1,10,NA,12,NA,2,NA
+O2W_2024,RIM,2,inter_row,broadleaf,Taraxacum officinale,Common dandelion,1,1,12,NA,10,NA,-2,NA
+O2W_2024,RIC,1,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,20,NA,20,NA,0,NA
+O2W_2024,RIC,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,2,12.5,NA,12.5,NA,0,NA
+O2W_2024,TIM,1,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,6,6.5,0.7637626158259734,21.666666666666668,0.8333333333333335,15.166666666666666,1.3017082793177759
+O2W_2024,TIM,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,15,NA,15,NA,0,NA
+O2W_2024,TIM,1,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,8,11.125,1.3287682265918312,15.125,1.5461646096066226,4,1.20761472884912
+O2W_2024,TIM,1,inter_row,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,1,1,8,NA,15,NA,7,NA
+O2W_2024,TIM,2,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,5,21.666666666666668,0.8333333333333335,23.333333333333332,3.333333333333334,1.6666666666666665,3.0046260628866577
+O2W_2024,TIM,2,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,15,NA,10,NA,-5,NA
+O2W_2024,TIM,2,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,8,15.125,1.5461646096066226,11.25,0.7216878364870323,-3.875,1.4772581584363196
+O2W_2024,TIM,2,inter_row,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,1,1,15,NA,15,NA,0,NA
+O2W_2024,TIC,1,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,3,5,5,0,5,0,0,0
+O2W_2024,TIC,1,inter_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,5,NA,5,NA,0,NA
+O2W_2024,TIC,1,inter_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,2,4,5,0,3.125,0.37499999999999994,-1.875,0.37499999999999994
+O2W_2024,TIC,2,in_row,broadleaf,Ambrosia artemisiifolia,Common ragweed,1,1,5,NA,10,NA,5,NA
+O2W_2024,TIC,2,in_row,broadleaf,Hibiscus trionum,Flower-of-an-hour,4,4,5,0,6.5,0.8660254037844386,1.5,0.8660254037844386
+O2W_2024,TIC,2,inter_row,broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,1,1,3,NA,5,NA,2,NA

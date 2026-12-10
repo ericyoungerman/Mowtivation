@@ -1,0 +1,246 @@
+stage,site_year,treatment,block,plot,quadrat_id,date,functional_group,species,common_name,recorded_in_row,recorded_inter_row,species_height_cm_in_row,species_height_cm_inter_row,both_recorded,complete_pair,difference_cm
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,16,TRUE,TRUE,-11
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_A,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,12,TRUE,TRUE,8
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,30,10,TRUE,TRUE,20
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,10,TRUE,TRUE,-5
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_B,2024-07-12,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,30,13,TRUE,TRUE,17
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_B,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,15,TRUE,TRUE,10
+Repeated,O2E_2024,TIM,1,101,O2E_2024_101_B,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,10,TRUE,TRUE,10
+Repeated,O2E_2024,TIC,1,102,O2E_2024_102_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,1,102,O2E_2024_102_A,2024-07-01,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,1,102,O2E_2024_102_B,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,1,102,O2E_2024_102_B,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,7,7,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,1,102,O2E_2024_102_B,2024-07-09,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,3,3,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,2,204,O2E_2024_204_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,2,204,O2E_2024_204_A,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,6,5,TRUE,TRUE,1
+Repeated,O2E_2024,TIC,2,204,O2E_2024_204_B,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,2,204,O2E_2024_204_B,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,2,TRUE,TRUE,3
+Repeated,O2E_2024,TIM,2,205,O2E_2024_205_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,10,TRUE,TRUE,-5
+Repeated,O2E_2024,TIM,2,205,O2E_2024_205_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,10,12,TRUE,TRUE,-2
+Repeated,O2E_2024,TIM,2,205,O2E_2024_205_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,8,TRUE,TRUE,-3
+Repeated,O2E_2024,TIM,2,205,O2E_2024_205_B,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,O2E_2024,TIM,3,301,O2E_2024_301_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,10,TRUE,TRUE,-5
+Repeated,O2E_2024,TIM,3,301,O2E_2024_301_A,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,10,TRUE,TRUE,15
+Repeated,O2E_2024,TIM,3,301,O2E_2024_301_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,10,TRUE,TRUE,15
+Repeated,O2E_2024,TIM,3,301,O2E_2024_301_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,8,10,TRUE,TRUE,-2
+Repeated,O2E_2024,TIM,3,301,O2E_2024_301_B,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,28,13,TRUE,TRUE,15
+Repeated,O2E_2024,TIM,3,301,O2E_2024_301_B,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,30,10,TRUE,TRUE,20
+Repeated,O2E_2024,TIC,3,302,O2E_2024_302_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,TIC,3,302,O2E_2024_302_A,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,3,6,TRUE,TRUE,-3
+Repeated,O2E_2024,TIC,3,302,O2E_2024_302_B,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,RIM,3,304,O2E_2024_304_B,2024-07-01,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,20,12,TRUE,TRUE,8
+Repeated,O2E_2024,RIM,3,304,O2E_2024_304_B,2024-07-12,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,10,12,TRUE,TRUE,-2
+Repeated,O2E_2024,TIC,4,404,O2E_2024_404_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2E_2024,TIM,4,405,O2E_2024_405_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,O2E_2024,TIM,4,405,O2E_2024_405_A,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,12,TRUE,TRUE,8
+Repeated,O2E_2024,TIM,4,405,O2E_2024_405_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,10,TRUE,TRUE,15
+Repeated,O2E_2024,TIM,4,405,O2E_2024_405_B,2024-06-28,broadleaf,Cirsium arvense,Canada thistle,TRUE,TRUE,25,30,TRUE,TRUE,-5
+Repeated,O2W_2024,TIM,1,101,O2W_2024_101_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,6,10,TRUE,TRUE,-4
+Repeated,O2W_2024,TIM,1,101,O2W_2024_101_A,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,O2W_2024,TIM,1,101,O2W_2024_101_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,10,TRUE,TRUE,10
+Repeated,O2W_2024,TIM,1,101,O2W_2024_101_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,8,18,TRUE,TRUE,-10
+Repeated,O2W_2024,TIM,1,101,O2W_2024_101_B,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,O2W_2024,TIM,1,101,O2W_2024_101_B,2024-07-24,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,O2W_2024,TIC,2,204,O2W_2024_204_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,2,204,O2W_2024_204_A,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,2,204,O2W_2024_204_B,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,2,204,O2W_2024_204_B,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,2,TRUE,TRUE,3
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_A,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,20,TRUE,TRUE,5
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,10,TRUE,TRUE,10
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,10,TRUE,TRUE,-5
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_B,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_B,2024-07-24,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,25,10,TRUE,TRUE,15
+Repeated,O2W_2024,TIM,2,205,O2W_2024_205_B,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,10,TRUE,TRUE,10
+Repeated,O2W_2024,TIM,3,301,O2W_2024_301_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,15,TRUE,TRUE,-10
+Repeated,O2W_2024,TIM,3,301,O2W_2024_301_A,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,14,TRUE,TRUE,11
+Repeated,O2W_2024,TIM,3,301,O2W_2024_301_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,30,15,TRUE,TRUE,15
+Repeated,O2W_2024,TIM,3,301,O2W_2024_301_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,10,TRUE,TRUE,-5
+Repeated,O2W_2024,TIM,3,301,O2W_2024_301_B,2024-07-12,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,O2W_2024,TIM,3,301,O2W_2024_301_B,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,30,10,TRUE,TRUE,20
+Repeated,O2W_2024,TIC,3,302,O2W_2024_302_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,3,302,O2W_2024_302_A,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,0.5,TRUE,TRUE,4.5
+Repeated,O2W_2024,TIC,3,302,O2W_2024_302_A,2024-07-09,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,10,2,TRUE,TRUE,8
+Repeated,O2W_2024,TIC,3,302,O2W_2024_302_B,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,3,302,O2W_2024_302_B,2024-06-25,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,RIC,3,303,O2W_2024_303_B,2024-07-09,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,O2W_2024,RIC,3,303,O2W_2024_303_B,2024-07-16,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,O2W_2024,RIM,3,304,O2W_2024_304_B,2024-07-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,O2W_2024,RIM,3,304,O2W_2024_304_B,2024-07-12,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,28,12,TRUE,TRUE,16
+Repeated,O2W_2024,RIM,3,304,O2W_2024_304_B,2024-07-24,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,45,10,TRUE,TRUE,35
+Repeated,O2W_2024,RIM,4,403,O2W_2024_403_A,2024-07-24,broadleaf,Medicago lupulina,Black medic,TRUE,TRUE,30,20,TRUE,TRUE,10
+Repeated,O2W_2024,RIM,4,403,O2W_2024_403_B,2024-07-12,broadleaf,Medicago lupulina,Black medic,TRUE,TRUE,25,12,TRUE,TRUE,13
+Repeated,O2W_2024,TIC,4,404,O2W_2024_404_A,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,4,404,O2W_2024_404_A,2024-06-25,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIC,4,404,O2W_2024_404_B,2024-06-14,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,O2W_2024,TIM,4,405,O2W_2024_405_A,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,8,TRUE,TRUE,-3
+Repeated,O2W_2024,TIM,4,405,O2W_2024_405_A,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,40,10,TRUE,TRUE,30
+Repeated,O2W_2024,TIM,4,405,O2W_2024_405_B,2024-06-28,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,5,8,TRUE,TRUE,-3
+Repeated,O2W_2024,TIM,4,405,O2W_2024_405_B,2024-07-24,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,50,10,TRUE,TRUE,40
+Repeated,V_2023,TIM,1,101,V_2023_101_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,7,7,TRUE,TRUE,0
+Repeated,V_2023,TIM,1,101,V_2023_101_A,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,11,11,TRUE,TRUE,0
+Repeated,V_2023,TIM,1,101,V_2023_101_A,2023-07-21,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,11,11,TRUE,TRUE,0
+Repeated,V_2023,TIM,1,101,V_2023_101_A,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,18,11,TRUE,TRUE,7
+Repeated,V_2023,TIM,1,101,V_2023_101_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,7,8,TRUE,TRUE,-1
+Repeated,V_2023,TIM,1,101,V_2023_101_B,2023-07-14,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,8,11,TRUE,TRUE,-3
+Repeated,V_2023,TIM,1,101,V_2023_101_B,2023-07-21,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,V_2023,TIM,1,101,V_2023_101_B,2023-07-27,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,40,20,TRUE,TRUE,20
+Repeated,V_2023,TIM,1,101,V_2023_101_B,2023-08-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,56,22,TRUE,TRUE,34
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,3,3,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-07,grass,Setaria faberi,Giant foxtail,TRUE,TRUE,8,8,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-07,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,8,8,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-07,grass,Setaria viridis,Green foxtail,TRUE,TRUE,8,8,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,3,3,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-14,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,7,7,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-20,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,11,5.5,TRUE,TRUE,5.5
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,10,6,TRUE,TRUE,4
+Repeated,V_2023,TIC,1,102,V_2023_102_A,2023-08-01,broadleaf,Persicaria maculosa,Ladysthumb,TRUE,TRUE,18,12,TRUE,TRUE,6
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,7,7,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-07,grass,Setaria faberi,Giant foxtail,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-07,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-07,grass,Setaria viridis,Green foxtail,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,6,11,TRUE,TRUE,-5
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-14,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,13,19,TRUE,TRUE,-6
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-20,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,12,30,TRUE,TRUE,-18
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-20,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,33,36,TRUE,TRUE,-3
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-07-27,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,20,15,TRUE,TRUE,5
+Repeated,V_2023,TIC,1,102,V_2023_102_B,2023-08-01,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,55,19,TRUE,TRUE,36
+Repeated,V_2023,RIM,1,103,V_2023_103_A,2023-07-14,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,11,10,TRUE,TRUE,1
+Repeated,V_2023,RIM,1,103,V_2023_103_A,2023-07-21,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,11,10,TRUE,TRUE,1
+Repeated,V_2023,RIM,1,103,V_2023_103_A,2023-08-11,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,15,15,TRUE,TRUE,0
+Repeated,V_2023,RIM,1,103,V_2023_103_B,2023-07-14,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,2,18,TRUE,TRUE,-16
+Repeated,V_2023,RIM,1,103,V_2023_103_B,2023-08-01,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,RIM,1,103,V_2023_103_B,2023-08-11,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,12,10,TRUE,TRUE,2
+Repeated,V_2023,RIC,2,201,V_2023_201_A,2023-08-21,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,23,25,TRUE,TRUE,-2
+Repeated,V_2023,RIC,2,201,V_2023_201_B,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,25,20,TRUE,TRUE,5
+Repeated,V_2023,RIC,2,201,V_2023_201_B,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,38,45,TRUE,TRUE,-7
+Repeated,V_2023,RIC,2,201,V_2023_201_B,2023-08-11,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,28,54,TRUE,TRUE,-26
+Repeated,V_2023,RIC,2,201,V_2023_201_B,2023-08-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,35,35,TRUE,TRUE,0
+Repeated,V_2023,RIM,2,203,V_2023_203_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,15,13,TRUE,TRUE,2
+Repeated,V_2023,RIM,2,203,V_2023_203_A,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,19,7,TRUE,TRUE,12
+Repeated,V_2023,RIM,2,203,V_2023_203_A,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,38,15,TRUE,TRUE,23
+Repeated,V_2023,RIM,2,203,V_2023_203_A,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,60,12,TRUE,TRUE,48
+Repeated,V_2023,RIM,2,203,V_2023_203_A,2023-08-11,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,8,10,TRUE,TRUE,-2
+Repeated,V_2023,RIM,2,203,V_2023_203_B,2023-07-14,grass,Lolium multiflorum,Annual ryegrass,TRUE,TRUE,30,25,TRUE,TRUE,5
+Repeated,V_2023,RIM,2,203,V_2023_203_B,2023-07-21,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,32,19,TRUE,TRUE,13
+Repeated,V_2023,RIM,2,203,V_2023_203_B,2023-08-11,grass,Lolium multiflorum,Annual ryegrass,TRUE,TRUE,45,18,TRUE,TRUE,27
+Repeated,V_2023,TIC,2,204,V_2023_204_A,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,V_2023,TIC,2,204,V_2023_204_A,2023-07-07,broadleaf,Sinapis arvensis,Wild mustard,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,TIC,2,204,V_2023_204_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,10,2,TRUE,TRUE,8
+Repeated,V_2023,TIC,2,204,V_2023_204_A,2023-07-20,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,19,6,TRUE,TRUE,13
+Repeated,V_2023,TIC,2,204,V_2023_204_A,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,28,4,TRUE,TRUE,24
+Repeated,V_2023,TIC,2,204,V_2023_204_A,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,46,10,TRUE,TRUE,36
+Repeated,V_2023,TIC,2,204,V_2023_204_B,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,V_2023,TIC,2,204,V_2023_204_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,15,4,TRUE,TRUE,11
+Repeated,V_2023,TIC,2,204,V_2023_204_B,2023-07-20,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,7,7,TRUE,TRUE,0
+Repeated,V_2023,TIM,2,205,V_2023_205_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,15,15,TRUE,TRUE,0
+Repeated,V_2023,TIM,2,205,V_2023_205_A,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,19,20,TRUE,TRUE,-1
+Repeated,V_2023,TIM,2,205,V_2023_205_A,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,55,20,TRUE,TRUE,35
+Repeated,V_2023,TIM,2,205,V_2023_205_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,12,15,TRUE,TRUE,-3
+Repeated,V_2023,TIM,2,205,V_2023_205_B,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,25,12,TRUE,TRUE,13
+Repeated,V_2023,TIM,2,205,V_2023_205_B,2023-07-21,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,36,10,TRUE,TRUE,26
+Repeated,V_2023,TIM,2,205,V_2023_205_B,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,35,11,TRUE,TRUE,24
+Repeated,V_2023,TIM,2,205,V_2023_205_B,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,55,11,TRUE,TRUE,44
+Repeated,V_2023,TIM,2,205,V_2023_205_B,2023-08-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,75,18,TRUE,TRUE,57
+Repeated,V_2023,TIM,3,301,V_2023_301_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,15,20,TRUE,TRUE,-5
+Repeated,V_2023,TIM,3,301,V_2023_301_A,2023-07-21,grass,Panicum capillare,Witchgrass,TRUE,TRUE,11,12,TRUE,TRUE,-1
+Repeated,V_2023,TIM,3,301,V_2023_301_A,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,55,16,TRUE,TRUE,39
+Repeated,V_2023,TIM,3,301,V_2023_301_A,2023-08-01,grass,Panicum capillare,Witchgrass,TRUE,TRUE,35,15,TRUE,TRUE,20
+Repeated,V_2023,TIM,3,301,V_2023_301_A,2023-08-11,grass,Panicum capillare,Witchgrass,TRUE,TRUE,55,12,TRUE,TRUE,43
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,9,15,TRUE,TRUE,-6
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-14,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,18,25,TRUE,TRUE,-7
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-14,broadleaf,Persicaria maculosa,Ladysthumb,TRUE,TRUE,13,12,TRUE,TRUE,1
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-14,broadleaf,Sinapis arvensis,Wild mustard,TRUE,TRUE,8,30,TRUE,TRUE,-22
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,12,15,TRUE,TRUE,-3
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-21,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,34,19,TRUE,TRUE,15
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-07-27,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,33,10,TRUE,TRUE,23
+Repeated,V_2023,TIM,3,301,V_2023_301_B,2023-08-01,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,45,20,TRUE,TRUE,25
+Repeated,V_2023,TIC,3,302,V_2023_302_A,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,7,7,TRUE,TRUE,0
+Repeated,V_2023,TIC,3,302,V_2023_302_A,2023-07-07,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,TIC,3,302,V_2023_302_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,15,7,TRUE,TRUE,8
+Repeated,V_2023,TIC,3,302,V_2023_302_B,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,4,4,TRUE,TRUE,0
+Repeated,V_2023,TIC,3,302,V_2023_302_B,2023-07-07,grass,Setaria faberi,Giant foxtail,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,V_2023,TIC,3,302,V_2023_302_B,2023-07-07,grass,Setaria viridis,Green foxtail,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,V_2023,TIC,3,302,V_2023_302_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,19,5,TRUE,TRUE,14
+Repeated,V_2023,TIC,3,302,V_2023_302_B,2023-07-20,broadleaf,Persicaria maculosa,Ladysthumb,TRUE,TRUE,11,12,TRUE,TRUE,-1
+Repeated,V_2023,TIC,3,302,V_2023_302_B,2023-07-27,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,50,5,TRUE,TRUE,45
+Repeated,V_2023,RIC,3,303,V_2023_303_A,2023-08-01,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,11,35,TRUE,TRUE,-24
+Repeated,V_2023,RIC,3,303,V_2023_303_A,2023-08-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,55,40,TRUE,TRUE,15
+Repeated,V_2023,RIC,3,303,V_2023_303_A,2023-08-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,55,45,TRUE,TRUE,10
+Repeated,V_2023,RIM,3,304,V_2023_304_A,2023-07-14,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,V_2023,RIM,3,304,V_2023_304_A,2023-07-21,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,18,10,TRUE,TRUE,8
+Repeated,V_2023,RIM,3,304,V_2023_304_A,2023-08-01,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,25,15,TRUE,TRUE,10
+Repeated,V_2023,RIM,3,304,V_2023_304_A,2023-08-11,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,RIM,3,304,V_2023_304_B,2023-07-14,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,20,23,TRUE,TRUE,-3
+Repeated,V_2023,RIM,3,304,V_2023_304_B,2023-08-01,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,28,15,TRUE,TRUE,13
+Repeated,V_2023,RIM,3,304,V_2023_304_B,2023-08-11,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,RIM,4,403,V_2023_403_A,2023-07-21,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,12,11,TRUE,TRUE,1
+Repeated,V_2023,RIM,4,403,V_2023_403_A,2023-08-01,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,13,12,TRUE,TRUE,1
+Repeated,V_2023,RIM,4,403,V_2023_403_A,2023-08-11,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,18,15,TRUE,TRUE,3
+Repeated,V_2023,RIM,4,403,V_2023_403_A,2023-08-11,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,12,10,TRUE,TRUE,2
+Repeated,V_2023,RIM,4,403,V_2023_403_B,2023-07-14,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,28,30,TRUE,TRUE,-2
+Repeated,V_2023,RIM,4,403,V_2023_403_B,2023-07-21,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,24,20,TRUE,TRUE,4
+Repeated,V_2023,TIC,4,404,V_2023_404_A,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,3,3,TRUE,TRUE,0
+Repeated,V_2023,TIC,4,404,V_2023_404_A,2023-07-07,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,TIC,4,404,V_2023_404_A,2023-07-20,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,31,12,TRUE,TRUE,19
+Repeated,V_2023,TIC,4,404,V_2023_404_A,2023-08-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,55,18,TRUE,TRUE,37
+Repeated,V_2023,TIC,4,404,V_2023_404_B,2023-07-07,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,5,5,TRUE,TRUE,0
+Repeated,V_2023,TIC,4,404,V_2023_404_B,2023-07-07,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,10,10,TRUE,TRUE,0
+Repeated,V_2023,TIC,4,404,V_2023_404_B,2023-07-14,broadleaf,Persicaria maculosa,Ladysthumb,TRUE,TRUE,6,9,TRUE,TRUE,-3
+Repeated,V_2023,TIC,4,404,V_2023_404_B,2023-07-14,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,19,11,TRUE,TRUE,8
+Repeated,V_2023,TIC,4,404,V_2023_404_B,2023-07-20,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,8,6,TRUE,TRUE,2
+Repeated,V_2023,TIC,4,404,V_2023_404_B,2023-07-27,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,35,5,TRUE,TRUE,30
+Repeated,V_2023,TIM,4,405,V_2023_405_A,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,20,20,TRUE,TRUE,0
+Repeated,V_2023,TIM,4,405,V_2023_405_A,2023-07-21,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,40,15,TRUE,TRUE,25
+Repeated,V_2023,TIM,4,405,V_2023_405_A,2023-07-27,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,45,11,TRUE,TRUE,34
+Repeated,V_2023,TIM,4,405,V_2023_405_B,2023-07-14,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,15,15,TRUE,TRUE,0
+Repeated,V_2023,TIM,4,405,V_2023_405_B,2023-07-21,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,28,15,TRUE,TRUE,13
+Repeated,V_2023,TIM,4,405,V_2023_405_B,2023-08-01,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,55,16,TRUE,TRUE,39
+Peak,V_2023,TIM,1,101,V_2023_101_A,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,60,55,TRUE,TRUE,5
+Peak,V_2023,TIM,1,101,V_2023_101_A,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,60,65,TRUE,TRUE,-5
+Peak,V_2023,TIM,1,101,V_2023_101_A,2023-09-11,grass,Panicum capillare,Witchgrass,TRUE,TRUE,60,38,TRUE,TRUE,22
+Peak,V_2023,TIM,1,101,V_2023_101_A,2023-09-11,broadleaf,Plantago major,Broadleaf plantain,TRUE,TRUE,5,10,TRUE,TRUE,-5
+Peak,V_2023,TIM,1,101,V_2023_101_B,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,60,60,TRUE,TRUE,0
+Peak,V_2023,TIM,1,101,V_2023_101_B,2023-09-11,grass,Panicum capillare,Witchgrass,TRUE,TRUE,65,40,TRUE,TRUE,25
+Peak,V_2023,TIM,1,101,V_2023_101_B,2023-09-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,7,40,TRUE,TRUE,-33
+Peak,V_2023,RIM,1,103,V_2023_103_A,2023-09-11,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,45,12,TRUE,TRUE,33
+Peak,V_2023,RNO,1,104,V_2023_104_A,2023-09-11,grass,Setaria faberi,Giant foxtail,TRUE,TRUE,75,60,TRUE,TRUE,15
+Peak,V_2023,RNO,1,104,V_2023_104_A,2023-09-11,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,20,40,TRUE,TRUE,-20
+Peak,V_2023,RIC,2,201,V_2023_201_A,2023-09-11,broadleaf,Sonchus arvensis,Perennial sowthistle,TRUE,TRUE,60,38,TRUE,TRUE,22
+Peak,V_2023,RNO,2,202,V_2023_202_B,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,80,60,TRUE,TRUE,20
+Peak,V_2023,RIM,2,203,V_2023_203_A,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,60,60,TRUE,TRUE,0
+Peak,V_2023,RIM,2,203,V_2023_203_B,2023-09-11,grass,Lolium multiflorum,Annual ryegrass,TRUE,TRUE,75,45,TRUE,TRUE,30
+Peak,V_2023,TIM,2,205,V_2023_205_B,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,50,70,TRUE,TRUE,-20
+Peak,V_2023,TIM,3,301,V_2023_301_B,2023-09-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,130,12,TRUE,TRUE,118
+Peak,V_2023,RIC,3,303,V_2023_303_A,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,45,55,TRUE,TRUE,-10
+Peak,V_2023,RIC,3,303,V_2023_303_B,2023-09-11,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,60,45,TRUE,TRUE,15
+Peak,V_2023,RIM,3,304,V_2023_304_A,2023-09-11,cereal_rye,Secale cereale,Cereal rye,TRUE,TRUE,35,15,TRUE,TRUE,20
+Peak,V_2023,RIC,4,401,V_2023_401_A,2023-09-11,broadleaf,Calystegia sepium,Hedge bindweed,TRUE,TRUE,40,35,TRUE,TRUE,5
+Peak,V_2023,RIC,4,401,V_2023_401_B,2023-09-11,broadleaf,Calystegia sepium,Hedge bindweed,TRUE,TRUE,40,48,TRUE,TRUE,-8
+Peak,V_2023,RNO,4,402,V_2023_402_B,2023-09-11,sedge,Cyperus esculentus,Yellow nutsedge,TRUE,TRUE,80,80,TRUE,TRUE,0
+Peak,V_2023,RIM,4,403,V_2023_403_B,2023-09-11,grass,Lolium multiflorum,Annual ryegrass,TRUE,TRUE,20,35,TRUE,TRUE,-15
+Peak,V_2023,TIM,4,405,V_2023_405_A,2023-09-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,130,20,TRUE,TRUE,110
+Peak,V_2023,TIM,4,405,V_2023_405_A,2023-09-11,broadleaf,Persicaria maculosa,Ladysthumb,TRUE,TRUE,90,20,TRUE,TRUE,70
+Peak,V_2023,TIM,4,405,V_2023_405_B,2023-09-11,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,130,20,TRUE,TRUE,110
+Peak,O2E_2024,TIM,2,205,O2E_2024_205_A,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,15,TRUE,TRUE,10
+Peak,O2E_2024,TIM,2,205,O2E_2024_205_B,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,25,20,TRUE,TRUE,5
+Peak,O2E_2024,TIM,2,205,O2E_2024_205_B,2024-09-04,grass,Setaria pumila,Yellow foxtail,TRUE,TRUE,30,20,TRUE,TRUE,10
+Peak,O2E_2024,TIC,3,302,O2E_2024_302_A,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,55,22,TRUE,TRUE,33
+Peak,O2E_2024,TIC,3,302,O2E_2024_302_B,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,68,43,TRUE,TRUE,25
+Peak,O2E_2024,RIC,3,303,O2E_2024_303_B,2024-09-04,broadleaf,Taraxacum officinale,Common dandelion,TRUE,TRUE,14,8,TRUE,TRUE,6
+Peak,O2E_2024,TIM,4,405,O2E_2024_405_A,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,TRUE,TRUE,2,3,TRUE,TRUE,-1
+Peak,O2E_2024,TIM,4,405,O2E_2024_405_B,2024-09-04,broadleaf,Cirsium arvense,Canada thistle,TRUE,TRUE,35,20,TRUE,TRUE,15
+Peak,O2W_2024,TIM,1,101,O2W_2024_101_A,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,19,28,TRUE,TRUE,-9
+Peak,O2W_2024,TIM,1,101,O2W_2024_101_B,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,53,56,TRUE,TRUE,-3
+Peak,O2W_2024,TIM,2,205,O2W_2024_205_A,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,43,51,TRUE,TRUE,-8
+Peak,O2W_2024,TIM,2,205,O2W_2024_205_A,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,38,64,TRUE,TRUE,-26
+Peak,O2W_2024,TIM,2,205,O2W_2024_205_B,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,64,43,TRUE,TRUE,21
+Peak,O2W_2024,TIM,3,301,O2W_2024_301_B,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,100,16,TRUE,TRUE,84
+Peak,O2W_2024,TIM,3,301,O2W_2024_301_B,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,10,10,TRUE,TRUE,0
+Peak,O2W_2024,RIC,3,303,O2W_2024_303_A,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,10,8,TRUE,TRUE,2
+Peak,O2W_2024,RIC,3,303,O2W_2024_303_B,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,40,43,TRUE,TRUE,-3
+Peak,O2W_2024,RIM,3,304,O2W_2024_304_B,2024-09-04,broadleaf,Oxalis stricta,Yellow woodsorrel,TRUE,TRUE,76,25,TRUE,TRUE,51
+Peak,O2W_2024,RNO,3,305,O2W_2024_305_B,2024-09-04,broadleaf,Ambrosia artemisiifolia,Common ragweed,TRUE,TRUE,82,98,TRUE,TRUE,-16
+Peak,O2W_2024,RNO,4,401,O2W_2024_401_B,2024-09-04,broadleaf,Persicaria maculosa,Ladysthumb,TRUE,TRUE,60,45,TRUE,TRUE,15
+Peak,O2W_2024,RIM,4,403,O2W_2024_403_A,2024-09-04,broadleaf,Medicago lupulina,Black medic,TRUE,TRUE,40,40,TRUE,TRUE,0
+Peak,O2W_2024,TIM,4,405,O2W_2024_405_A,2024-09-04,broadleaf,Hibiscus trionum,Flower-of-an-hour,TRUE,TRUE,60,24,TRUE,TRUE,36

@@ -1,0 +1,26 @@
+functional_group,species,common_name,n_records,n_heights,n_missing,n_subplots,n_site_years
+broadleaf,Ambrosia artemisiifolia,Common ragweed,211,210,1,34,3
+broadleaf,Hibiscus trionum,Flower-of-an-hour,158,158,0,16,2
+broadleaf,Taraxacum officinale,Common dandelion,42,42,0,11,3
+broadleaf,Persicaria maculosa,Ladysthumb,32,32,0,8,3
+broadleaf,Plantago major,Broadleaf plantain,13,13,0,7,3
+broadleaf,Medicago lupulina,Black medic,12,12,0,4,2
+broadleaf,Cirsium arvense,Canada thistle,9,9,0,4,2
+broadleaf,Persicaria pensylvanica,Pennsylvania smartweed,10,9,1,4,1
+broadleaf,Lysimachia arvensis,Scarlet pimpernel,6,6,0,4,2
+broadleaf,Calystegia sepium,Hedge bindweed,5,5,0,1,1
+broadleaf,Oxalis stricta,Yellow woodsorrel,5,5,0,3,2
+broadleaf,Rumex crispus,Curly dock,5,5,0,2,1
+broadleaf,Sinapis arvensis,Wild mustard,4,4,0,2,1
+broadleaf,Trifolium repens,White clover,4,4,0,2,1
+broadleaf,Polygonum aviculare,Prostrate knotweed,3,3,0,2,2
+broadleaf,Sonchus arvensis,Perennial sowthistle,3,3,0,1,1
+broadleaf,Chenopodium album,Common lambsquarters,2,2,0,2,1
+broadleaf,Acalypha rhomboidea,Virginia copperleaf,1,1,0,1,1
+cereal_rye,Secale cereale,Cereal rye,40,40,0,5,1
+grass,Setaria pumila,Yellow foxtail,82,82,0,13,2
+grass,Setaria faberi,Giant foxtail,17,17,0,4,1
+grass,Panicum capillare,Witchgrass,16,16,0,6,3
+grass,Lolium multiflorum,Annual ryegrass,10,10,0,4,1
+grass,Setaria viridis,Green foxtail,6,6,0,2,1
+sedge,Cyperus esculentus,Yellow nutsedge,53,53,0,13,2

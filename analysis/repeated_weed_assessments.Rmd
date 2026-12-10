@@ -12,28 +12,42 @@ always_allow_html: true
 
 # Question and experimental design
 
-How did observed total weed cover change across paired pre- and post-management
-assessments, and how did these patterns vary by management system, event,
-site-year, and in-row versus inter-row zone?
+Can repeated weed assessments help explain the agronomic performance of
+inter-row mowing as a supplemental weed management practice in organic
+soybean production, particularly in combination with roller-crimped rye
+mulch? These assessments provide biological context for the primary crop
+performance and peak weed biomass analyses. They address three descriptive
+questions:
 
-This descriptive analysis uses the validated repeated-assessment datasets.
+1. How did visually estimated total weed cover change following management
+   and throughout the assessment period?
+2. How did the frequency of recorded grass, broadleaf and sedge dominance
+   vary among management systems, sampling zones, dates and site-years?
+3. Did recorded heights of dominant species change following management,
+   and did height differences between in-row and inter-row zones emerge
+   during the management period?
+
 The split-plot randomized complete block design included four blocks in each
 of three site-years. The two permanent quadrats (A and B) and their two zones
 are subsamples of each management subplot, not independent experimental units.
-Treatments are classified by management **as implemented**.
+Treatments are classified by management **as implemented**. Incidental RNO
+observations are not a systematically sampled untreated comparison; all five
+systems are represented at peak sampling.
 
-Pre/post changes are differences in visually estimated **total weed cover**
-(percentage points), not proportional reductions in abundance or evidence of
-individual-plant mortality, survival, or regrowth. Assessment intervals vary
-among events, so no daily rates or elapsed-time adjustments are calculated.
-Only physically matched, complete quadrats are used in the paired analysis.
-Unpaired observations remain available for later seasonal descriptions.
-This document contains no statistical models, hypothesis tests, or compact
-letter displays.
+Pre/post cover changes are differences in visually estimated **total weed
+cover** (percentage points), not proportional reductions in abundance.
+Only physically matched, complete quadrats are used for paired cover
+responses. Seasonal summaries use unique dated sampling occasions, including
+valid standalone observations. Assessment intervals differ among events;
+no daily rates or elapsed-time adjustments are calculated.
 
-This version addresses paired cover responses and seasonal cover patterns.
-Seasonal grass and broadleaf dominance and species-specific heights will be
-considered separately after the cover summaries have been reviewed.
+Recorded dominance is not equivalent to species presence, abundance or
+relative biomass. Heights are conditional on recorded dominance and available
+numeric measurements. Matched species heights describe observations within
+sampling units, not tracked individual plants. Comparisons with peak sampling
+are descriptive and require comparable field measurement and recording
+criteria. The analysis contains no statistical models, hypothesis tests or
+compact letter displays.
 
 # Setup
 
@@ -451,25 +465,637 @@ point, to keep the figure readable. Date-specific means are not paired
 responses unless the same physical quadrats were matched as in the earlier
 section. Comparisons across systems are not necessarily contemporaneous.
 
-# Preliminary interpretation and next steps
+# Seasonal patterns in weed functional groups
 
-Interpret patterns within each site-year, zone, and event, noting the number
-of contributing subplots. Because pre/post cover estimates can vary with
-assessment timing and disturbance, observed changes do not directly measure
-control efficacy or individual weed survival. Field-operation deviations are
-handled by excluding invalid treatment/event pairings rather than treating
-incidental RNO observations as a systematically sampled control.
+Which functional groups were recorded as dominant before the first
+management event, and how did their recorded dominance vary through the
+management period and at peak sampling? Explore grasses, broadleaves and
+sedges; retain cereal rye in the exported tables. The aim is to provide biological
+context for weed suppression and soybean productivity, not to demonstrate
+functional-group-specific control efficacy.
 
-After reviewing the paired and seasonal cover results, the next stage is to
-describe grass and broadleaf dominance across **unique** sampling occasions,
-distinguishing the first pre-mowing assessments from later dates. Retain
-sedges and cereal rye in supporting summaries. The agronomic objective is
-to understand weed management in support of soybean productivity and
-organic no-till production, not to establish a mechanism from dominance
-records alone. Species-specific summaries
-will be limited to dominant records with sufficient observations and will
-retain the conditional nature of height measurements. The peak weed datasets
-can then be linked by validated spatial identifiers where appropriate.
+Count each functional group at most once per assessed quadrat-zone and date,
+regardless of how many species in that group were recorded. Groups may
+co-occur, so frequencies need not sum to 100%. The primary denominator is
+all assessed zones, including weed-free zones. A secondary denominator is
+zones with positive total weed cover. Non-recording is not confirmed absence;
+these frequencies do not quantify abundance, biomass or species cover.
+Use the same definitions for repeated and peak assessments. Quadrat-zones
+are subsamples; report counts and subplot representation, not binomial SEs
+or independent-replicate inference. No pooling across dates or site-years.
+
+```{r functional-group-inputs}
+group_levels <- c("grass", "sedge", "broadleaf", "cereal_rye")
+group_labels <- c(grass = "Grasses", sedge = "Sedges",
+                  broadleaf = "Broadleaves", cereal_rye = "Cereal rye")
+peak_species_path <- file.path(processed_dir, "peak_dominant_weeds.rds")
+stopifnot(file.exists(peak_species_path))
+peak_species <- readRDS(peak_species_path) |> standardize()
+show_table(tibble(file = basename(peak_species_path),
+                  md5 = unname(tools::md5sum(peak_species_path))),
+           "Peak dominant species data provenance")
+stopifnot(nrow(peak_species) == 257L,
+          !anyDuplicated(peak_species[c("zone_id", "species")]),
+          all(species$functional_group %in% group_levels),
+          all(peak_species$functional_group %in% group_levels))
+
+# Use the respective occasion keys; do not join repeated and peak quadrats
+# to each other or assume that the same individual plants were measured.
+make_group_records <- function(assessments, taxa, id) {
+  keys <- c(id, "site_year", "treatment", "block", "plot", "zone")
+  stopifnot(!anyDuplicated(assessments[[id]]),
+            !anyNA(assessments$weed_cover_pct),
+            nrow(anti_join(taxa, assessments, by = keys)) == 0L,
+            all((assessments$weed_cover_pct > 0) ==
+                  (assessments[[id]] %in% taxa[[id]])))
+  recorded <- taxa |>
+    transmute(occasion_id = .data[[id]],
+              functional_group = as.character(functional_group),
+              recorded = TRUE) |>
+    distinct()
+  assessments |>
+    transmute(occasion_id = .data[[id]], site_year, treatment,
+              block, plot, zone, date = as.Date(date), weed_cover_pct) |>
+    tidyr::crossing(functional_group = group_levels) |>
+    left_join(recorded, by = c("occasion_id", "functional_group"),
+              relationship = "one-to-one") |>
+    mutate(recorded = replace_na(recorded, FALSE),
+           functional_group = factor(functional_group, levels = group_levels))
+}
+
+repeated_groups <- make_group_records(cover, species, "assessment_id") |>
+  mutate(stage = "Repeated")
+peak_groups <- make_group_records(peak_cover, peak_species, "zone_id") |>
+  mutate(stage = "Peak")
+stopifnot(nrow(repeated_groups) == 664L * 4L,
+          nrow(peak_groups) == 240L * 4L)
+```
+
+## Frequency of recorded dominance by date
+
+Summarize each sampling date independently. Incidental repeated RNO records
+remain in the input but are excluded from the seasonal comparison. All five
+systems are retained at peak in the exported table. Frequencies are raw
+quadrat-zone proportions, consistent with the peak dominant species analysis;
+conditional frequencies may be unstable where few zones are vegetated.
+
+```{r functional-group-summaries}
+summarize_groups <- function(x, strata) {
+  x |>
+    group_by(across(all_of(c(strata, "functional_group")))) |>
+    summarise(n_plots = n_distinct(plot),
+              n_zones = n(),
+              n_vegetated_zones = sum(weed_cover_pct > 0),
+              n_dominant = sum(recorded), .groups = "drop") |>
+    mutate(frequency_pct = 100 * n_dominant / n_zones,
+           conditional_pct = if_else(n_vegetated_zones > 0,
+                                     100 * n_dominant / n_vegetated_zones,
+                                     NA_real_))
+}
+
+group_strata <- c("site_year", "treatment", "date", "zone", "stage")
+seasonal_group_summary <- bind_rows(
+  repeated_groups |> filter(treatment != "RNO"), peak_groups
+) |>
+  summarize_groups(group_strata) |>
+  arrange(site_year, treatment, date, zone, functional_group)
+stopifnot(all(seasonal_group_summary$n_dominant <= seasonal_group_summary$n_vegetated_zones),
+          all(seasonal_group_summary$n_zones <= 8L),
+          all(seasonal_group_summary$n_plots <= 4L))
+export_table(seasonal_group_summary, "seasonal_functional_group_frequency")
+show_table(seasonal_group_summary |>
+             filter(functional_group %in% c("grass", "broadleaf", "sedge"), zone == "inter_row"),
+           "Inter-row grass, broadleaf and sedge dominance by sampling date (all-zone and conditional frequencies, %)")
+```
+
+## Before the first recorded management event
+
+Identify first-event pre-assessments from the role inventory rather than
+assuming the earliest available observation is a baseline. Use eligible
+roles with actual cover and dates on or before the management date. These
+are system-specific baselines, not a common pre-treatment assessment; earlier
+management and different sampling dates may influence composition. The 2023
+RIC standalone August 1 visit is not its intended pre-event baseline.
+
+```{r functional-group-baseline}
+first_pre_ids <- roles |>
+  filter(pair_eligible, event_number == 1L, assessment_timing == "pre",
+         !is.na(weed_cover_pct), !is.na(date), date <= management_date,
+         treatment != "RNO") |>
+  distinct(assessment_id)
+stopifnot(all(first_pre_ids$assessment_id %in% cover$assessment_id))
+first_pre_groups <- repeated_groups |>
+  semi_join(first_pre_ids, by = c("occasion_id" = "assessment_id")) |>
+  summarize_groups(group_strata) |>
+  arrange(site_year, treatment, date, zone, functional_group)
+export_table(first_pre_groups, "first_pre_management_functional_group_frequency")
+show_table(first_pre_groups |>
+             filter(functional_group %in% c("grass", "broadleaf", "sedge")),
+           "Grass, broadleaf and sedge dominance before first recorded management event (%)")
+```
+
+## Explore seasonal functional group dominance
+
+Use identical axes and styling for all three plotted groups. The main exploratory figures
+focus on the inter-row, where the supplemental management operates; both
+zones remain in the exported tables. Labels give the number of zones with
+recorded dominance out of the assessed zones. Squares show the separately
+sampled peak endpoint; lines do not bridge the final sampling gap.
+
+```{r functional-group-figures, fig.width=14, fig.height=10}
+plot_group <- function(group) {
+  d <- seasonal_group_summary |>
+    filter(functional_group == group, zone == "inter_row", treatment != "RNO") |>
+    mutate(count_label = paste0(n_dominant, "/", n_zones))
+  ggplot(d, aes(date, frequency_pct, color = treatment)) +
+    geom_vline(data = seasonal_events, aes(xintercept = management_date),
+               linetype = "dashed", color = "grey65", linewidth = 0.5) +
+    geom_line(data = filter(d, stage == "Repeated"), linewidth = 0.7) +
+    geom_point(aes(shape = stage), size = 3) +
+    geom_text(aes(label = count_label), vjust = -0.8, size = 3.2,
+              show.legend = FALSE) +
+    facet_grid(treatment ~ site_year, scales = "free_x",
+               labeller = labeller(site_year = experiment_labels)) +
+    scale_color_manual(values = treatment_colors, guide = "none") +
+    scale_shape_manual(values = c(Repeated = 16, Peak = 15),
+                       breaks = c("Repeated", "Peak")) +
+    scale_x_date(date_breaks = "2 weeks", date_labels = "%b %d") +
+    scale_y_continuous(breaks = seq(0, 100, 25)) +
+    coord_cartesian(ylim = c(0, 110)) +
+    labs(x = "Assessment date",
+         y = paste0("Recorded ", group, " dominance (%)"),
+         shape = "Assessment", title = paste(group_labels[[group]], "– inter-row"),
+         caption = "Labels: dominant / assessed quadrat-zones. Dashed lines: management dates. Descriptive frequencies, not independent replicates.") +
+    theme(strip.background = element_blank(), strip.text = element_text(face = "bold"),
+          axis.text.x = element_text(angle = 45, hjust = 1),
+          legend.position = "bottom")
+}
+p_seasonal_grass <- plot_group("grass")
+p_seasonal_broadleaf <- plot_group("broadleaf")
+p_seasonal_sedge <- plot_group("sedge")
+p_seasonal_grass
+p_seasonal_broadleaf
+p_seasonal_sedge
+export_fig(p_seasonal_grass, "seasonal_grass_dominance", 14, 10)
+export_fig(p_seasonal_broadleaf, "seasonal_broadleaf_dominance", 14, 10)
+export_fig(p_seasonal_sedge, "seasonal_sedge_dominance", 14, 10)
+```
+
+Interpret all-zone frequencies alongside total cover and conditional frequencies.
+A decline in recorded dominance can accompany lower total weed presence or a
+change in which taxa were recorded; it is not evidence of group-specific
+mortality. Peak and repeated assessments must have comparable dominance
+recording criteria for direct descriptive comparison. Do not infer a shift
+in biomass composition or selection by mowing from these frequencies alone.
+
+# Recorded dominant species heights
+
+Height measurements describe recorded dominant species, not all weeds or
+tracked individual plants. Missing heights remain missing (including qualitative
+height notes). Compare species separately rather than pooling grasses or
+broadleaves, which would confound height with species composition. All summaries
+are descriptive; quadrats are subsamples of management subplots.
+
+## Height availability
+
+Audit all recorded taxa, including those without numeric heights. Retain both
+zones and all systematically assessed systems; RNO is retained at peak only.
+
+```{r height-availability}
+stopifnot(all(is.finite(na.omit(species$species_height_cm))),
+          all(na.omit(species$species_height_cm) >= 0),
+          all(is.finite(na.omit(peak_species$species_height_cm))),
+          all(na.omit(peak_species$species_height_cm) >= 0))
+
+height_records <- bind_rows(
+  species |> filter(treatment != "RNO") |> mutate(stage = "Repeated"),
+  peak_species |> mutate(stage = "Peak")
+) |>
+  select(site_year, treatment, block, plot, zone, date, stage,
+         species, common_name, functional_group, species_height_cm)
+
+height_availability <- height_records |>
+  group_by(stage, site_year, treatment, zone, functional_group, species, common_name) |>
+  summarise(n_records = n(), n_heights = sum(!is.na(species_height_cm)),
+            n_missing = sum(is.na(species_height_cm)),
+            n_plots_with_height = n_distinct(plot[!is.na(species_height_cm)]),
+            n_dates_with_height = n_distinct(date[!is.na(species_height_cm)]),
+            .groups = "drop")
+export_table(height_availability, "species_height_availability")
+
+height_inventory <- height_records |>
+  filter(stage == "Repeated") |>
+  group_by(functional_group, species, common_name) |>
+  summarise(n_records = n(), n_heights = sum(!is.na(species_height_cm)),
+            n_missing = sum(is.na(species_height_cm)),
+            n_subplots = n_distinct(site_year[!is.na(species_height_cm)],
+                                    plot[!is.na(species_height_cm)]),
+            n_site_years = n_distinct(site_year[!is.na(species_height_cm)]),
+            .groups = "drop") |>
+  arrange(functional_group, desc(n_heights))
+show_table(height_inventory, "Repeated dominant-species height inventory")
+export_table(height_inventory, "repeated_species_height_inventory")
+```
+
+## Matched pre/post species heights
+
+Use the existing complete cover-pair framework to identify eligible visits.
+Within each event, match the same species in the same physical quadrat-zone
+on both dates. A taxon recorded at only one visit is not assigned a zero
+height at the other. The audit counts species recorded at both visits even
+when one or both heights are missing. This conditions the analysis on
+continued recorded dominance and therefore may omit species no longer
+recorded after management. It does not measure individual plant survival.
+
+```{r matched-species-heights}
+height_keys <- c(pair_keys, "species", "common_name", "functional_group")
+visit_keys <- c("site_year", "block", "plot", "treatment", "quadrat", "zone", "date")
+height_visits <- paired_cover |>
+  select(all_of(pair_keys), date_pre, date_post) |>
+  pivot_longer(c(date_pre, date_post), names_to = "timing", values_to = "date") |>
+  mutate(timing = recode(timing, date_pre = "pre", date_post = "post"))
+
+# Shared sampling dates may legitimately have roles in two events.
+height_matches <- height_visits |>
+  inner_join(species |> select(all_of(visit_keys), species, common_name,
+                              functional_group, species_height_cm),
+             by = visit_keys, relationship = "many-to-many")
+stopifnot(!anyDuplicated(height_matches[c(height_keys, "timing")]))
+
+height_pair_audit <- height_matches |>
+  mutate(recorded = TRUE) |>
+  select(all_of(height_keys), timing, recorded, species_height_cm) |>
+  pivot_wider(names_from = timing, values_from = c(recorded, species_height_cm),
+              values_fill = list(recorded = FALSE)) |>
+  mutate(both_recorded = recorded_pre & recorded_post,
+         complete_height_pair = both_recorded & !is.na(species_height_cm_pre) &
+           !is.na(species_height_cm_post))
+
+height_pair_counts <- height_pair_audit |>
+  group_by(site_year, treatment, event_number, zone, functional_group, species, common_name) |>
+  summarise(n_pre_recorded = sum(recorded_pre), n_post_recorded = sum(recorded_post),
+            n_both_recorded = sum(both_recorded),
+            n_height_pairs = sum(complete_height_pair),
+            n_plots_with_pairs = n_distinct(plot[complete_height_pair]),
+            .groups = "drop")
+export_table(height_pair_counts, "species_height_pair_availability")
+
+height_pairs <- height_pair_audit |>
+  filter(complete_height_pair) |>
+  mutate(change_cm = species_height_cm_post - species_height_cm_pre)
+
+height_pair_plots <- height_pairs |>
+  group_by(site_year, treatment, block, plot, event_number, zone,
+           functional_group, species, common_name) |>
+  summarise(n_pairs = n(), pre_cm = mean(species_height_cm_pre),
+            post_cm = mean(species_height_cm_post), change_cm = mean(change_cm),
+            .groups = "drop")
+stopifnot(all(height_pair_plots$n_pairs %in% c(1L, 2L)))
+height_pair_summary <- height_pair_plots |>
+  group_by(site_year, treatment, event_number, zone, functional_group, species, common_name) |>
+  summarise(n_plots = n(), n_pairs = sum(n_pairs),
+            mean_pre_cm = mean(pre_cm), se_pre_cm = se(pre_cm),
+            mean_post_cm = mean(post_cm), se_post_cm = se(post_cm),
+            mean_change_cm = mean(change_cm), se_change_cm = se(change_cm),
+            .groups = "drop")
+export_table(height_pair_plots, "matched_species_height_by_subplot")
+export_table(height_pair_summary, "matched_species_height_by_event")
+
+# First inspect event-specific support; repeated events are not new replicates.
+show_table(height_pair_summary |> filter(treatment %in% c("TIM", "RIM"),
+                                         zone == "inter_row") |>
+             arrange(site_year, treatment, event_number, functional_group, desc(n_plots)),
+           "Matched inter-row species height responses in mowed systems (cm)")
+```
+
+## Seasonal species heights
+
+Average numeric heights of each species within each subplot-date-zone, then
+summarize subplot means. Retain singleton observations in tables but show
+no SE for a single subplot. Peak heights are separate endpoints. Compare
+only if field height measurement and dominance criteria were comparable.
+
+```{r seasonal-species-height}
+seasonal_height_plots <- height_records |>
+  filter(!is.na(species_height_cm)) |>
+  group_by(stage, site_year, treatment, block, plot, date, zone,
+           functional_group, species, common_name) |>
+  summarise(n_heights = n(), height_cm = mean(species_height_cm), .groups = "drop")
+seasonal_height_summary <- seasonal_height_plots |>
+  group_by(stage, site_year, treatment, date, zone, functional_group, species, common_name) |>
+  summarise(n_plots = n(), n_heights = sum(n_heights),
+            mean_height_cm = mean(height_cm), se_height_cm = se(height_cm),
+            .groups = "drop")
+export_table(seasonal_height_summary, "seasonal_conditional_species_height")
+
+# Exploratory screening, not a statistical threshold: a candidate must have
+# >= 2 contributing subplots on >= 2 repeated inter-row dates within at least
+# one mowing system/site-year. Rank by number of supported dates across
+# mowing systems; select up to two taxa per group for a manageable preview.
+height_candidates <- seasonal_height_summary |>
+  filter(stage == "Repeated", treatment %in% c("RIM", "TIM"),
+         zone == "inter_row", functional_group %in% c("grass", "broadleaf"),
+         n_plots >= 2L) |>
+  group_by(functional_group, species, common_name, site_year, treatment) |>
+  summarise(n_supported_dates = n_distinct(date), .groups = "drop") |>
+  filter(n_supported_dates >= 2L) |>
+  group_by(functional_group, species, common_name) |>
+  summarise(n_supported_dates = sum(n_supported_dates), n_supported_cells = n(),
+            .groups = "drop") |>
+  arrange(functional_group, desc(n_supported_dates), species) |>
+  group_by(functional_group) |> slice_head(n = 2) |> ungroup()
+show_table(height_candidates, "Candidate species for exploratory seasonal height figures")
+export_table(height_candidates, "seasonal_height_candidate_species")
+```
+
+```{r seasonal-height-figures, fig.width=14, fig.height=10}
+# Plot all available date-specific means for candidates, including singletons
+# Yellow nutsedge is added as a focal sedge because of its representation
+# and observed matched pre/post responses. Points only: no interpolation across missing species visits.
+# Cultivation systems are included for context, not as matched time controls.
+height_plot_taxa <- unique(c(height_candidates$species, "Cyperus esculentus"))
+for (taxon in height_plot_taxa) {
+  d <- seasonal_height_summary |>
+    filter(species == taxon, treatment != "RNO") |>
+    mutate(symbol = paste(stage, zone))
+  event_data <- seasonal_events |>
+    semi_join(d |> distinct(site_year, treatment), by = c("site_year", "treatment"))
+  p <- ggplot(d, aes(date, mean_height_cm, color = treatment)) +
+    geom_vline(data = event_data, aes(xintercept = management_date),
+               linetype = "dashed", color = "grey65", linewidth = 0.5) +
+    geom_errorbar(aes(ymin = pmax(0, mean_height_cm - se_height_cm),
+                      ymax = mean_height_cm + se_height_cm),
+                  width = 0.7, linewidth = 0.5, na.rm = TRUE) +
+    geom_point(aes(shape = symbol), size = 3) +
+    facet_grid(treatment ~ site_year, scales = "free_x",
+               labeller = labeller(site_year = experiment_labels)) +
+    scale_color_manual(values = treatment_colors, guide = "none") +
+    scale_shape_manual(values = c("Repeated in_row" = 1, "Repeated inter_row" = 16,
+                                  "Peak in_row" = 0, "Peak inter_row" = 15),
+                       breaks = c("Repeated in_row", "Repeated inter_row", "Peak in_row", "Peak inter_row"),
+                       labels = c("Repeated: in-row", "Repeated: inter-row",
+                                  "Peak: in-row", "Peak: inter-row")) +
+    scale_x_date(date_breaks = "2 weeks", date_labels = "%b %d") +
+    scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) +
+    labs(x = "Assessment date", y = "Recorded dominant species height (cm)",
+         title = taxon, shape = NULL,
+         caption = "Observed subplot means ± SE; single-subplot means have no SE.\nDashed lines: management dates. Sample sizes in accompanying table.") +
+    theme(strip.background = element_blank(), strip.text = element_text(face = "bold"),
+          axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
+  print(p)
+  export_fig(p, paste0("seasonal_height_", gsub("[^a-z0-9]+", "_", tolower(taxon))), 14, 10)
+}
+```
+
+The candidate screen is a pragmatic starting point, not evidence of a
+management response. Do not interpret unrecorded taxa as absent or shorter.
+Review the available paired heights and their subplot representation before
+selecting any manuscript figures. A decrease in height among repeatedly
+recorded dominant species is consistent with restricted vertical growth,
+but assessment intervals, species turnover and conditional measurement
+prevent attribution to individual plant responses.
+
+## Matched in-row and inter-row species heights
+
+Do height differences between zones emerge during the management period?
+Match the same recorded dominant species within the same physical quadrat
+and sampling date, separately for repeated and peak assessments. Use the
+validated `quadrat_id` in each dataset; do not match quadrats across stages.
+The response is in-row minus inter-row height (cm). Positive differences
+indicate taller recorded weeds in the in-row zone. Both zones must have a
+numeric height for the same species. Unrecorded species and missing heights
+are not assigned zero. A quadrat may contribute on multiple dates, but is
+not an independent replicate; average pairs within each subplot and date
+before calculating descriptive means and SE among subplots.
+
+```{r matched-zone-height}
+zone_height_records <- bind_rows(
+  species |> filter(treatment != "RNO") |> mutate(stage = "Repeated"),
+  peak_species |> mutate(stage = "Peak")
+) |>
+  select(stage, site_year, treatment, block, plot, quadrat_id, date, zone,
+         functional_group, species, common_name, species_height_cm) |>
+  mutate(zone = as.character(zone))
+
+zone_match_keys <- c("stage", "site_year", "treatment", "block", "plot",
+                     "quadrat_id", "date", "functional_group", "species", "common_name")
+stopifnot(!anyNA(zone_height_records[c("quadrat_id", "date", "zone", "species")]),
+          all(zone_height_records$zone %in% c("in_row", "inter_row")),
+          !anyDuplicated(zone_height_records[c(zone_match_keys, "zone")]))
+
+zone_height_audit <- zone_height_records |>
+  mutate(recorded = TRUE) |>
+  pivot_wider(id_cols = all_of(zone_match_keys), names_from = zone,
+              values_from = c(recorded, species_height_cm),
+              values_fill = list(recorded = FALSE)) |>
+  mutate(both_recorded = recorded_in_row & recorded_inter_row,
+         complete_pair = both_recorded & !is.na(species_height_cm_in_row) &
+           !is.na(species_height_cm_inter_row))
+
+zone_height_counts <- zone_height_audit |>
+  group_by(stage, site_year, treatment, date, functional_group, species, common_name) |>
+  summarise(n_in_recorded = sum(recorded_in_row),
+            n_inter_recorded = sum(recorded_inter_row),
+            n_both_recorded = sum(both_recorded),
+            n_height_pairs = sum(complete_pair),
+            n_plots_with_pairs = n_distinct(plot[complete_pair]), .groups = "drop")
+export_table(zone_height_counts, "matched_zone_height_availability")
+
+zone_height_pairs <- zone_height_audit |>
+  filter(complete_pair) |>
+  mutate(difference_cm = species_height_cm_in_row - species_height_cm_inter_row)
+export_table(zone_height_pairs, "matched_zone_height_by_quadrat")
+
+zone_height_subplots <- zone_height_pairs |>
+  group_by(stage, site_year, treatment, block, plot, date,
+           functional_group, species, common_name) |>
+  summarise(n_pairs = n(), in_cm = mean(species_height_cm_in_row),
+            inter_cm = mean(species_height_cm_inter_row),
+            difference_cm = mean(difference_cm), .groups = "drop")
+stopifnot(all(zone_height_subplots$n_pairs %in% c(1L, 2L)))
+zone_height_summary <- zone_height_subplots |>
+  group_by(stage, site_year, treatment, date, functional_group, species, common_name) |>
+  summarise(n_plots = n(), n_pairs = sum(n_pairs),
+            mean_in_cm = mean(in_cm), mean_inter_cm = mean(inter_cm),
+            mean_difference_cm = mean(difference_cm),
+            se_difference_cm = se(difference_cm), .groups = "drop")
+stopifnot(all(zone_height_summary$n_plots <= 4L),
+          all(abs(zone_height_summary$mean_difference_cm -
+                  (zone_height_summary$mean_in_cm - zone_height_summary$mean_inter_cm)) < 1e-10))
+export_table(zone_height_subplots, "matched_zone_height_by_subplot")
+export_table(zone_height_summary, "matched_zone_height_by_date")
+
+# Count supported dates independently within each species/system/site-year.
+zone_height_support <- zone_height_counts |>
+  group_by(stage, site_year, treatment, functional_group, species, common_name) |>
+  summarise(n_dates_recorded = n_distinct(date),
+            n_dates_with_pairs = sum(n_height_pairs > 0),
+            n_dates_two_plots = sum(n_plots_with_pairs >= 2L),
+            n_pair_occasions = sum(n_height_pairs), .groups = "drop")
+export_table(zone_height_support, "matched_zone_height_support")
+show_table(zone_height_support |>
+             filter(species %in% height_plot_taxa, treatment %in% c("RIM", "TIM")),
+           "Within-quadrat height-pair support for focal species in mowing systems")
+show_table(zone_height_summary |>
+             filter(species %in% height_plot_taxa, treatment %in% c("RIM", "TIM")) |>
+             arrange(species, site_year, treatment, date),
+           "Matched zone height differences for focal species in mowing systems (cm)")
+```
+
+## Explore matched zone height differences
+
+Plot focal species only where at least two repeated dates each have pairs
+from at least two subplots within a mowing system and site-year. This is an
+exploratory support rule, not a test or a criterion for biological response.
+Show all available paired dates (including single-subplot observations) in
+supported species figures, with cultivation systems for context and RNO
+retained in peak tables only. Points are labeled with contributing subplot
+counts. Do not connect dates because the matched subsets can change; peak
+sampling remains distinct. The in-row zone is not an untreated experimental
+control. Comparisons across time are conditional on recorded dominance in
+both zones and are not a longitudinal comparison of a fixed set of plants
+or quadrats. Dashed lines indicate management dates.
+
+```{r matched-zone-height-figures, fig.width=13, fig.height=8}
+zone_plot_taxa <- zone_height_support |>
+  filter(stage == "Repeated", treatment %in% c("RIM", "TIM"),
+         species %in% height_plot_taxa, n_dates_two_plots >= 2L) |>
+  distinct(species) |> pull(species)
+show_table(tibble(species = zone_plot_taxa),
+           "Focal species meeting the exploratory matched-zone support rule")
+if (length(zone_plot_taxa) == 0L) {
+  cat("No focal species meets the plotting support rule; retain the tables.")
+}
+for (taxon in zone_plot_taxa) {
+  d <- zone_height_summary |>
+    filter(species == taxon, treatment != "RNO")
+  event_data <- seasonal_events |>
+    semi_join(d |> distinct(site_year, treatment), by = c("site_year", "treatment"))
+  p <- ggplot(d, aes(date, mean_difference_cm, color = treatment)) +
+    geom_hline(yintercept = 0, color = "grey50", linewidth = 0.5) +
+    geom_vline(data = event_data, aes(xintercept = management_date),
+               linetype = "dashed", color = "grey65", linewidth = 0.5) +
+    geom_errorbar(aes(ymin = mean_difference_cm - se_difference_cm,
+                      ymax = mean_difference_cm + se_difference_cm),
+                  width = 0.7, linewidth = 0.5, na.rm = TRUE) +
+    geom_point(aes(shape = stage), size = 3) +
+    geom_text(aes(label = paste0("n=", n_plots)), vjust = -0.9,
+              size = 3, show.legend = FALSE) +
+    facet_grid(treatment ~ site_year, scales = "free_x",
+               labeller = labeller(site_year = experiment_labels)) +
+    scale_color_manual(values = treatment_colors, guide = "none") +
+    scale_shape_manual(values = c(Repeated = 16, Peak = 15), breaks = c("Repeated", "Peak")) +
+    scale_x_date(date_breaks = "2 weeks", date_labels = "%b %d") +
+    scale_y_continuous(expand = expansion(mult = c(0.08, 0.15))) +
+    labs(x = "Assessment date", y = "In-row minus inter-row height (cm)",
+         title = taxon, shape = "Assessment",
+         caption = "Matched species and quadrat; subplot means ± SE. n = contributing subplots.\nDashed lines: management dates. No SE for single-subplot observations.") +
+    theme(strip.background = element_blank(), strip.text = element_text(face = "bold"),
+          axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
+  print(p)
+  export_fig(p, paste0("matched_zone_height_", gsub("[^a-z0-9]+", "_", tolower(taxon))), 13, 8)
+}
+```
+
+# Synthesis and agronomic interpretation
+
+## Total weed cover
+
+Mean inter-row cover declined following all seven paired TIC cultivation
+events (approximately 0.7 to 30 percentage points). In contrast, mean
+inter-row cover declined following four of seven TIM mowing events and one
+of six RIM mowing events. These are descriptive event summaries, not
+independent treatment replicates or tests of management efficacy.
+
+In Field V (2023), mean TIM inter-row cover was approximately 69% before the
+first mowing and 69% after the final mowing assessment. In both 2024 fields,
+RIM had low initial inter-row cover (approximately 2–3%) and relatively low
+cover throughout the assessed period (approximately 2–13%). Peak inter-row
+cover was approximately 4% and 6% in RIM in O2 East and O2 West, respectively,
+compared with 26% in Field V. The low initial cover in the rolled system is
+important: these observations do not isolate the contribution of mowing from
+mulch suppression or other differences between systems.
+
+## Recorded functional group dominance
+
+In 2023 TIM, grasses were recorded as dominant in two of eight inter-row
+quadrat-zones before the first mowing and seven of eight after the final
+mowing. Broadleaf dominance declined from eight of eight to two of eight,
+while sedge dominance changed from three of eight to two of eight. All eight
+zones had positive weed cover throughout these repeated assessments. At peak
+sampling, grasses, broadleaves and sedges were recorded as dominant in six,
+seven and one of eight zones, respectively. These frequencies describe
+co-occurring recorded groups, not mutually exclusive proportions of biomass.
+
+The pronounced 2023 TIM pattern was not reproduced in both 2024 fields.
+Broadleaves remained frequently recorded as dominant during mowing in 2024
+TIM. In both 2024 RIM fields, grasses were not recorded as dominant in the
+inter-row during repeated or peak assessments. Broadleaf dominance was
+frequently recorded even where total cover was low. In TIC, declining
+all-zone broadleaf dominance often accompanied a decline in the number of
+vegetated zones. Thus, changes in recorded dominance must be interpreted
+alongside total cover and the conditional frequencies among vegetated zones.
+
+## Recorded dominant species heights
+
+Matched pre/post heights varied by species and management event and did not
+show a uniform decrease following mowing. Within-date, same-species,
+within-quadrat zone comparisons provided additional evidence of developing
+height differences during management.
+
+Flower-of-an-hour (*Hibiscus trionum*) provided the most consistent example
+across the two 2024 TIM fields. Mean in-row minus inter-row height changed
+from -3.9 and -5.0 cm before the first mowing to 11.4 and 18.1 cm after the
+second mowing in O2 East and O2 West, respectively. Each of these initial
+and final repeated summaries included all four subplots; the intermediate
+summaries included three or four subplots. At peak, differences were less
+well supported in O2 East and more variable in O2 West.
+
+In 2023 TIM, yellow foxtail (*Setaria pumila*) and common ragweed
+(*Ambrosia artemisiifolia*) also exhibited increasing observed zone height
+differences during management, although subplot representation was more
+limited at some dates. Yellow foxtail remained shorter in the inter-row at
+peak among matched observations, whereas the ragweed difference reversed.
+Similar developing zone differences occurred in TIC, so the pattern is not
+unique to mowing. Witchgrass and yellow nutsedge were retained in the
+seasonal height exploration, but neither met the matched-zone plotting
+support rule. Yellow nutsedge recorded inter-row height declined following
+all three 2023 TIM mowing events among available pre/post pairs, with only
+one subplot contributing to the third event.
+
+## Interpretation and limitations
+
+Together, the observations are consistent with restriction of vertical
+weed growth during mowing without a consistent reduction in horizontal
+weed cover. This pattern is not confined to grasses, but the data do not
+establish differential control efficacy among functional groups, selection
+for grasses, individual plant survival, or regrowth after mowing. In-row
+zones are not untreated experimental controls, and zone differences may
+also reflect crop competition, establishment conditions or other management.
+Matched height subsets can change between dates and omit species no longer
+recorded as dominant. Visually estimated cover and conditional heights do
+not quantify species-specific biomass or seed production. Sampling schedules
+and subplot representation vary among systems; peak and repeated comparisons
+require comparable field measurement and dominance recording criteria.
+
+The agronomic objective is adequate weed suppression and soybean productivity
+without tillage, rather than elimination of all weeds. The repeated
+assessments provide supporting context, especially for the contrasting
+rolled and tilled mowing systems, but the primary weed biomass and soybean
+yield analyses remain the basis for evaluating agronomic performance.
+
+## Candidate supplementary material
+
+Retain the full exploratory outputs and tables in the reproducible analysis
+repository. For the manuscript, prioritize a seasonal total cover figure
+(including the separate peak endpoint) and, if the interpretation of weed
+height is retained, a compact matched-zone height figure showing the most
+informative species and site-years, with contributing subplot counts and
+cultivation context. The functional group frequencies can be provided as a
+supporting table or a compact figure including grasses, broadleaves and
+sedges if seasonal dominance becomes an explicit manuscript result. These
+are candidate presentations, not additional analyses. Confirm peak sampling
+comparability before including combined repeated and peak figures.
 
 # R session
 

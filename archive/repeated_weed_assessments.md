@@ -8,6 +8,10 @@ Repeated weed assessments
   cover](#physically-matched-prepost-weed-cover)
   - [Subplot-level cover summaries](#subplot-level-cover-summaries)
   - [Explore changes in weed cover](#explore-changes-in-weed-cover)
+- [Seasonal weed cover](#seasonal-weed-cover)
+  - [Peak weed cover endpoint](#peak-weed-cover-endpoint)
+  - [Management dates and seasonal cover
+    figure](#management-dates-and-seasonal-cover-figure)
 - [Preliminary interpretation and next
   steps](#preliminary-interpretation-and-next-steps)
 - [R session](#r-session)
@@ -34,9 +38,10 @@ complete quadrats are used in the paired analysis. Unpaired observations
 remain available for later seasonal descriptions. This document contains
 no statistical models, hypothesis tests, or compact letter displays.
 
-This first version addresses paired cover responses. Seasonal recorded
-grass dominance and species-specific heights will be considered
-separately after the cover summaries have been reviewed.
+This version addresses paired cover responses and seasonal cover
+patterns. Seasonal grass and broadleaf dominance and species-specific
+heights will be considered separately after the cover summaries have
+been reviewed.
 
 # Setup
 
@@ -367,6 +372,350 @@ p_cover_change
 export_fig(p_cover_change, "paired_cover_change_by_event_zone", 12, 7)
 ```
 
+# Seasonal weed cover
+
+How did observed weed cover vary across the management period? Unlike
+the paired analysis, this section uses all unique dated cover
+observations from the four systematically assessed management systems.
+Standalone visits, including the August 1, 2023 RIC assessment and the
+2024 TIC event 3 pre-assessments, are retained. Incidental RNO
+observations are excluded from this comparison but remain in the
+processed data. Shared pre/post roles do not duplicate cover
+observations.
+
+Average the available quadrats within each subplot, date and zone, then
+calculate observed means and SE among subplots. Each date is summarized
+separately; the contributing subplots need not be identical across
+dates. Cover refers to total weed cover within a zone, not the sum of
+the two zone percentages.
+
+``` r
+seasonal_cover <- cover |>
+  filter(treatment %in% c("RIM", "RIC", "TIM", "TIC"),
+         !is.na(date), !is.na(weed_cover_pct))
+
+stopifnot(!anyDuplicated(seasonal_cover$assessment_id),
+          inherits(seasonal_cover$date, "Date"))
+
+seasonal_subplot_cover <- seasonal_cover |>
+  group_by(site_year, treatment, block, plot, date, zone) |>
+  summarise(n_quadrats = n(),
+            cover_pct = mean(weed_cover_pct), .groups = "drop")
+
+stopifnot(all(seasonal_subplot_cover$n_quadrats %in% c(1L, 2L)))
+
+seasonal_cover_summary <- seasonal_subplot_cover |>
+  group_by(site_year, treatment, date, zone) |>
+  summarise(n_plots = n(), n_quadrats = sum(n_quadrats),
+            mean_cover_pct = mean(cover_pct),
+            se_cover_pct = se(cover_pct), .groups = "drop") |>
+  arrange(site_year, treatment, date, zone)
+
+stopifnot(all(seasonal_cover_summary$n_plots <= 4L),
+          sum(seasonal_cover_summary$n_quadrats) == nrow(seasonal_cover))
+
+show_table(seasonal_cover_summary,
+           "Seasonal weed cover by actual date (subplot means and SE, %)")
+```
+
+| site_year | treatment | date | zone | n_plots | n_quadrats | mean_cover_pct | se_cover_pct |
+|:---|:---|:---|:---|---:|---:|---:|---:|
+| V_2023 | RIM | 2023-07-14 | in_row | 4 | 8 | 9.1 | 2.1 |
+| V_2023 | RIM | 2023-07-14 | inter_row | 4 | 8 | 11.5 | 3.7 |
+| V_2023 | RIM | 2023-07-21 | in_row | 4 | 8 | 11.2 | 3.0 |
+| V_2023 | RIM | 2023-07-21 | inter_row | 4 | 8 | 13.8 | 3.8 |
+| V_2023 | RIM | 2023-08-01 | in_row | 4 | 8 | 9.8 | 1.8 |
+| V_2023 | RIM | 2023-08-01 | inter_row | 4 | 8 | 39.4 | 5.1 |
+| V_2023 | RIM | 2023-08-11 | in_row | 4 | 8 | 9.4 | 3.0 |
+| V_2023 | RIM | 2023-08-11 | inter_row | 4 | 8 | 28.8 | 2.2 |
+| V_2023 | RIC | 2023-08-01 | in_row | 2 | 4 | 4.5 | 0.5 |
+| V_2023 | RIC | 2023-08-01 | inter_row | 2 | 4 | 36.2 | 8.8 |
+| V_2023 | RIC | 2023-08-11 | in_row | 2 | 4 | 7.5 | 2.5 |
+| V_2023 | RIC | 2023-08-11 | inter_row | 2 | 4 | 46.2 | 1.2 |
+| V_2023 | RIC | 2023-08-21 | in_row | 2 | 4 | 15.0 | 5.0 |
+| V_2023 | RIC | 2023-08-21 | inter_row | 2 | 4 | 21.2 | 6.2 |
+| V_2023 | TIM | 2023-07-14 | in_row | 4 | 8 | 45.0 | 10.2 |
+| V_2023 | TIM | 2023-07-14 | inter_row | 4 | 8 | 69.4 | 3.7 |
+| V_2023 | TIM | 2023-07-21 | in_row | 4 | 8 | 41.9 | 2.4 |
+| V_2023 | TIM | 2023-07-21 | inter_row | 4 | 8 | 62.5 | 4.0 |
+| V_2023 | TIM | 2023-07-27 | in_row | 4 | 8 | 40.6 | 3.3 |
+| V_2023 | TIM | 2023-07-27 | inter_row | 4 | 8 | 68.1 | 3.1 |
+| V_2023 | TIM | 2023-08-01 | in_row | 4 | 8 | 39.4 | 6.9 |
+| V_2023 | TIM | 2023-08-01 | inter_row | 4 | 8 | 74.4 | 4.4 |
+| V_2023 | TIM | 2023-08-11 | in_row | 4 | 8 | 39.4 | 6.3 |
+| V_2023 | TIM | 2023-08-11 | inter_row | 4 | 8 | 69.4 | 4.0 |
+| V_2023 | TIC | 2023-07-07 | in_row | 4 | 8 | 18.1 | 5.0 |
+| V_2023 | TIC | 2023-07-07 | inter_row | 4 | 8 | 43.8 | 10.4 |
+| V_2023 | TIC | 2023-07-14 | in_row | 4 | 8 | 25.6 | 7.0 |
+| V_2023 | TIC | 2023-07-14 | inter_row | 4 | 8 | 13.8 | 2.2 |
+| V_2023 | TIC | 2023-07-20 | in_row | 4 | 8 | 30.6 | 8.2 |
+| V_2023 | TIC | 2023-07-20 | inter_row | 4 | 8 | 21.2 | 3.3 |
+| V_2023 | TIC | 2023-07-27 | in_row | 4 | 8 | 24.4 | 4.5 |
+| V_2023 | TIC | 2023-07-27 | inter_row | 4 | 8 | 4.2 | 0.8 |
+| V_2023 | TIC | 2023-08-01 | in_row | 4 | 8 | 31.2 | 1.6 |
+| V_2023 | TIC | 2023-08-01 | inter_row | 4 | 8 | 2.6 | 1.0 |
+| V_2023 | TIC | 2023-08-11 | in_row | 4 | 8 | 14.4 | 4.1 |
+| V_2023 | TIC | 2023-08-11 | inter_row | 4 | 8 | 1.9 | 1.2 |
+| O2E_2024 | RIM | 2024-07-01 | in_row | 4 | 8 | 0.6 | 0.6 |
+| O2E_2024 | RIM | 2024-07-01 | inter_row | 4 | 8 | 1.9 | 0.6 |
+| O2E_2024 | RIM | 2024-07-12 | in_row | 4 | 8 | 0.6 | 0.6 |
+| O2E_2024 | RIM | 2024-07-12 | inter_row | 4 | 8 | 1.9 | 0.6 |
+| O2E_2024 | RIM | 2024-07-24 | in_row | 4 | 8 | 0.0 | 0.0 |
+| O2E_2024 | RIM | 2024-07-24 | inter_row | 4 | 8 | 5.0 | 1.0 |
+| O2E_2024 | RIC | 2024-07-09 | in_row | 3 | 6 | 0.9 | 0.8 |
+| O2E_2024 | RIC | 2024-07-09 | inter_row | 3 | 6 | 1.2 | 0.7 |
+| O2E_2024 | RIC | 2024-07-16 | in_row | 4 | 8 | 6.9 | 3.4 |
+| O2E_2024 | RIC | 2024-07-16 | inter_row | 4 | 8 | 0.2 | 0.2 |
+| O2E_2024 | TIM | 2024-06-28 | in_row | 4 | 8 | 4.5 | 0.7 |
+| O2E_2024 | TIM | 2024-06-28 | inter_row | 4 | 8 | 28.8 | 5.3 |
+| O2E_2024 | TIM | 2024-07-12 | in_row | 4 | 8 | 14.8 | 7.7 |
+| O2E_2024 | TIM | 2024-07-12 | inter_row | 4 | 8 | 35.0 | 2.9 |
+| O2E_2024 | TIM | 2024-07-24 | in_row | 4 | 8 | 10.6 | 2.4 |
+| O2E_2024 | TIM | 2024-07-24 | inter_row | 4 | 8 | 23.8 | 4.7 |
+| O2E_2024 | TIC | 2024-06-14 | in_row | 4 | 8 | 1.8 | 0.2 |
+| O2E_2024 | TIC | 2024-06-14 | inter_row | 4 | 8 | 10.0 | 2.7 |
+| O2E_2024 | TIC | 2024-06-25 | in_row | 4 | 8 | 2.5 | 1.4 |
+| O2E_2024 | TIC | 2024-06-25 | inter_row | 4 | 8 | 3.5 | 1.7 |
+| O2E_2024 | TIC | 2024-07-01 | in_row | 4 | 8 | 4.6 | 2.0 |
+| O2E_2024 | TIC | 2024-07-01 | inter_row | 4 | 8 | 1.3 | 1.3 |
+| O2E_2024 | TIC | 2024-07-09 | in_row | 4 | 8 | 3.2 | 1.0 |
+| O2E_2024 | TIC | 2024-07-09 | inter_row | 4 | 8 | 3.6 | 3.1 |
+| O2W_2024 | RIM | 2024-07-01 | in_row | 4 | 8 | 0.9 | 0.6 |
+| O2W_2024 | RIM | 2024-07-01 | inter_row | 4 | 8 | 3.2 | 1.9 |
+| O2W_2024 | RIM | 2024-07-12 | in_row | 4 | 8 | 1.9 | 1.2 |
+| O2W_2024 | RIM | 2024-07-12 | inter_row | 4 | 8 | 4.6 | 2.9 |
+| O2W_2024 | RIM | 2024-07-24 | in_row | 4 | 8 | 3.1 | 1.9 |
+| O2W_2024 | RIM | 2024-07-24 | inter_row | 4 | 8 | 12.5 | 3.1 |
+| O2W_2024 | RIC | 2024-07-09 | in_row | 3 | 6 | 0.8 | 0.8 |
+| O2W_2024 | RIC | 2024-07-09 | inter_row | 3 | 6 | 1.0 | 0.9 |
+| O2W_2024 | RIC | 2024-07-16 | in_row | 4 | 8 | 2.1 | 1.1 |
+| O2W_2024 | RIC | 2024-07-16 | inter_row | 4 | 8 | 2.6 | 1.8 |
+| O2W_2024 | TIM | 2024-06-28 | in_row | 4 | 8 | 8.2 | 2.7 |
+| O2W_2024 | TIM | 2024-06-28 | inter_row | 4 | 8 | 27.5 | 7.3 |
+| O2W_2024 | TIM | 2024-07-12 | in_row | 4 | 8 | 7.1 | 2.6 |
+| O2W_2024 | TIM | 2024-07-12 | inter_row | 4 | 8 | 34.4 | 3.3 |
+| O2W_2024 | TIM | 2024-07-24 | in_row | 4 | 8 | 5.0 | 0.0 |
+| O2W_2024 | TIM | 2024-07-24 | inter_row | 4 | 8 | 22.5 | 3.4 |
+| O2W_2024 | TIC | 2024-06-14 | in_row | 4 | 8 | 3.8 | 1.2 |
+| O2W_2024 | TIC | 2024-06-14 | inter_row | 4 | 8 | 19.4 | 2.4 |
+| O2W_2024 | TIC | 2024-06-25 | in_row | 4 | 8 | 2.3 | 0.4 |
+| O2W_2024 | TIC | 2024-06-25 | inter_row | 4 | 8 | 0.8 | 0.2 |
+| O2W_2024 | TIC | 2024-07-01 | in_row | 4 | 8 | 1.3 | 0.6 |
+| O2W_2024 | TIC | 2024-07-01 | inter_row | 4 | 8 | 0.1 | 0.1 |
+| O2W_2024 | TIC | 2024-07-09 | in_row | 4 | 8 | 1.8 | 0.7 |
+| O2W_2024 | TIC | 2024-07-09 | inter_row | 4 | 8 | 0.1 | 0.1 |
+
+Seasonal weed cover by actual date (subplot means and SE, %)
+
+``` r
+export_table(seasonal_subplot_cover, "seasonal_cover_by_subplot_date_zone")
+export_table(seasonal_cover_summary, "seasonal_cover_by_date_zone")
+```
+
+## Peak weed cover endpoint
+
+Peak weed biomass sampling occurred on September 11, 2023 in Field V and
+September 4, 2024 in both O2 fields (field schedule supplied by the
+researcher). Use the previously validated peak cover dataset, not peak
+biomass converted to cover. The endpoint comparison assumes that visual
+cover was estimated on the same 0–100% within-zone basis at both stages;
+confirm this against the field protocol before manuscript use. Peak
+observations are summarized separately and are not added to the paired
+analysis. No assumption of individual-quadrat continuity is needed for
+these subplot-level descriptive endpoints.
+
+``` r
+peak_dates <- tibble(
+  site_year = factor(names(experiment_labels), levels = names(experiment_labels)),
+  peak_date = as.Date(c("2023-09-11", "2024-09-04", "2024-09-04"))
+)
+peak_path <- file.path(processed_dir, "peak_weed_cover.rds")
+stopifnot(file.exists(peak_path))
+peak_cover <- readRDS(peak_path) |> standardize()
+stopifnot(nrow(peak_cover) == 240L,
+          !anyDuplicated(peak_cover$zone_id),
+          !anyNA(peak_cover[c("site_year", "treatment", "block", "plot", "zone", "weed_cover_pct")]),
+          all(between(peak_cover$weed_cover_pct, 0, 100)))
+
+# Check recorded dates against the supplied field schedule; do not silently
+# overwrite a conflicting recorded sampling date.
+peak_cover <- peak_cover |>
+  left_join(peak_dates, by = "site_year", relationship = "many-to-one")
+show_table(peak_cover |> distinct(site_year, date, peak_date),
+           "Recorded peak dates and supplied field schedule")
+```
+
+| site_year | date       | peak_date  |
+|:----------|:-----------|:-----------|
+| V_2023    | 2023-09-11 | 2023-09-11 |
+| O2E_2024  | 2024-09-04 | 2024-09-04 |
+| O2W_2024  | 2024-09-04 | 2024-09-04 |
+
+Recorded peak dates and supplied field schedule
+
+``` r
+stopifnot(all(is.na(peak_cover$date) | as.Date(peak_cover$date) == peak_cover$peak_date))
+
+peak_subplot_cover <- peak_cover |>
+  group_by(site_year, treatment, block, plot, date = peak_date, zone) |>
+  summarise(n_quadrats = n(), cover_pct = mean(weed_cover_pct), .groups = "drop")
+stopifnot(all(peak_subplot_cover$n_quadrats == 2L))
+peak_cover_summary <- peak_subplot_cover |>
+  group_by(site_year, treatment, date, zone) |>
+  summarise(n_plots = n(), n_quadrats = sum(n_quadrats),
+            mean_cover_pct = mean(cover_pct), se_cover_pct = se(cover_pct),
+            .groups = "drop")
+stopifnot(nrow(peak_cover_summary) == 30L, all(peak_cover_summary$n_plots == 4L))
+show_table(peak_cover_summary, "Peak weed cover (subplot means and SE, %)")
+```
+
+| site_year | treatment | date | zone | n_plots | n_quadrats | mean_cover_pct | se_cover_pct |
+|:---|:---|:---|:---|---:|---:|---:|---:|
+| V_2023 | RNO | 2023-09-11 | in_row | 4 | 8 | 11.9 | 5.2 |
+| V_2023 | RNO | 2023-09-11 | inter_row | 4 | 8 | 33.8 | 8.3 |
+| V_2023 | RIM | 2023-09-11 | in_row | 4 | 8 | 20.6 | 6.8 |
+| V_2023 | RIM | 2023-09-11 | inter_row | 4 | 8 | 26.2 | 8.3 |
+| V_2023 | RIC | 2023-09-11 | in_row | 4 | 8 | 11.0 | 5.2 |
+| V_2023 | RIC | 2023-09-11 | inter_row | 4 | 8 | 18.8 | 3.9 |
+| V_2023 | TIM | 2023-09-11 | in_row | 4 | 8 | 55.0 | 17.0 |
+| V_2023 | TIM | 2023-09-11 | inter_row | 4 | 8 | 58.1 | 10.8 |
+| V_2023 | TIC | 2023-09-11 | in_row | 4 | 8 | 18.8 | 6.5 |
+| V_2023 | TIC | 2023-09-11 | inter_row | 4 | 8 | 0.8 | 0.5 |
+| O2E_2024 | RNO | 2024-09-04 | in_row | 4 | 8 | 0.0 | 0.0 |
+| O2E_2024 | RNO | 2024-09-04 | inter_row | 4 | 8 | 4.6 | 3.8 |
+| O2E_2024 | RIM | 2024-09-04 | in_row | 4 | 8 | 0.0 | 0.0 |
+| O2E_2024 | RIM | 2024-09-04 | inter_row | 4 | 8 | 4.2 | 2.3 |
+| O2E_2024 | RIC | 2024-09-04 | in_row | 4 | 8 | 0.8 | 0.8 |
+| O2E_2024 | RIC | 2024-09-04 | inter_row | 4 | 8 | 0.4 | 0.3 |
+| O2E_2024 | TIM | 2024-09-04 | in_row | 4 | 8 | 3.7 | 1.3 |
+| O2E_2024 | TIM | 2024-09-04 | inter_row | 4 | 8 | 18.1 | 11.3 |
+| O2E_2024 | TIC | 2024-09-04 | in_row | 4 | 8 | 7.1 | 6.0 |
+| O2E_2024 | TIC | 2024-09-04 | inter_row | 4 | 8 | 6.6 | 6.1 |
+| O2W_2024 | RNO | 2024-09-04 | in_row | 4 | 8 | 4.5 | 2.7 |
+| O2W_2024 | RNO | 2024-09-04 | inter_row | 4 | 8 | 14.6 | 8.2 |
+| O2W_2024 | RIM | 2024-09-04 | in_row | 4 | 8 | 1.4 | 1.2 |
+| O2W_2024 | RIM | 2024-09-04 | inter_row | 4 | 8 | 5.6 | 4.0 |
+| O2W_2024 | RIC | 2024-09-04 | in_row | 4 | 8 | 0.8 | 0.8 |
+| O2W_2024 | RIC | 2024-09-04 | inter_row | 4 | 8 | 4.1 | 3.6 |
+| O2W_2024 | TIM | 2024-09-04 | in_row | 4 | 8 | 14.2 | 7.3 |
+| O2W_2024 | TIM | 2024-09-04 | inter_row | 4 | 8 | 20.6 | 3.6 |
+| O2W_2024 | TIC | 2024-09-04 | in_row | 4 | 8 | 2.0 | 1.4 |
+| O2W_2024 | TIC | 2024-09-04 | inter_row | 4 | 8 | 0.1 | 0.1 |
+
+Peak weed cover (subplot means and SE, %)
+
+``` r
+export_table(peak_cover_summary, "peak_cover_endpoint_summary")
+
+# Retain all five systems in the peak table, but only the four systems
+# with systematic repeated assessments in the seasonal figure.
+peak_plot_data <- peak_cover_summary |> filter(treatment != "RNO")
+last_dates <- seasonal_cover_summary |>
+  group_by(site_year, treatment, zone) |>
+  summarise(last_date = max(date), .groups = "drop")
+endpoint_check <- peak_plot_data |> left_join(last_dates,
+  by = c("site_year", "treatment", "zone"))
+stopifnot(all(endpoint_check$date > endpoint_check$last_date))
+```
+
+## Management dates and seasonal cover figure
+
+Obtain management dates from the role inventory, not from the paired
+subset. These dates describe the recorded operation schedule for the
+management system; they do not imply every subplot received that
+operation. The RIC/RNO implementation deviations remain relevant. The
+fourth 2024 TIC operation is known from the preparation report but has
+no assessment roles; include its recorded date explicitly so the
+schedule is not incomplete.
+
+``` r
+seasonal_events <- roles |>
+  transmute(site_year, treatment = factor(treatment_recorded,
+                                         levels = treatment_levels),
+            event_number, management_date) |>
+  filter(!is.na(management_date), treatment != "RNO") |>
+  distinct() |>
+  bind_rows(tibble(
+    site_year = factor(c("O2E_2024", "O2W_2024"),
+                       levels = names(experiment_labels)),
+    treatment = factor(rep("TIC", 2), levels = treatment_levels),
+    event_number = 4L,
+    management_date = as.Date("2024-07-15")
+  )) |>
+  distinct() |>
+  arrange(site_year, treatment, event_number)
+
+stopifnot(nrow(seasonal_events) == 27L,
+          !anyDuplicated(seasonal_events[c("site_year", "treatment", "event_number")]))
+export_table(seasonal_events, "seasonal_management_dates")
+```
+
+Use actual calendar dates and separate site-year columns. Within each
+site-year, separate management systems into rows so operation dates can
+be identified without confusing them with operations in another system.
+Both zones use the same treatment color, with shape and line type
+distinguishing zones. Dashed vertical lines indicate management dates.
+Connecting lines are visual guides only; they do not represent
+observations between visits. The accompanying table gives the number of
+contributing subplots for each date and zone. The SE is descriptive; no
+SE is available for a single subplot. Error bars are shown on the
+original scale and clipped to the physical cover range only for display.
+Peak observations are shown as larger, unconnected squares (open for
+in-row, filled for inter-row). The gap after the final repeated visit is
+intentionally not interpolated.
+
+``` r
+p_seasonal_cover <- ggplot(seasonal_cover_summary,
+                          aes(date, mean_cover_pct, color = treatment,
+                              group = zone)) +
+  geom_vline(data = seasonal_events, aes(xintercept = management_date),
+             linetype = "dashed",
+             color = "grey65", linewidth = 0.5) +
+  geom_line(aes(linetype = zone), linewidth = 0.7) +
+  geom_errorbar(aes(ymin = pmax(0, mean_cover_pct - se_cover_pct),
+                    ymax = pmin(100, mean_cover_pct + se_cover_pct)),
+                width = 0.7, linewidth = 0.5, na.rm = TRUE) +
+  geom_point(aes(shape = zone), size = 2.7) +
+  geom_errorbar(data = peak_plot_data,
+                aes(ymin = pmax(0, mean_cover_pct - se_cover_pct),
+                    ymax = pmin(100, mean_cover_pct + se_cover_pct)),
+                width = 0.7, linewidth = 0.5) +
+  geom_point(data = filter(peak_plot_data, zone == "in_row"),
+             shape = 0, size = 3.5, stroke = 1) +
+  geom_point(data = filter(peak_plot_data, zone == "inter_row"),
+             shape = 15, size = 3.5) +
+  facet_grid(treatment ~ site_year, scales = "free_x",
+             labeller = labeller(site_year = experiment_labels)) +
+  scale_color_manual(values = treatment_colors, guide = "none") +
+  scale_shape_manual(values = c(in_row = 1, inter_row = 16),
+                     labels = zone_labels) +
+  scale_linetype_manual(values = c(in_row = "dotted", inter_row = "solid"),
+                        labels = zone_labels) +
+  scale_x_date(date_breaks = "2 weeks", date_labels = "%b %d") +
+  scale_y_continuous(breaks = seq(0, 100, 25)) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(x = "Assessment date", y = "Total weed cover within zone (%)",
+       shape = "Zone", linetype = "Zone",
+       caption = "Circles: repeated visits; squares: peak sampling (open = in-row, filled = inter-row).\nMeans ± SE; vertical dashed lines: management dates. Sample sizes in accompanying tables.") +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold"),
+        axis.text.x = element_text(angle = 45, hjust = 1),
+        legend.position = "bottom")
+p_seasonal_cover
+```
+
+![](repeated_weed_assessments_files/figure-gfm/seasonal-cover-figure-1.png)<!-- -->
+
+``` r
+export_fig(p_seasonal_cover, "seasonal_weed_cover_with_peak", 14, 11)
+```
+
+The accompanying summary retains sample sizes rather than labeling every
+point, to keep the figure readable. Date-specific means are not paired
+responses unless the same physical quadrats were matched as in the
+earlier section. Comparisons across systems are not necessarily
+contemporaneous.
+
 # Preliminary interpretation and next steps
 
 Interpret patterns within each site-year, zone, and event, noting the
@@ -377,13 +726,17 @@ Field-operation deviations are handled by excluding invalid
 treatment/event pairings rather than treating incidental RNO
 observations as a systematically sampled control.
 
-After reviewing the matched cover results, the next stage is to describe
-grass dominance across **unique** sampling occasions, distinguishing the
-first pre-mowing assessments from later dates. Species-specific
-summaries will be limited to dominant records with sufficient
-observations and will retain the conditional nature of height
-measurements. The peak weed datasets can then be linked by validated
-spatial identifiers where appropriate.
+After reviewing the paired and seasonal cover results, the next stage is
+to describe grass and broadleaf dominance across **unique** sampling
+occasions, distinguishing the first pre-mowing assessments from later
+dates. Retain sedges and cereal rye in supporting summaries. The
+agronomic objective is to understand weed management in support of
+soybean productivity and organic no-till production, not to establish a
+mechanism from dominance records alone. Species-specific summaries will
+be limited to dominant records with sufficient observations and will
+retain the conditional nature of height measurements. The peak weed
+datasets can then be linked by validated spatial identifiers where
+appropriate.
 
 # R session
 
