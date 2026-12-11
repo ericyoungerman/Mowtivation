@@ -1,10 +1,6 @@
 ---
 title: "Mowtivation: Musgrave weather history"
 output:
-  html_document:
-    toc: true
-    self_contained: true
-    code_folding: hide
   github_document:
     toc: true
 always_allow_html: true
@@ -29,7 +25,7 @@ library(readr)
 library(lubridate)
 library(here)
 
-figure_dir <- here::here("output", "figures", "weather_history")
+figure_dir <- here::here("figures", "weather_history")
 table_dir <- here::here("output", "tables", "weather_history")
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(table_dir, recursive = TRUE, showWarnings = FALSE)
