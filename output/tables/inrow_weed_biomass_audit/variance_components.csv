@@ -1,0 +1,13 @@
+model,component,SD
+B_raw,main_plot_id,0
+B_raw,block_id,47.06999153960223
+B_raw,Residual,129.67309538968505
+B_sqrt,main_plot_id,1.4675522909759529
+B_sqrt,block_id,2.4124831271947245
+B_sqrt,Residual,3.736458321709268
+B_raw_hetero,block_id,24.10429
+B_raw_hetero,main_plot_id,42.5889
+B_raw_hetero,Residual,47.9723
+B_sqrt_hetero,block_id,2.070351
+B_sqrt_hetero,main_plot_id,2.108333
+B_sqrt_hetero,Residual,3.135509

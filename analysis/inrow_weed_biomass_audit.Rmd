@@ -1,0 +1,559 @@
+---
+title: "Mowtivation: in-row weed biomass audit"
+output:
+  github_document:
+    toc: true
+---
+
+# Question and experimental design
+
+Can we estimate defensible management-system differences in in-row weed biomass
+across the three site-years? This audit is separate from `weed_biomass.Rmd` and
+uses the validated candidate dataset. It does not replace any manuscript results.
+
+The split-plot RCBD has four blocks per site-year, with two tilled and three
+rolled subplots per block. Site-year is fixed. Management is not fully crossed
+with termination method. Implemented treatment is the reference analysis;
+original assignments provide a sensitivity analysis. The system contrast
+compares the represented management systems, not termination alone.
+
+The committed weed analysis found that both full Tweedie log-link models passed
+its optimizer/Hessian checks but had extremely unstable estimates for the
+all-zero O2 East RNO cell (log means -36.33 and -48.53; SE approximately 11,982
+and 15,166). This is an estimation problem, not simply nonconvergence. The
+previous log1p model also had tail departures. We therefore do not repeat those
+fits here. See `analysis/weed_biomass.md`, Supplementary reassessment: in-row
+weed biomass. The square-root transformation is a candidate, not a guaranteed
+solution. No model is accepted on the basis of a significant p-value.
+
+# Setup
+
+```{r setup}
+knitr::opts_chunk$set(echo = TRUE, message = TRUE, warning = TRUE)
+library(tidyverse)
+library(lmerTest)
+library(emmeans)
+library(here)
+options(contrasts = c("contr.sum", "contr.poly"))
+emm_options(lmer.df = "satterthwaite")
+show_table <- function(x, caption, digits = 3) {
+  knitr::kable(x, caption = caption, digits = digits)
+}
+trt_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+site_levels <- c("V_2023", "O2E_2024", "O2W_2024")
+systems <- c("rolled", "rolled", "rolled", "tilled", "tilled")
+planned <- list(
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0),
+  "Rolled minus tilled systems" = c(1/3, 1/3, 1/3, -1/2, -1/2),
+  "Rolled mowing minus tilled mowing" = c(0, 1, 0, -1, 0)
+)
+pair_index <- combn(seq_along(trt_levels), 2)
+pair_weights <- setNames(lapply(seq_len(ncol(pair_index)), function(i) {
+  w <- numeric(5); w[pair_index[, i]] <- c(1, -1); w
+}), apply(pair_index, 2, function(i) paste(trt_levels[i], collapse = " - ")))
+out <- here("output", "tables", "inrow_weed_biomass_audit")
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Import and verify data
+
+```{r import}
+input <- here("data", "processed", "combined_processed_audit.rds")
+baseline <- here("data", "processed", "combined_processed.rds")
+stopifnot(file.exists(input), file.exists(baseline))
+raw <- readRDS(input)
+old <- readRDS(baseline)
+stopifnot(all(names(old) %in% names(raw)), nrow(old) == nrow(raw),
+          all(vapply(names(old), function(x) identical(old[[x]], raw[[x]]), logical(1))))
+show_table(tibble(file = basename(c(input, baseline)),
+                  md5 = unname(tools::md5sum(c(input, baseline)))), "Input provenance")
+dat <- raw |>
+  transmute(site_year = factor(site_year, levels = site_levels),
+            block_id = factor(block_id), main_plot_id = factor(main_plot_id),
+            plot_id, termination = factor(termination_method, levels = c("rolled", "tilled")),
+            treatment = factor(treatment, levels = trt_levels),
+            treatment_assigned = factor(treatment_assigned, levels = trt_levels),
+            treatment_deviation, biomass = inrow_weed_biomass_kg_ha)
+stopifnot(!anyNA(dat), all(is.finite(dat$biomass)), all(dat$biomass >= 0),
+          nrow(dat) == 60L, n_distinct(dat$plot_id) == 60L,
+          n_distinct(dat$block_id) == 12L, n_distinct(dat$main_plot_id) == 24L,
+          all(table(dat$site_year, dat$treatment) == 4L),
+          all(table(dat$block_id, dat$treatment) == 1L),
+          all(table(dat$block_id, dat$treatment_assigned) == 1L),
+          all((dat$treatment %in% trt_levels[1:3]) == (dat$termination == "rolled")),
+          all((dat$treatment_assigned %in% trt_levels[1:3]) == (dat$termination == "rolled")),
+          sum(dat$treatment_deviation) == 8L)
+wp_check <- dat |> count(site_year, block_id, main_plot_id, termination)
+stopifnot(nrow(wp_check) == 24L,
+          all(wp_check$n == if_else(wp_check$termination == "rolled", 3L, 2L)),
+          all((wp_check |> count(site_year, block_id))$n == 2L))
+```
+
+# Observed distributions
+
+Biomass remains on the existing whole-quadrat area basis (kg/ha). A zero is an
+observed zero, not missing data. Site-year panels use different y-axis scales
+so the low-biomass 2024 observations remain visible. The observed means and SEs
+are descriptive, not model-based treatment contrast uncertainty.
+
+```{r observed}
+observed <- dat |> group_by(site_year, treatment) |>
+  summarise(n = n(), zeros = sum(biomass == 0), mean = mean(biomass),
+            SD = sd(biomass), SE = SD/sqrt(n), median = median(biomass),
+            min = min(biomass), max = max(biomass), .groups = "drop")
+show_table(observed, "Observed in-row biomass (kg/ha)")
+stopifnot(sum(observed$zeros) == 18L)
+show_table(dat |> group_by(site_year) |>
+             summarise(n = n(), zeros = sum(biomass == 0), mean = mean(biomass),
+                       SD = sd(biomass), .groups = "drop"), "Site-year summaries")
+```
+
+```{r observed-plot, fig.width=11, fig.height=5}
+dat |> ggplot(aes(treatment, biomass)) +
+  geom_point(position = position_jitter(width = 0.08, height = 0, seed = 123), size = 2) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 4) +
+  facet_wrap(~site_year, scales = "free_y") +
+  labs(x = "Management system", y = "In-row weed biomass (kg/ha)") +
+  theme_classic(base_size = 16)
+```
+
+# Model B: Gaussian mixed-model candidates
+
+Fit the same fixed effects and design-informed random intercepts as the yield
+audit. Compare raw and square-root scales, with common and site-year-specific
+residual variance. The square root permits zero observations without a log-link
+boundary. On that scale, differences refer to mean square roots, not differences
+in arithmetic biomass or ratios. Squaring a transformed mean does not generally
+recover the arithmetic mean. Do not compare AIC across response transformations.
+The `lme` models use the same nested grouping structure as `lmer`; their default
+containment df are not identical to Satterthwaite df. Model C provides an
+independent check. Warnings are recorded; a fitted object is not proof of
+adequacy. No random effect is removed automatically.
+
+```{r fit-models}
+specs <- tribble(
+  ~model, ~scale, ~variance,
+  "B_raw", "Raw", "Common",
+  "B_sqrt", "Square root", "Common",
+  "B_raw_hetero", "Raw", "Site-year",
+  "B_sqrt_hetero", "Square root", "Site-year"
+)
+fit_one <- function(d, scale, variance) {
+  d <- d |> mutate(value = if (scale == "Raw") biomass else sqrt(biomass))
+  notes <- character()
+  fit <- tryCatch(withCallingHandlers({
+    if (variance == "Common") {
+      lmer(value ~ treatment * site_year + (1 | block_id) + (1 | main_plot_id),
+           data = d, REML = TRUE)
+    } else {
+      nlme::lme(value ~ treatment * site_year, data = d,
+                random = ~1 | block_id/main_plot_id,
+                weights = nlme::varIdent(form = ~1 | site_year),
+                method = "REML", control = nlme::lmeControl(msMaxIter = 200))
+    }
+  }, warning = function(w) {
+    notes <<- c(notes, conditionMessage(w)); invokeRestart("muffleWarning")
+  }), error = identity)
+  list(fit = fit, warnings = notes, data = d)
+}
+fits <- setNames(lapply(seq_len(nrow(specs)), function(i) {
+  fit_one(dat, specs$scale[i], specs$variance[i])
+}), specs$model)
+fit_status <- imap_dfr(fits, function(obj, label) {
+  m <- obj$fit
+  ok <- !inherits(m, "error")
+  is_lmer <- inherits(m, "merMod")
+  msg <- if (is_lmer) paste(m@optinfo$conv$lme4$messages, collapse = "; ") else ""
+  tibble(model = label, fitted = ok,
+         singular_lmer = if (is_lmer) lme4::isSingular(m) else NA,
+         optimizer_code = if (is_lmer) paste(m@optinfo$conv$opt, collapse = "; ") else NA_character_,
+         lme_apVar_ok = if (inherits(m, "lme")) is.matrix(m$apVar) &&
+           all(is.finite(m$apVar)) && all(eigen(m$apVar, symmetric = TRUE, only.values = TRUE)$values > 0) else NA,
+         AIC = if (ok) AIC(m) else NA_real_,
+         messages = paste(c(obj$warnings, msg, if (!ok) conditionMessage(m)), collapse = "; "))
+}) |> left_join(specs, by = "model")
+show_table(fit_status, "Fit status (AIC only comparable within scale)")
+```
+
+```{r variance-components}
+variance_components <- imap_dfr(fits, function(obj, label) {
+  m <- obj$fit
+  if (inherits(m, "error")) return(tibble())
+  if (inherits(m, "merMod")) {
+    as.data.frame(VarCorr(m)) |> transmute(model = label, component = grp, SD = sdcor)
+  } else {
+    v <- nlme::VarCorr(m)
+    tibble(model = label, component = c("block_id", "main_plot_id", "Residual"),
+           SD = suppressWarnings(as.numeric(v[, "StdDev"]))[!is.na(suppressWarnings(as.numeric(v[, "StdDev"])))])
+  }
+})
+show_table(variance_components, "Random effects and reference residual SD (model scale)")
+for (label in names(fits)) {
+  m <- fits[[label]]$fit
+  if (inherits(m, "lme")) {
+    cat("\n", label, ": residual SD multipliers by site-year\n")
+    print(coef(m$modelStruct$varStruct, unconstrained = FALSE, allCoef = TRUE))
+  }
+}
+```
+
+```{r mixed-tests}
+# Capture inference failures rather than suppressing them or stopping the audit.
+inference_errors <- tibble(model = character(), stage = character(), message = character())
+safe_inference <- function(expr, label, stage) {
+  tryCatch(expr, error = function(e) {
+    inference_errors <<- bind_rows(inference_errors, tibble(model = label, stage = stage,
+                                                           message = conditionMessage(e)))
+    tibble()
+  })
+}
+mixed_tests <- imap_dfr(fits, function(obj, label) {
+  m <- obj$fit
+  if (inherits(m, "error")) return(tibble())
+  safe_inference({
+    if (inherits(m, "merMod")) {
+      as.data.frame(anova(m, type = 3, ddf = "Satterthwaite")) |>
+        rownames_to_column("effect") |>
+        transmute(effect, num_df = NumDF, den_df = DenDF, F = `F value`, p.value = `Pr(>F)`)
+    } else {
+      as.data.frame(anova(m, type = "marginal")) |>
+        rownames_to_column("effect") |>
+        filter(effect != "(Intercept)") |>
+        transmute(effect, num_df = numDF, den_df = denDF, F = `F-value`, p.value = `p-value`)
+    }
+  } |> mutate(model = label, .before = 1), label, "omnibus")
+})
+show_table(mixed_tests, "Candidate omnibus tests (not model selection criteria)")
+```
+
+# Mixed-model diagnostics
+
+Examine residual patterns, tails, standardized residual spread by site-year,
+and fitted values for the all-zero cell. A Gaussian model can predict negative
+biomass or square roots; this matters for adequacy, especially at low biomass.
+Residuals are conditional on random effects. With small cells, diagnostics
+have limited power. Do not use formal normality tests as a sole decision rule.
+
+```{r mixed-diagnostics, fig.width=10, fig.height=7}
+resid_data <- imap_dfr(fits, function(obj, label) {
+  m <- obj$fit
+  if (inherits(m, "error")) return(tibble())
+  r <- if (inherits(m, "lme")) resid(m, type = "normalized") else resid(m)/sigma(m)
+  obj$data |> mutate(model = label, fitted = as.numeric(fitted(m)),
+                     std_resid = as.numeric(r))
+})
+for (label in unique(resid_data$model)) {
+  d <- resid_data |> filter(model == label)
+  print(ggplot(d, aes(fitted, std_resid, colour = site_year)) +
+    geom_hline(yintercept = 0, linetype = 2) + geom_point(size = 2) +
+    facet_wrap(~site_year, scales = "free_x") +
+    labs(title = label, x = "Conditional fitted value (model scale)", y = "Standardized residual") +
+    theme_classic(base_size = 16) + theme(legend.position = "none"))
+  print(ggplot(d, aes(sample = std_resid)) + stat_qq() + stat_qq_line() +
+    facet_wrap(~site_year) + labs(title = label) + theme_classic(base_size = 16))
+}
+```
+
+```{r residual-summary}
+if (nrow(resid_data)) {
+  residual_summary <- resid_data |> group_by(model, site_year, termination) |>
+    summarise(n = n(), SD = sd(std_resid), max_abs = max(abs(std_resid)),
+              negative_fitted = sum(fitted < 0), .groups = "drop")
+} else residual_summary <- tibble()
+show_table(residual_summary, "Conditional residual summary")
+```
+
+# Mixed-model treatment estimates and contrasts
+
+Use equal site-year weights for overall contrasts. Because treatment effects
+may vary across environments, also calculate contrasts within each site-year.
+For `lmer` use Satterthwaite df; for `lme` use containment df. The unadjusted
+planned and all-pairwise results are exploratory, not protected Fisher LSD.
+Holm-adjusted p-values for all ten pairs within each site-year (or overall)
+are also supplied. No CLDs are generated until a model is scientifically
+accepted and an inferential strategy agreed. Report contrasts on their fitted
+scale, not as raw biomass differences when transformed.
+
+```{r mixed-contrasts}
+get_emm <- function(m, by_site, d) {
+  f <- if (by_site) ~ treatment | site_year else ~ treatment
+  if (inherits(m, "lme")) emmeans(m, f, data = d, weights = "equal", mode = "containment")
+  else emmeans(m, f, data = d, weights = "equal", lmer.df = "satterthwaite")
+}
+get_mixed <- function(obj, label, by_site, kind) {
+  if (inherits(obj$fit, "error")) return(tibble())
+  safe_inference({
+    emm <- get_emm(obj$fit, by_site, obj$data)
+    stopifnot(identical(unique(as.character(as.data.frame(emm)$treatment)), trt_levels))
+    if (kind == "means") {
+      ans <- as_tibble(summary(emm, infer = c(TRUE, FALSE), adjust = "none"))
+    } else {
+      ww <- if (kind == "planned") planned else pair_weights
+      ans <- as_tibble(summary(contrast(emm, method = ww), infer = c(TRUE, TRUE), adjust = "none"))
+    }
+    if (!by_site) ans$site_year <- "Overall"
+    ans |> mutate(site_year = as.character(site_year), model = label, .before = 1)
+  }, label, paste(kind, if (by_site) "site-year" else "overall"))
+}
+mixed_means <- imap_dfr(fits, function(obj, label) bind_rows(
+  get_mixed(obj, label, FALSE, "means"), get_mixed(obj, label, TRUE, "means")))
+mixed_planned <- imap_dfr(fits, function(obj, label) bind_rows(
+  get_mixed(obj, label, FALSE, "planned"), get_mixed(obj, label, TRUE, "planned")))
+mixed_pairs <- imap_dfr(fits, function(obj, label) bind_rows(
+  get_mixed(obj, label, FALSE, "pairs"), get_mixed(obj, label, TRUE, "pairs")))
+if (nrow(mixed_pairs)) mixed_pairs <- mixed_pairs |> group_by(model, site_year) |>
+  mutate(p_holm = p.adjust(p.value, method = "holm")) |> ungroup()
+show_table(mixed_means, "Candidate marginal means (model scale)")
+show_table(mixed_planned, "Candidate planned contrasts (unadjusted, model scale)")
+show_table(inference_errors, "Inference errors requiring review")
+```
+
+# Model C: explicit design-based partition
+
+Adapt the soybean yield design audit. Within each site-year, form four paired
+rolled-minus-tilled main-plot differences and estimate their variance (3 df).
+Center subplot observations on their own main-plot mean. Within each site-year,
+12 independent centered dimensions minus three management dimensions leaves
+9 subplot residual df. Pooled across sites these are 9 and 27 df respectively.
+
+Pooled tests assume common variance of paired differences and common independent
+subplot error before centering. Given the visibly different weed pressure, also
+estimate separate error variances by site-year as a sensitivity. That analysis
+has very small variance-estimation df and still assumes common subplot variance
+within a site-year. Zero variance estimates are flagged, not interpreted as
+perfect certainty. These are approximate parametric tests, not exact
+randomization tests. Raw and square-root analyses answer different questions.
+
+```{r design-functions}
+partition <- function(d, scale) {
+  d <- d |> mutate(value = if (scale == "Raw") biomass else sqrt(biomass))
+  wp <- d |> group_by(site_year, block_id, termination) |>
+    summarise(wp_mean = mean(value), .groups = "drop") |>
+    pivot_wider(names_from = termination, values_from = wp_mean) |>
+    mutate(difference = rolled - tilled)
+  centered <- d |> group_by(main_plot_id) |>
+    mutate(z = value - mean(value)) |> ungroup() |>
+    group_by(site_year, treatment) |> mutate(cell = mean(z)) |> ungroup() |>
+    group_by(treatment) |> mutate(overall = mean(z)) |> ungroup()
+  errors <- wp |> group_by(site_year) |>
+    summarise(n_blocks = n(), wp_MS = var(difference), difference = mean(difference),
+              wp_df = n() - 1L, .groups = "drop") |>
+    left_join(centered |> group_by(site_year) |>
+      summarise(sp_SS = sum((z-cell)^2), sp_df = n()-n_distinct(main_plot_id)-3L,
+                sp_MS = sp_SS/sp_df, .groups = "drop"), by = "site_year")
+  stopifnot(all(errors$wp_df == 3L), all(errors$sp_df == 9L))
+  wp_ms <- weighted.mean(errors$wp_MS, errors$wp_df)
+  sp_ms <- weighted.mean(errors$sp_MS, errors$sp_df)
+  wp_fit <- lm(difference ~ site_year, data = wp)
+  ss_management <- sum(centered$overall^2)
+  ss_interaction <- sum((centered$cell-centered$overall)^2)
+  stopifnot(isTRUE(all.equal(sum(centered$z^2), ss_management + ss_interaction + sum(errors$sp_SS))))
+  f_ratio <- function(num, den) ifelse(den > 0, num/den, NA_real_)
+  overall_tests <- tibble(site_year = "Overall", effect = c("System", "System x site-year",
+      "Management within system", "Within-system management x site-year"),
+    num_df = c(1, 2, 3, 6), den_df = c(9, 9, 27, 27),
+    F = c(f_ratio(mean(wp$difference)^2, wp_ms/12),
+          f_ratio(anova(wp_fit)["site_year", "Mean Sq"], wp_ms),
+          f_ratio(ss_management/3, sp_ms), f_ratio(ss_interaction/6, sp_ms)),
+    variance = "Pooled")
+  site_tests <- imap_dfr(split(centered, centered$site_year), function(z, sy) {
+    e <- errors |> filter(as.character(site_year) == sy)
+    bind_rows(lapply(c("Pooled", "Site-year"), function(v) {
+      tibble(site_year = sy, effect = c("System", "Management within system"),
+             num_df = c(1, 3), den_df = if (v == "Pooled") c(9, 27) else c(3, 9),
+             F = c(f_ratio(e$difference^2, (if (v == "Pooled") wp_ms else e$wp_MS)/4),
+                   f_ratio(sum(z$cell^2)/3, if (v == "Pooled") sp_ms else e$sp_MS)),
+             variance = v)
+    }))
+  })
+  tests <- bind_rows(overall_tests, site_tests) |>
+    mutate(scale = scale, p.value = pf(F, num_df, den_df, lower.tail = FALSE), .before = 1)
+  means <- d |> group_by(site_year, treatment) |> summarise(mean = mean(value), .groups = "drop")
+  list(scale = scale, wp = wp, centered = centered, errors = errors, means = means,
+       wp_ms = wp_ms, sp_ms = sp_ms, tests = tests)
+}
+
+# For a contrast w, separate the coefficient on the paired main-plot difference
+# (a) and the centered within-main-plot coefficients. Orthogonality requires
+# common subplot variance within each site-year and independent Gaussian errors.
+# Pooling uses shared variance estimates once, not once per site-year. With
+# separate site variances, combine independent components with Satterthwaite df.
+contrast_design <- function(fit, weights, kind) {
+  imap_dfr(weights, function(w, label) {
+    stopifnot(abs(sum(w)) < 1e-10)
+    a <- sum(w[systems == "rolled"])
+    wc <- w - ave(w, systems, FUN = mean)
+    bind_rows(lapply(c("Overall", site_levels), function(sy) {
+      e <- fit$errors
+      means <- fit$means
+      if (sy != "Overall") {
+        e <- e |> filter(as.character(site_year) == sy)
+        means <- means |> filter(as.character(site_year) == sy)
+      }
+      means <- means |> group_by(treatment) |> summarise(mean = mean(mean), .groups = "drop")
+      stopifnot(identical(as.character(means$treatment), trt_levels))
+      estimate <- sum(w * means$mean)
+      k <- nrow(e)
+      bind_rows(lapply(c("Pooled", "Site-year"), function(v) {
+        if (v == "Pooled") {
+          components <- c(a^2 * fit$wp_ms/(4*k), sum(wc^2)*fit$sp_ms/(4*k))
+          dfs <- c(9, 27)
+          degenerate <- any(c(fit$wp_ms, fit$sp_ms)[c(abs(a)>1e-12, sum(wc^2)>1e-12)] <= 0)
+        } else {
+          components <- c(a^2*e$wp_MS/(4*k^2), sum(wc^2)*e$sp_MS/(4*k^2))
+          dfs <- c(e$wp_df, e$sp_df)
+          degenerate <- (abs(a)>1e-12 && any(e$wp_MS <= 0)) ||
+            (sum(wc^2)>1e-12 && any(e$sp_MS <= 0))
+        }
+        se <- sqrt(sum(components))
+        df <- if (se > 0 && !degenerate) sum(components)^2/sum(components^2/dfs) else NA_real_
+        crit <- qt(0.975, df)
+        tibble(scale = fit$scale, variance = v, site_year = sy, contrast = label,
+               kind = kind, estimate = estimate, SE = se, df = df,
+               lower.CL = estimate - crit*se, upper.CL = estimate + crit*se,
+               p.value = if (is.finite(df)) 2*pt(-abs(estimate/se), df) else NA_real_,
+               zero_variance_warning = degenerate)
+      }))
+    }))
+  })
+}
+```
+
+```{r design-results}
+design_fits <- setNames(lapply(c("Raw", "Square root"), function(s) partition(dat, s)),
+                        c("Raw", "Square root"))
+design_errors <- imap_dfr(design_fits, function(f, s) mutate(f$errors, scale = s, .before = 1))
+design_tests <- map_dfr(design_fits, "tests")
+design_planned <- map_dfr(design_fits, contrast_design, weights = planned, kind = "planned")
+design_pairs <- map_dfr(design_fits, contrast_design, weights = pair_weights, kind = "pairs") |>
+  group_by(scale, variance, site_year) |> mutate(p_holm = p.adjust(p.value, method = "holm")) |> ungroup()
+show_table(design_errors, "Site-year error variance estimates (different strata and scales)")
+show_table(design_tests, "Design-based omnibus tests")
+show_table(design_planned, "Design-based planned contrasts (unadjusted)")
+```
+
+## Check against existing Field V analysis
+
+The committed Field V raw and square-root split-plot analysis used site-specific
+error estimates. Reproduce its in-row results before interpreting the extension.
+
+```{r field-v-check}
+reference <- tibble(scale = c("Raw", "Raw", "Square root", "Square root"),
+                    effect = rep(c("System", "Management within system"), 2),
+                    reference_F = c(94.1584, 0.7366, 1141.5654, 1.8967))
+field_v_check <- design_tests |> filter(site_year == "V_2023", variance == "Site-year") |>
+  left_join(reference, by = c("scale", "effect")) |>
+  mutate(F_difference = F-reference_F)
+show_table(field_v_check, "Field V reproduction check (reference rounded to four decimals)", 5)
+stopifnot(nrow(field_v_check) == 4L, all(abs(field_v_check$F_difference) < 0.001))
+```
+
+## Design-based diagnostics
+
+Within-main-plot centered residuals are correlated by construction. Use their
+spread descriptively; the paired differences are independent across blocks
+under the working design assumptions. Four blocks per site-year limit diagnosis.
+
+```{r design-diagnostics, fig.width=10, fig.height=5}
+for (s in names(design_fits)) {
+  f <- design_fits[[s]]
+  print(ggplot(f$wp, aes(site_year, difference)) + geom_point(size = 2) +
+    geom_hline(yintercept = 0, linetype = 2) + labs(title = s, y = "Paired main-plot difference") +
+    theme_classic(base_size = 16))
+  print(ggplot(f$centered, aes(cell, z-cell, colour = termination)) +
+    geom_hline(yintercept = 0, linetype = 2) + geom_point(size = 2) +
+    facet_wrap(~site_year, scales = "free") +
+    labs(title = s, x = "Fitted centered value", y = "Centered residual") +
+    theme_classic(base_size = 16))
+}
+```
+
+# Compare candidate inference on the same scale
+
+Compare B and C using the same estimands and scale, not the smallest p-value.
+Mixed-model means and design means can differ with heterogeneous covariance.
+The pooled design model is a benchmark, not a default when variance differs.
+All-pairwise results are exported but do not imply a model has been accepted.
+
+```{r compare}
+mixed_for_compare <- if (nrow(mixed_planned)) mixed_planned |>
+  left_join(specs |> select(model, scale), by = "model") |>
+  select(model, scale, site_year, contrast, estimate, SE, df, lower.CL, upper.CL, p.value) else tibble()
+design_for_compare <- design_planned |>
+  mutate(model = paste("C", variance)) |>
+  select(model, scale, site_year, contrast, estimate, SE, df, lower.CL, upper.CL, p.value)
+comparison <- bind_rows(mixed_for_compare, design_for_compare)
+show_table(comparison |> filter(scale == "Square root") |>
+             arrange(site_year, contrast, model), "Square-root candidate comparison")
+```
+
+# Original-assignment sensitivity
+
+Repeat design-based tests and planned contrasts using the originally assigned
+labels. Also repeat the prespecified square-root heterogeneous mixed-model
+candidate. These are sensitivity checks, not a decision to retain that model.
+Original assignment does not change physical plot identity or biomass.
+
+```{r assignment}
+assigned <- dat |> mutate(treatment = treatment_assigned)
+assigned_design <- lapply(names(design_fits), function(s) partition(assigned, s))
+assignment_tests <- bind_rows(design_tests |> mutate(assignment = "Implemented"),
+  map_dfr(assigned_design, "tests") |> mutate(assignment = "Assigned"))
+assignment_planned <- bind_rows(design_planned |> mutate(assignment = "Implemented"),
+  map_dfr(assigned_design, contrast_design, weights = planned, kind = "planned") |>
+    mutate(assignment = "Assigned"))
+assigned_b <- fit_one(assigned, "Square root", "Site-year")
+cat("Assigned heterogeneous square-root fit warnings:", paste(assigned_b$warnings, collapse = "; "), "\n")
+if (inherits(assigned_b$fit, "error")) print(conditionMessage(assigned_b$fit)) else {
+  print(nlme::VarCorr(assigned_b$fit))
+  cat("Assigned fit approximate variance covariance available:", is.matrix(assigned_b$fit$apVar), "\n")
+}
+assigned_b_contrasts <- bind_rows(get_mixed(assigned_b, "B_sqrt_hetero", FALSE, "planned"),
+                                 get_mixed(assigned_b, "B_sqrt_hetero", TRUE, "planned"))
+show_table(assignment_tests |> filter(variance == "Site-year"), "Site-specific tests by assignment")
+```
+
+# Decisions for review
+
+Before selecting a model, review the following in order:
+
+1. Did the candidate fit without serious numerical or parameter-estimation problems?
+2. Do residual plots, spread and low-biomass predictions support the Gaussian working model?
+3. Is common residual variance plausible, or is the heterogeneous model necessary?
+4. Do design-based comparisons support the same substantive conclusions on the same scale?
+5. Are the conclusions sensitive to original vs implemented assignment?
+6. Which contrasts, if any, can be reported with defensible uncertainty? Is an omnibus
+   test and multiplicity strategy suitable for a five-system letter display?
+
+No automatic selection, protected LSD, or CLD is performed. A finite Gaussian
+estimate for the all-zero cell does not prove that its confidence interval is
+well calibrated. If the candidate models remain inadequate, report the observed
+means and justified restricted comparisons rather than forcing comprehensive
+inference. A permutation analysis would require verification of the original
+allocation procedure; it is not included here.
+
+# Export audit tables
+
+```{r export}
+outputs <- list(observed = observed, fit_status = fit_status,
+  variance_components = variance_components, mixed_tests = mixed_tests,
+  mixed_means = mixed_means, residual_summary = residual_summary,
+  mixed_planned = mixed_planned, mixed_pairs = mixed_pairs,
+  design_errors = design_errors, design_tests = design_tests,
+  design_planned = design_planned, design_pairs = design_pairs,
+  field_v_check = field_v_check, comparison = comparison,
+  assignment_tests = assignment_tests, assignment_planned = assignment_planned,
+  assigned_b_contrasts = assigned_b_contrasts, inference_errors = inference_errors)
+iwalk(outputs, function(x, name) {
+  if (ncol(x) == 0L) x <- tibble(status = "No results; review fit status and inference errors")
+  write_csv(x, file.path(out, paste0(name, ".csv")))
+})
+```
+
+# Reproducibility
+
+```{r session}
+sessionInfo()
+```

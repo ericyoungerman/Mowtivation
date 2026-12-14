@@ -1,0 +1,5 @@
+model,fitted,singular_lmer,optimizer_code,lme_apVar_ok,AIC,messages,scale,variance
+B_raw,TRUE,TRUE,0,NA,647.54802105849,boundary (singular) fit: see help('isSingular'),Raw,Common
+B_sqrt,TRUE,FALSE,0,NA,337.8355849997563,,Square root,Common
+B_raw_hetero,TRUE,NA,NA,TRUE,614.2578642368019,,Raw,Site-year
+B_sqrt_hetero,TRUE,NA,NA,TRUE,340.21196728491987,,Square root,Site-year

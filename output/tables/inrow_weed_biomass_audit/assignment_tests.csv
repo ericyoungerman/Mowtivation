@@ -1,0 +1,65 @@
+scale,p.value,site_year,effect,num_df,den_df,F,variance,assignment
+Raw,2.1399078736398155e-5,Overall,System,1,9,64.54362356901945,Pooled,Implemented
+Raw,6.649621207563557e-6,Overall,System x site-year,2,9,59.13588525643766,Pooled,Implemented
+Raw,0.4812611173730168,Overall,Management within system,3,27,0.8451134318962624,Pooled,Implemented
+Raw,0.660353303025137,Overall,Within-system management x site-year,6,27,0.6888464854109209,Pooled,Implemented
+Raw,2.8255734334342623e-7,V_2023,System,1,9,181.96695222612746,Pooled,Implemented
+Raw,0.13028894610790637,V_2023,Management within system,3,27,2.051568373794891,Pooled,Implemented
+Raw,0.0023244597625699977,V_2023,System,1,3,94.15838659180226,Site-year,Implemented
+Raw,0.556182176174276,V_2023,Management within system,3,9,0.7365617960421021,Site-year,Implemented
+Raw,0.4288727310264827,O2E_2024,System,1,9,0.6862211372272256,Pooled,Implemented
+Raw,0.9718633284164966,O2E_2024,Management within system,3,27,0.07704446017026843,Pooled,Implemented
+Raw,0.22693816186304303,O2E_2024,System,1,3,2.296199811279423,Site-year,Implemented
+Raw,0.6496462226481332,O2E_2024,Management within system,3,9,0.5683615801061034,Site-year,Implemented
+Raw,0.6965194766121393,O2W_2024,System,1,9,0.16222071854000564,Pooled,Implemented
+Raw,0.9625962420049974,O2W_2024,Management within system,3,27,0.09419356875294604,Pooled,Implemented
+Raw,0.677180465138816,O2W_2024,System,1,3,0.21106361094315973,Site-year,Implemented
+Raw,0.36712872009138026,O2W_2024,Management within system,3,9,1.190610409593152,Site-year,Implemented
+Square root,6.923994588431062e-5,Overall,System,1,9,47.863444054414856,Pooled,Implemented
+Square root,2.511339026614341e-4,Overall,System x site-year,2,9,23.894455703687896,Pooled,Implemented
+Square root,0.37147879899371045,Overall,Management within system,3,27,1.0867783342765152,Pooled,Implemented
+Square root,0.20088394554763078,Overall,Within-system management x site-year,6,27,1.5476750140794417,Pooled,Implemented
+Square root,5.50516726840148e-6,V_2023,System,1,9,90.12866782549992,Pooled,Implemented
+Square root,0.042391973460247055,V_2023,Management within system,3,27,3.121445055983179,Pooled,Implemented
+Square root,5.699695410495005e-5,V_2023,System,1,3,1141.5654364463492,Site-year,Implemented
+Square root,0.2006497886768564,V_2023,Management within system,3,9,1.8967308208721634,Site-year,Implemented
+Square root,0.04359893406958424,O2E_2024,System,1,9,5.503114128744281,Pooled,Implemented
+Square root,0.9608830349790886,O2E_2024,Management within system,3,27,0.09724057085326546,Pooled,Implemented
+Square root,0.03932625409609676,O2E_2024,System,1,3,12.288211606239296,Site-year,Implemented
+Square root,0.943768049841411,O2E_2024,Management within system,3,9,0.12367264782807842,Site-year,Implemented
+Square root,0.8891070365270167,O2W_2024,System,1,9,0.020573507546452267,Pooled,Implemented
+Square root,0.42424179405440743,O2W_2024,Management within system,3,27,0.9634427355989542,Pooled,Implemented
+Square root,0.9330776032538297,O2W_2024,System,1,3,0.008318540106749726,Site-year,Implemented
+Square root,0.2367795398315061,O2W_2024,Management within system,3,9,1.6961163133321093,Site-year,Implemented
+Raw,2.1399078736398155e-5,Overall,System,1,9,64.54362356901945,Pooled,Assigned
+Raw,6.649621207563557e-6,Overall,System x site-year,2,9,59.13588525643766,Pooled,Assigned
+Raw,0.6829475320932736,Overall,Management within system,3,27,0.5037157315349424,Pooled,Assigned
+Raw,0.8413370586915253,Overall,Within-system management x site-year,6,27,0.4459903264491831,Pooled,Assigned
+Raw,2.8255734334342623e-7,V_2023,System,1,9,181.96695222612746,Pooled,Assigned
+Raw,0.3204393800386115,V_2023,Management within system,3,27,1.223075898015746,Pooled,Assigned
+Raw,0.0023244597625699977,V_2023,System,1,3,94.15838659180226,Site-year,Assigned
+Raw,0.7326700512213613,V_2023,Management within system,3,9,0.4359068549064286,Site-year,Assigned
+Raw,0.4288727310264827,O2E_2024,System,1,9,0.6862211372272256,Pooled,Assigned
+Raw,0.9747757728815053,O2E_2024,Management within system,3,27,0.07136635769095102,Pooled,Assigned
+Raw,0.22693816186304303,O2E_2024,System,1,3,2.296199811279423,Site-year,Assigned
+Raw,0.6496462226481332,O2E_2024,Management within system,3,9,0.5683615801061034,Site-year,Assigned
+Raw,0.6965194766121393,O2W_2024,System,1,9,0.16222071854000564,Pooled,Assigned
+Raw,0.9585984934381376,O2W_2024,Management within system,3,27,0.1012541287266112,Pooled,Assigned
+Raw,0.677180465138816,O2W_2024,System,1,3,0.21106361094315973,Site-year,Assigned
+Raw,0.2856301711674626,O2W_2024,Management within system,3,9,1.4756728939758945,Site-year,Assigned
+Square root,6.923994588431062e-5,Overall,System,1,9,47.863444054414856,Pooled,Assigned
+Square root,2.511339026614341e-4,Overall,System x site-year,2,9,23.894455703687896,Pooled,Assigned
+Square root,0.7638061124708535,Overall,Management within system,3,27,0.38619824387858137,Pooled,Assigned
+Square root,0.6336319702919504,Overall,Within-system management x site-year,6,27,0.7245220585169374,Pooled,Assigned
+Square root,5.50516726840148e-6,V_2023,System,1,9,90.12866782549992,Pooled,Assigned
+Square root,0.5050446833037714,V_2023,Management within system,3,27,0.7994118260504108,Pooled,Assigned
+Square root,5.699695410495005e-5,V_2023,System,1,3,1141.5654364463492,Site-year,Assigned
+Square root,0.7486099702168704,V_2023,Management within system,3,9,0.41175522169326906,Site-year,Assigned
+Square root,0.04359893406958424,O2E_2024,System,1,9,5.503114128744281,Pooled,Assigned
+Square root,0.9703526856843645,O2E_2024,Management within system,3,27,0.07992830319503534,Pooled,Assigned
+Square root,0.03932625409609676,O2E_2024,System,1,3,12.288211606239296,Site-year,Assigned
+Square root,0.943768049841411,O2E_2024,Management within system,3,9,0.12367264782807842,Site-year,Assigned
+Square root,0.8891070365270167,O2W_2024,System,1,9,0.020573507546452267,Pooled,Assigned
+Square root,0.4276836299418513,O2W_2024,Management within system,3,27,0.9559022316670103,Pooled,Assigned
+Square root,0.9330776032538297,O2W_2024,System,1,3,0.008318540106749726,Site-year,Assigned
+Square root,0.14387329148984462,O2W_2024,Management within system,3,9,2.318815429949386,Site-year,Assigned
