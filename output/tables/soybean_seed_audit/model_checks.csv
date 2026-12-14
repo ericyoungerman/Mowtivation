@@ -1,0 +1,4 @@
+model,singular,optimizer_code,messages,AIC
+B_block,TRUE,0,boundary (singular) fit: see help('isSingular'),144.6029147768483
+B,TRUE,0,boundary (singular) fit: see help('isSingular'),146.6029147768483
+B_main_plot,TRUE,0,boundary (singular) fit: see help('isSingular'),144.6029147768483

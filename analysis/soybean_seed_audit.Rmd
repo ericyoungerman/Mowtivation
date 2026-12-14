@@ -1,0 +1,378 @@
+---
+title: "Mowtivation: 100-seed weight statistical audit"
+output:
+  github_document:
+    toc: true
+---
+
+# Question and experimental design
+
+Does the existing seed weight inference agree with the explicit design-based
+partition used in `experimental_design_audit.Rmd`? Do zero estimated block
+and main-plot variance components justify pooled-error inference, and does the
+absence of a five-treatment letter display obscure evidence of treatment
+differences? This audit does not replace `soybean_seed.Rmd` or its outputs.
+
+Three site-years, four blocks per site-year, two main plots per block, and
+three rolled versus two tilled subplots per main plot. The main-plot contrast
+compares the tested management systems, not termination alone. Site-year is
+fixed. The original treatment assignments are retained for sensitivity.
+# Setup
+
+```{r setup}
+knitr::opts_chunk$set(echo = TRUE, message = TRUE, warning = TRUE)
+library(tidyverse)
+library(lmerTest)
+library(emmeans)
+library(here)
+options(contrasts = c("contr.sum", "contr.poly"))
+emm_options(lmer.df = "satterthwaite")
+show_table <- function(x, caption, digits = 3) {
+  knitr::kable(x, caption = caption, digits = digits)
+}
+trt_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+site_levels <- c("V_2023", "O2E_2024", "O2W_2024")
+weights_list <- list(
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0),
+  "Rolled minus tilled systems" = c(1/3, 1/3, 1/3, -1/2, -1/2),
+  "Rolled mowing minus tilled mowing" = c(0, 1, 0, -1, 0)
+)
+```
+
+# Import and verify the analysis dataset
+
+```{r import}
+input <- here("data", "processed", "combined_processed_audit.rds")
+baseline <- here("data", "processed", "combined_processed.rds")
+stopifnot(file.exists(input), file.exists(baseline))
+raw <- readRDS(input)
+old <- readRDS(baseline)
+stopifnot(all(names(old) %in% names(raw)),
+          nrow(old) == nrow(raw),
+          all(vapply(names(old), function(x) identical(old[[x]], raw[[x]]), logical(1))))
+show_table(tibble(file = c(basename(input), basename(baseline)),
+                  md5 = unname(tools::md5sum(c(input, baseline)))), "Input provenance")
+
+dat <- raw |>
+  transmute(site_year = factor(site_year, levels = site_levels),
+            block_id = factor(block_id), main_plot_id = factor(main_plot_id),
+            plot_id, termination = factor(termination_method, levels = c("rolled", "tilled")),
+            treatment = factor(treatment, levels = trt_levels),
+            treatment_assigned = factor(treatment_assigned, levels = trt_levels),
+            treatment_deviation, seed = seed_weight_13pct_g_100)
+stopifnot(!anyNA(dat), all(is.finite(dat$seed)), all(dat$seed >= 0),
+          nrow(dat) == 60L, n_distinct(dat$plot_id) == 60L,
+          n_distinct(dat$block_id) == 12L, n_distinct(dat$main_plot_id) == 24L,
+          all(table(dat$site_year, dat$treatment) == 4L),
+          all(table(dat$block_id, dat$treatment) == 1L),
+          all(table(dat$block_id, dat$treatment_assigned) == 1L),
+          all((dat$treatment %in% trt_levels[1:3]) == (dat$termination == "rolled")),
+          all((dat$treatment_assigned %in% trt_levels[1:3]) == (dat$termination == "rolled")),
+          sum(dat$treatment_deviation) == 8L)
+wp_check <- dat |> count(site_year, block_id, main_plot_id, termination)
+stopifnot(nrow(wp_check) == 24L,
+          all(wp_check$n == if_else(wp_check$termination == "rolled", 3L, 2L)),
+          all((wp_check |> count(site_year, block_id))$n == 2L))
+stopifnot(isTRUE(all.equal(raw$seed_weight_13pct_g_100,
+                          raw$seed_weight * (100 - 0.00001)/87)))
+show_table(dat |> group_by(site_year) |>
+             summarise(blocks = n_distinct(block_id), main_plots = n_distinct(main_plot_id),
+                       subplots = n(), deviations = sum(treatment_deviation), .groups = "drop"),
+           "Experimental replication")
+```
+
+
+The response is grams per 100 seeds at an assumed 13% moisture. The original
+near-zero initial moisture assumption is retained; moisture was not measured.
+No new conversion is applied to the analysis response.
+
+# Model B and pooled-error benchmark
+
+Start with the design-informed mixed model and evaluate both reduced random
+structures. The ordinary linear model is a benchmark for the zero-variance
+boundary, not a claim that the experimental design changed. All mixed fits
+use REML; singularity is distinct from nonconvergence.
+
+```{r mixed-models}
+mod_a <- lmer(seed ~ treatment * site_year + (1 | block_id), data = dat, REML = TRUE)
+mod_b <- lmer(seed ~ treatment * site_year + (1 | block_id) + (1 | main_plot_id),
+              data = dat, REML = TRUE)
+mod_b_reduced <- lmer(seed ~ treatment * site_year + (1 | main_plot_id),
+                      data = dat, REML = TRUE)
+models <- list(B_block = mod_a, B = mod_b, B_main_plot = mod_b_reduced)
+model_checks <- imap_dfr(models, function(m, label) {
+  messages <- m@optinfo$conv$lme4$messages
+  tibble(model = label, singular = lme4::isSingular(m),
+         optimizer_code = paste(m@optinfo$conv$opt, collapse = "; "),
+         messages = if (is.null(messages)) "None" else paste(messages, collapse = "; "),
+         AIC = AIC(m))
+})
+variance_components <- imap_dfr(models, function(m, label) {
+  as.data.frame(VarCorr(m)) |> transmute(model = label, component = grp, variance = vcov, SD = sdcor)
+})
+model_tests <- imap_dfr(models, function(m, label) {
+  as.data.frame(anova(m, type = 3, ddf = "Satterthwaite")) |>
+    rownames_to_column("effect") |> mutate(model = label, .before = 1)
+})
+show_table(model_checks, "Fit diagnostics")
+show_table(variance_components, "Variance components")
+show_table(model_tests, "Mixed-model Type III tests")
+```
+
+```{r pooled-model}
+mod_lm <- lm(seed ~ treatment * site_year, data = dat)
+pooled_tests <- as.data.frame(car::Anova(mod_lm, type = 3)) |>
+  rownames_to_column("effect")
+show_table(pooled_tests, "Pooled-error Type III tests")
+show_table(tibble(model = c(names(models), "Pooled LM"),
+                  residual_variance = c(vapply(models, function(m) sigma(m)^2, numeric(1)),
+                                        sigma(mod_lm)^2)), "Residual variance comparison", 6)
+# Same observed means across all models in this balanced complete design.
+mean_check <- imap_dfr(c(models, list(Pooled = mod_lm)), function(m, label) {
+  as_tibble(emmeans(m, ~ treatment, weights = "equal")) |>
+    mutate(model = label, .before = 1)
+})
+show_table(mean_check, "Equal-site-year marginal means (g/100 seeds)")
+```
+
+# Residual diagnostics
+
+```{r diagnostics, fig.width=9, fig.height=5}
+old_par <- par(mfrow = c(1, 2))
+plot(fitted(mod_lm), resid(mod_lm), xlab = "Fitted seed weight", ylab = "Residual")
+abline(h = 0, lty = 2)
+qqnorm(resid(mod_lm)); qqline(resid(mod_lm))
+par(old_par)
+residuals_by_site <- dat |> mutate(residual = resid(mod_lm)) |>
+  group_by(site_year) |> summarise(n = n(), SD = sd(residual),
+     min = min(residual), max = max(residual), .groups = "drop")
+show_table(residuals_by_site, "Residual variability by site-year")
+dat |> mutate(residual = resid(mod_lm)) |>
+  ggplot(aes(site_year, residual)) + geom_boxplot(outlier.shape = NA) +
+  geom_point(position = position_jitter(width = 0.08, height = 0, seed = 123)) +
+  geom_hline(yintercept = 0, linetype = 2) + theme_classic(base_size = 16)
+```
+
+# Model C: explicit design-based partition
+
+As in the yield audit, paired rolled-minus-tilled differences supply main-plot
+uncertainty (9 residual df), and deviations from each main-plot mean supply
+subplot uncertainty (27 residual df). This assumes common variance of paired
+differences across site-years and common subplot variance before centering.
+Cross-system contrast variance is the sum of orthogonal main-plot and subplot
+components; use approximate Satterthwaite df. No pooled five-treatment test is
+implied by this partition.
+
+```{r pair-weights}
+idx <- combn(seq_along(trt_levels), 2)
+pair_weights <- setNames(lapply(seq_len(ncol(idx)), function(i) {
+  w <- numeric(5); w[idx[, i]] <- c(1, -1); w
+}), apply(idx, 2, function(i) paste(trt_levels[i], collapse = " - ")))
+all_weights <- c(weights_list, pair_weights)
+```
+```{r design-based}
+fit_design <- function(d, weights = weights_list) {
+  wp <- d |> group_by(site_year, block_id, termination) |>
+    summarise(wp_mean = mean(seed), .groups = "drop") |>
+    pivot_wider(names_from = termination, values_from = wp_mean) |>
+    mutate(difference = rolled - tilled)
+  wp_fit <- lm(difference ~ site_year, data = wp)
+  stopifnot(df.residual(wp_fit) == 9L)
+  wp_ms <- sum(resid(wp_fit)^2) / df.residual(wp_fit)
+  wp_avg <- mean(wp$difference)
+  wp_f <- wp_avg^2 / (wp_ms / nrow(wp))
+  wp_int_f <- unname(anova(wp_fit)["site_year", "F value"])
+
+  centered <- d |> group_by(main_plot_id) |>
+    mutate(z = seed - mean(seed)) |> ungroup() |>
+    group_by(site_year, treatment) |> mutate(cell = mean(z)) |> ungroup() |>
+    group_by(treatment) |> mutate(overall = mean(z)) |> ungroup()
+  ss_management <- sum(centered$overall^2)
+  ss_interaction <- sum((centered$cell - centered$overall)^2)
+  ss_error <- sum((centered$z - centered$cell)^2)
+  df_sp <- nrow(d) - n_distinct(d$main_plot_id) - 3L * n_distinct(d$site_year)
+  stopifnot(df_sp == 27L, wp_ms > 0, ss_error > 0,
+            isTRUE(all.equal(sum(centered$z^2), ss_management + ss_interaction + ss_error)))
+  sp_ms <- ss_error / df_sp
+  tests <- tibble(effect = c("System", "System x site-year", "Management within system",
+                             "Within-system management x site-year"),
+                  num_df = c(1, 2, 3, 6), den_df = c(9, 9, df_sp, df_sp),
+                  F = c(wp_f, wp_int_f, (ss_management / 3) / sp_ms,
+                        (ss_interaction / 6) / sp_ms)) |>
+    mutate(p.value = pf(F, num_df, den_df, lower.tail = FALSE))
+  means <- d |> group_by(treatment) |> summarise(mean = mean(seed), .groups = "drop")
+  stopifnot(identical(as.character(means$treatment), trt_levels))
+  # Cross-system contrasts: coefficient on the rolled-minus-tilled difference
+  # plus within-system centered coefficients. These two components are
+  # orthogonal under independent, common-variance subplot errors and
+  # independent main-plot/block errors. Satterthwaite combines their uncertainty.
+  comparisons <- imap_dfr(weights, function(w, label) {
+    stopifnot(abs(sum(w)) < 1e-10)
+    system <- rep(c("rolled", "tilled"), c(3, 2))
+    a <- sum(w[system == "rolled"])
+    w_centered <- w - ave(w, system, FUN = mean)
+    v_wp <- a^2 * wp_ms / nrow(wp)
+    v_sp <- sum(w_centered^2) * sp_ms / nrow(wp)
+    se <- sqrt(v_wp + v_sp)
+    df <- (v_wp + v_sp)^2 / (v_wp^2 / 9 + v_sp^2 / df_sp)
+    estimate <- sum(w * means$mean)
+    tibble(model = "C", contrast = label, estimate, SE = se, df,
+           lower.CL = estimate - qt(0.975, df) * se,
+           upper.CL = estimate + qt(0.975, df) * se,
+           p.value = 2 * pt(-abs(estimate / se), df),
+           v_main_plot = v_wp, v_subplot = v_sp)
+  })
+  stopifnot(isTRUE(all.equal(comparisons$estimate[match("Rolled minus tilled systems", comparisons$contrast)], wp_avg)))
+  list(tests = tests, comparisons = comparisons, wp = wp, wp_fit = wp_fit,
+       centered = centered, wp_ms = wp_ms, sp_ms = sp_ms)
+}
+c_fit <- fit_design(dat, all_weights)
+show_table(c_fit$tests, "Separate design-based omnibus tests")
+show_table(tibble(error = c("Paired main-plot differences", "Centered subplot error"),
+                  df = c(9, 27), MS = c(c_fit$wp_ms, c_fit$sp_ms)),
+           "Error variance estimates (different scales; not directly comparable)")
+show_table(c_fit$wp, "Paired block means and differences (g/100 seeds)", 1)
+```
+
+
+# Verify the previous split-plot analysis
+
+Reproduce the earlier `aov` formula on the same data and compare its four
+management tests directly with Model C. The old main-plot error MS is on
+an orthogonal subplot-weighted scale: multiply by 5/6 to express it as a
+paired main-plot difference variance (1/3 + 1/2). The subplot MS has the
+same scale. Verify rather than assume equivalence. Site-year is evaluated
+using block means (equal weight across all five subplots, as in the original
+block stratum); it is not an independent replication of calendar years.
+
+```{r verify-aov}
+old_aov <- aov(seed ~ treatment * site_year + Error(block_id / termination), data = dat)
+print(summary(old_aov))
+a <- summary(old_aov)
+wp <- a[["Error: block_id:termination"]][[1]]
+sp <- a[["Error: Within"]][[1]]
+# Rows are extracted by trimmed names (aov pads labels).
+extract <- function(x, term, column) {
+  unname(x[match(term, trimws(rownames(x))), column])
+}
+reference_tests <- c(extract(wp, "treatment", "F value"),
+  extract(wp, "treatment:site_year", "F value"),
+  extract(sp, "treatment", "F value"),
+  extract(sp, "treatment:site_year", "F value"))
+verification <- c_fit$tests |> mutate(previous_F = reference_tests,
+  difference_F = F - previous_F, agrees = abs(difference_F) < 1e-7)
+show_table(verification, "Explicit Model C versus previous split-plot ANOVA", 8)
+error_check <- tibble(stratum = c("Main-plot differences", "Subplot"),
+  explicit_MS = c(c_fit$wp_ms, c_fit$sp_ms),
+  previous_MS_rescaled = c(extract(wp, "Residuals", "Mean Sq") * 5/6,
+                           extract(sp, "Residuals", "Mean Sq"))) |>
+  mutate(difference = explicit_MS - previous_MS_rescaled)
+show_table(error_check, "Compare error variances on the same scale", 8)
+block_means <- dat |> group_by(site_year, block_id) |>
+  summarise(seed = mean(seed), .groups = "drop")
+site_fit <- lm(seed ~ site_year, data = block_means)
+site_test <- as.data.frame(anova(site_fit)) |> rownames_to_column("effect")
+show_table(site_test, "Site-year test using block-level means", 6)
+```
+
+# Treatment contrasts and multiplicity
+
+Use equal site-year weights. These exploratory contrasts retain the original
+scientific questions. Compare Model B, pooled LM and Model C using pointwise
+95% intervals. All ten pairs form a separate family with Holm adjustment;
+this does not require both split-plot omnibus components to be significant.
+Holm-adjusted p-values accompany pointwise (not simultaneous) intervals.
+No automatic CLD is generated. A nonsignificant contrast is not evidence
+of equivalence. Do not treat unadjusted comparisons as protected LSD.
+
+```{r contrast-comparison}
+get_mixed <- function(m, label, weights) {
+  emm <- emmeans(m, ~ treatment, weights = "equal")
+  stopifnot(identical(as.character(as.data.frame(emm)$treatment), trt_levels))
+  as_tibble(summary(contrast(emm, method = weights), infer = c(TRUE, TRUE),
+                    adjust = "none")) |>
+    mutate(model = label, .before = 1) |>
+    select(model, contrast, estimate, SE, df, lower.CL, upper.CL, p.value)
+}
+planned_comparison <- bind_rows(get_mixed(mod_b, "B", weights_list),
+  get_mixed(mod_lm, "Pooled", weights_list),
+  c_fit$comparisons |> filter(contrast %in% names(weights_list)) |>
+    select(-starts_with("v_")))
+pairs_comparison <- bind_rows(get_mixed(mod_b, "B", pair_weights),
+  get_mixed(mod_lm, "Pooled", pair_weights),
+  c_fit$comparisons |> filter(contrast %in% names(pair_weights)) |>
+    select(-starts_with("v_"))) |>
+  group_by(model) |> mutate(p_holm = p.adjust(p.value, "holm")) |> ungroup()
+show_table(planned_comparison |> arrange(contrast, model), "Exploratory scientific contrasts", 5)
+show_table(pairs_comparison |> arrange(contrast, model), "All pairs: unadjusted and Holm-adjusted tests", 5)
+# Verify against existing exported pairwise results when available.
+ref_file <- here("output", "tables", "soybean_seed_weight", "split_plot_contrast_sensitivity.csv")
+if (file.exists(ref_file)) {
+  old_pairs <- read_csv(ref_file, show_col_types = FALSE) |>
+    transmute(contrast = recode(contrast, "Rolled minus tilled packages" = "Rolled minus tilled systems"),
+              old_SE = split_plot_SE, old_df = split_plot_df, old_p = split_plot_p)
+  old_check <- c_fit$comparisons |> inner_join(old_pairs, by = "contrast") |>
+    transmute(contrast, SE_difference = SE - old_SE, df_difference = df - old_df,
+              p_difference = p.value - old_p)
+  show_table(old_check, "Explicit Model C versus committed contrast results", 8)
+}
+```
+
+# Original-assignment sensitivity
+
+```{r assignment}
+assigned <- dat |> mutate(treatment = treatment_assigned)
+c_assigned <- fit_design(assigned, all_weights)
+b_assigned <- update(mod_b, data = assigned)
+assignment_tests <- bind_rows(c_fit$tests |> mutate(assignment = "Implemented"),
+  c_assigned$tests |> mutate(assignment = "Assigned"))
+assignment_contrasts <- bind_rows(c_fit$comparisons |> mutate(assignment = "Implemented"),
+  c_assigned$comparisons |> mutate(assignment = "Assigned")) |>
+  mutate(kind = if_else(contrast %in% names(pair_weights), "All pairs", "Planned")) |>
+  group_by(assignment, kind) |>
+  mutate(p_holm = if (first(kind) == "All pairs") p.adjust(p.value, "holm") else NA_real_) |>
+  ungroup()
+assignment_B <- bind_rows(get_mixed(mod_b, "B", all_weights) |> mutate(assignment = "Implemented"),
+  get_mixed(b_assigned, "B", all_weights) |> mutate(assignment = "Assigned"))
+show_table(assignment_tests, "Model C omnibus tests by assignment", 5)
+show_table(assignment_contrasts |> filter(kind == "Planned") |> arrange(contrast, assignment),
+           "Model C planned comparisons by assignment", 5)
+show_table(assignment_contrasts |> filter(kind == "All pairs") |> arrange(contrast, assignment),
+           "Model C pairwise comparisons by assignment", 5)
+```
+
+# Decisions for review
+
+The original analysis withheld five-treatment letters because both omnibus
+strata did not pass its protected-LSD rule. That is a display decision, not
+an absence of treatment differences. Consider reporting the system contrast,
+within-system omnibus test and exploratory comparisons separately. If a
+five-treatment display is desired, discuss Holm-adjusted pairwise inference
+and consistency with the manuscript-wide multiplicity strategy before
+changing the production figures. Retain the full mixed model as a diagnostic
+reference; use design-based inference if justified by the diagnostics and
+boundary estimates. Do not choose a method because of its p-values.
+
+# Export audit tables
+
+```{r export}
+out <- here("output", "tables", "soybean_seed_audit")
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+outputs <- list(model_checks = model_checks, variance_components = variance_components,
+  mixed_tests = model_tests, pooled_tests = pooled_tests, means = mean_check,
+  residual_summary = residuals_by_site, design_tests = c_fit$tests,
+  verification = verification, error_check = error_check, site_test = site_test,
+  planned_comparison = planned_comparison, pairs_comparison = pairs_comparison,
+  assignment_tests = assignment_tests, assignment_contrasts = assignment_contrasts,
+  assignment_B = assignment_B)
+if (exists("old_check")) outputs$previous_contrast_check <- old_check
+iwalk(outputs, function(x, name) write_csv(x, file.path(out, paste0(name, ".csv"))))
+```
+
+# R session
+
+```{r session}
+sessionInfo()
+```

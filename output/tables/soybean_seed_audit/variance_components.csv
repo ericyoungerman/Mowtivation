@@ -1,0 +1,8 @@
+model,component,variance,SD
+B_block,block_id,0,0
+B_block,Residual,0.27229740153792786,0.5218212352309245
+B,main_plot_id,0,0
+B,block_id,0,0
+B,Residual,0.27229740153792786,0.5218212352309245
+B_main_plot,main_plot_id,0,0
+B_main_plot,Residual,0.27229740153792786,0.5218212352309245
