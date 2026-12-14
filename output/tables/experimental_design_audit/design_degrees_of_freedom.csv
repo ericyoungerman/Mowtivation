@@ -1,0 +1,9 @@
+stratum,source,df
+Block,Site-year,2
+Block,Block within site-year,9
+Main plot,Rolled vs tilled systems,1
+Main plot,System x site-year,2
+Main plot,Main-plot error,9
+Subplot,Management within system,3
+Subplot,Within-system management x site-year,6
+Subplot,Subplot error,27

@@ -1,0 +1,9 @@
+effect,num_df,den_df,F,p.value,assignment
+System,1,9,0.10992318107069013,0.7478215072217038,Implemented
+System x site-year,2,9,2.0747063453059473,0.18155687183658786,Implemented
+Management within system,3,27,1.7695446830647454,0.17673303134064436,Implemented
+Within-system management x site-year,6,27,0.891978287567736,0.514615325822251,Implemented
+System,1,9,0.10992318107069013,0.7478215072217038,Assigned
+System x site-year,2,9,2.0747063453059473,0.18155687183658786,Assigned
+Management within system,3,27,2.2532155406949332,0.1049694102350412,Assigned
+Within-system management x site-year,6,27,1.7357471565818725,0.15091531821329351,Assigned

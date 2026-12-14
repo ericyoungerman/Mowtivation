@@ -1,0 +1,4 @@
+model,singular,optimizer_code,messages,AIC
+A,FALSE,0,None,751.9681889298848
+B,TRUE,0,boundary (singular) fit: see help('isSingular'),752.8952752803303
+B_reduced,FALSE,0,None,750.89527528033
