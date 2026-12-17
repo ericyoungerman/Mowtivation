@@ -1,2 +1,4 @@
 load("/Users/ey239/Github/Mowtivation/data/processed/combined_processed.rds")
 load("/Users/ey239/Github/Mowtivation/data/processed/peak_weed_cover.rds")
+load("/Users/ey239/Github/Mowtivation/data/processed/combined_processed_audit.rds")
+load("/Users/ey239/Github/Mowtivation/data/processed/combined_processed.rds")
