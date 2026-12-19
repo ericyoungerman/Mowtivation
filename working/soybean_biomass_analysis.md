@@ -1,27 +1,68 @@
 Soybean biomass analysis
 ================
 
-- [Setup](#setup)
 - [Research question and experimental
   design](#research-question-and-experimental-design)
+- [Setup](#setup)
+- [Research question and experimental
+  design](#research-question-and-experimental-design-1)
 - [Import data](#import-data)
 - [Prepare data](#prepare-data)
 - [Verify experimental design](#verify-experimental-design)
-- [Fit model](#fit-model)
+- [Fit models](#fit-models)
+- [Compare models](#compare-models)
 - [Model information](#model-information)
 - [Model diagnostics](#model-diagnostics)
+- [Model diagnostics](#model-diagnostics-1)
   - [Investigate residual variance](#investigate-residual-variance)
 - [Variance components and model
   fit](#variance-components-and-model-fit)
-- [Fixed-effect tests](#fixed-effect-tests)
-- [Estimated marginal means and treatment
-  comparisons](#estimated-marginal-means-and-treatment-comparisons)
+- [Fixed-effect tests (ANOVA)](#fixed-effect-tests-anova)
+- [Estimated marginal means](#estimated-marginal-means)
+  - [Overall treatment means](#overall-treatment-means)
+  - [Treatment means within
+    site-years](#treatment-means-within-site-years)
+  - [Overall site-year means](#overall-site-year-means)
+- [Pairwise comparisons](#pairwise-comparisons)
+  - [Specific contrasts](#specific-contrasts)
 - [Raw means](#raw-means)
 - [Compact letter displays](#compact-letter-displays)
 - [Compare raw and model-based
   means](#compare-raw-and-model-based-means)
 - [Figure](#figure)
 - [Export results](#export-results)
+
+# Research question and experimental design
+
+How do cereal rye termination method and supplemental weed management
+affect soybean biomass, and do these effects vary among site-years?
+
+The experiment was conducted as a split-plot randomized complete block
+design with three site-years and four blocks per site-year. Cereal rye
+termination method was assigned to main plots, and supplemental weed
+management was assigned to subplots.
+
+Each rolled main plot contained three subplots, and each tilled main
+plot contained two subplots. The five management treatments were equally
+replicated across blocks and site-years, but the treatment structure was
+not fully factorial because a tilled treatment without supplemental weed
+management was not included.
+
+Biomass subsamples were averaged to obtain one observation per subplot,
+resulting in 60 observations.
+
+Two mixed-model parameterizations are evaluated:
+
+- **Model B1:** Weed management as a five-level fixed effect.
+- **Model B3:** Termination method and management tactic as separate
+  fixed effects.
+
+Both models retain interactions with site-year and random intercepts for
+blocks within site-years and main plots within blocks, regardless of the
+estimated variance components.
+
+Model B3 is provisionally designated as the primary analytical
+framework, pending confirmation from statistical consulting.
 
 # Setup
 
@@ -33,9 +74,9 @@ library(conflicted)
 library(WrensBookshelf)
 library(lmerTest)
 library(performance)
-library(emmeans)
 library(multcomp)
 library(multcompView)
+library(emmeans)
 
 # Function preferences
 conflicts_prefer(dplyr::filter)
@@ -159,6 +200,7 @@ bio_dat <- dat |>
   mutate(
     treatment = factor(treatment, levels = treatment_levels),
     termination_method = factor(str_sub(treatment, 1, 1)),
+    management_tactic = factor(str_sub(treatment, 2, 3)),
     site_year = factor(site_year)
   ) |>
   rename(weed_management = treatment)
@@ -167,7 +209,7 @@ glimpse(bio_dat)
 ```
 
     ## Rows: 60
-    ## Columns: 7
+    ## Columns: 8
     ## $ bean_biomass_kg_ha <dbl> 4474.8, 5349.2, 4357.8, 4153.5, 4605.7, 4162.1, 465…
     ## $ weed_management    <fct> TIM, TIC, RIM, RNO, RIC, RIC, RNO, RIM, TIC, TIM, T…
     ## $ site_year          <fct> V_2023, V_2023, V_2023, V_2023, V_2023, V_2023, V_2…
@@ -175,12 +217,25 @@ glimpse(bio_dat)
     ## $ plot               <int> 101, 102, 103, 104, 105, 201, 202, 203, 204, 205, 3…
     ## $ id                 <chr> "V_2023_B1_P101", "V_2023_B1_P102", "V_2023_B1_P103…
     ## $ termination_method <fct> T, T, R, R, R, R, R, R, T, T, T, T, R, R, R, R, R, …
+    ## $ management_tactic  <fct> IM, IC, IM, NO, IC, IC, NO, IM, IC, IM, IM, IC, IC,…
 
 ``` r
 levels(bio_dat$weed_management)
 ```
 
     ## [1] "RNO" "RIM" "RIC" "TIM" "TIC"
+
+``` r
+levels(bio_dat$termination_method)
+```
+
+    ## [1] "R" "T"
+
+``` r
+levels(bio_dat$management_tactic)
+```
+
+    ## [1] "IC" "IM" "NO"
 
 # Verify experimental design
 
@@ -251,6 +306,16 @@ bio_dat |>
     ## 15 V_2023    TIC                 4
 
 ``` r
+# Verify termination method and management tactic combinations
+table(bio_dat$termination_method, bio_dat$management_tactic)
+```
+
+    ##    
+    ##     IC IM NO
+    ##   R 12 12 12
+    ##   T 12 12  0
+
+``` r
 # Missing data and duplicate subplot IDs
 sum(is.na(bio_dat$bean_biomass_kg_ha))
 ```
@@ -269,10 +334,16 @@ sum(duplicated(bio_dat$id))
 
     ## [1] 0
 
-# Fit model
+# Fit models
+
+Both models retain the full design-based random-effects structure and
+interactions with site-year. Model B3 is expected to be rank deficient
+because the tilled treatment without supplemental weed management was
+not included.
 
 ``` r
-bio_model <- lmerTest::lmer(
+# Model B1: Five-level weed management factor
+bio_model_b1 <- lmerTest::lmer(
   bean_biomass_kg_ha ~ weed_management * site_year +
     (1 | site_year:block) +
     (1 | site_year:block:termination_method),
@@ -280,7 +351,20 @@ bio_model <- lmerTest::lmer(
   REML = TRUE
 )
 
-summary(bio_model)
+# Model B3: Separate termination and management tactic factors
+bio_model_b3 <- lmerTest::lmer(
+  bean_biomass_kg_ha ~ termination_method * management_tactic * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  data = bio_dat,
+  REML = TRUE
+)
+```
+
+    ## fixed-effect model matrix is rank deficient so dropping 3 columns / coefficients
+
+``` r
+summary(bio_model_b1)
 ```
 
     ## Linear mixed model fit by REML. t-tests use Satterthwaite's method [
@@ -345,22 +429,149 @@ summary(bio_model)
     ## Use print(x, correlation=TRUE)  or
     ##     vcov(x)        if you need it
 
-# Model information
+``` r
+summary(bio_model_b3)
+```
 
-Update the model metadata below if the statistical approach changes
-after consultation.
+    ## Linear mixed model fit by REML. t-tests use Satterthwaite's method [
+    ## lmerModLmerTest]
+    ## Formula: bean_biomass_kg_ha ~ termination_method * management_tactic *  
+    ##     site_year + (1 | site_year:block) + (1 | site_year:block:termination_method)
+    ##    Data: bio_dat
+    ## 
+    ## REML criterion at convergence: 736.7
+    ## 
+    ## Scaled residuals: 
+    ##      Min       1Q   Median       3Q      Max 
+    ## -1.50327 -0.47661  0.04658  0.52304  1.84207 
+    ## 
+    ## Random effects:
+    ##  Groups                             Name        Variance     Std.Dev.
+    ##  site_year:block:termination_method (Intercept) 212015.29141 460.4512
+    ##  site_year:block                    (Intercept)      0.01479   0.1216
+    ##  Residual                                       323488.36195 568.7604
+    ## Number of obs: 60, groups:  
+    ## site_year:block:termination_method, 24; site_year:block, 12
+    ## 
+    ## Fixed effects:
+    ##                                                           Estimate Std. Error
+    ## (Intercept)                                                8239.45     365.89
+    ## termination_methodT                                         638.98     517.45
+    ## management_tacticIM                                        -178.47     402.17
+    ## management_tacticNO                                         330.75     402.17
+    ## site_yearO2W_2024                                          -586.17     517.45
+    ## site_yearV_2023                                           -3071.82     517.45
+    ## termination_methodT:management_tacticIM                     386.55     568.76
+    ## termination_methodT:site_yearO2W_2024                      1252.60     731.78
+    ## termination_methodT:site_yearV_2023                        -169.38     731.78
+    ## management_tacticIM:site_yearO2W_2024                       118.85     568.76
+    ## management_tacticNO:site_yearO2W_2024                      -192.18     568.76
+    ## management_tacticIM:site_yearV_2023                        -436.78     568.76
+    ## management_tacticNO:site_yearV_2023                        -766.83     568.76
+    ## termination_methodT:management_tacticIM:site_yearO2W_2024  -610.27     804.35
+    ## termination_methodT:management_tacticIM:site_yearV_2023    -335.90     804.35
+    ##                                                                 df t value
+    ## (Intercept)                                                  36.30  22.519
+    ## termination_methodT                                          36.30   1.235
+    ## management_tacticIM                                          27.35  -0.444
+    ## management_tacticNO                                          27.35   0.822
+    ## site_yearO2W_2024                                            36.30  -1.133
+    ## site_yearV_2023                                              36.30  -5.936
+    ## termination_methodT:management_tacticIM                      27.35   0.680
+    ## termination_methodT:site_yearO2W_2024                        36.30   1.712
+    ## termination_methodT:site_yearV_2023                          36.30  -0.231
+    ## management_tacticIM:site_yearO2W_2024                        27.35   0.209
+    ## management_tacticNO:site_yearO2W_2024                        27.35  -0.338
+    ## management_tacticIM:site_yearV_2023                          27.35  -0.768
+    ## management_tacticNO:site_yearV_2023                          27.35  -1.348
+    ## termination_methodT:management_tacticIM:site_yearO2W_2024    27.35  -0.759
+    ## termination_methodT:management_tacticIM:site_yearV_2023      27.35  -0.418
+    ##                                                                       Pr(>|t|)
+    ## (Intercept)                                               < 0.0000000000000002
+    ## termination_methodT                                                     0.2248
+    ## management_tacticIM                                                     0.6607
+    ## management_tacticNO                                                     0.4180
+    ## site_yearO2W_2024                                                       0.2647
+    ## site_yearV_2023                                                     0.00000082
+    ## termination_methodT:management_tacticIM                                 0.5024
+    ## termination_methodT:site_yearO2W_2024                                   0.0955
+    ## termination_methodT:site_yearV_2023                                     0.8183
+    ## management_tacticIM:site_yearO2W_2024                                   0.8360
+    ## management_tacticNO:site_yearO2W_2024                                   0.7380
+    ## management_tacticIM:site_yearV_2023                                     0.4491
+    ## management_tacticNO:site_yearV_2023                                     0.1886
+    ## termination_methodT:management_tacticIM:site_yearO2W_2024               0.4545
+    ## termination_methodT:management_tacticIM:site_yearV_2023                 0.6795
+    ##                                                              
+    ## (Intercept)                                               ***
+    ## termination_methodT                                          
+    ## management_tacticIM                                          
+    ## management_tacticNO                                          
+    ## site_yearO2W_2024                                            
+    ## site_yearV_2023                                           ***
+    ## termination_methodT:management_tacticIM                      
+    ## termination_methodT:site_yearO2W_2024                     .  
+    ## termination_methodT:site_yearV_2023                          
+    ## management_tacticIM:site_yearO2W_2024                        
+    ## management_tacticNO:site_yearO2W_2024                        
+    ## management_tacticIM:site_yearV_2023                          
+    ## management_tacticNO:site_yearV_2023                          
+    ## termination_methodT:management_tacticIM:site_yearO2W_2024    
+    ## termination_methodT:management_tacticIM:site_yearV_2023      
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+    ## 
+    ## Correlation matrix not shown by default, as p = 15 > 12.
+    ## Use print(x, correlation=TRUE)  or
+    ##     vcov(x)        if you need it
+
+    ## fit warnings:
+    ## fixed-effect model matrix is rank deficient so dropping 3 columns / coefficients
+
+# Compare models
+
+``` r
+# Compare fitted values
+all.equal(fitted(bio_model_b1), fitted(bio_model_b3))
+```
+
+    ## [1] TRUE
+
+``` r
+# Compare residuals
+all.equal(residuals(bio_model_b1), residuals(bio_model_b3))
+```
+
+    ## [1] TRUE
+
+``` r
+# Compare variance components
+all.equal(
+  VarCorr(bio_model_b1),
+  VarCorr(bio_model_b3),
+  tolerance = 1e-5
+)
+```
+
+    ## [1] TRUE
+
+# Model information
 
 ``` r
 bio_model_info <- tibble(
   response = "Soybean biomass",
   units = "kg/ha",
-  approach = "B",
+  approach = c("B1", "B3"),
   model_type = "Linear mixed-effects model",
   distribution = "Gaussian",
   transformation = "None",
   estimation = "REML",
-  formula = paste(deparse(formula(bio_model)), collapse = " "),
-  observations = nobs(bio_model),
+  formula = c(
+    paste(deparse(formula(bio_model_b1)), collapse = " "),
+    paste(deparse(formula(bio_model_b3)), collapse = " ")
+  ),
+  observations = c(nobs(bio_model_b1), nobs(bio_model_b3)),
   site_years = n_distinct(bio_dat$site_year),
   blocks = n_distinct(bio_dat$site_year, bio_dat$block),
   main_plots = n_distinct(
@@ -369,16 +580,17 @@ bio_model_info <- tibble(
     bio_dat$termination_method
   ),
   df_method = "Satterthwaite",
-  status = "Provisional - pending statistical consultation"
+  status = c("Reference", "Provisional primary")
 )
 
 bio_model_info
 ```
 
-    ## # A tibble: 1 × 14
+    ## # A tibble: 2 × 14
     ##   response      units approach model_type distribution transformation estimation
     ##   <chr>         <chr> <chr>    <chr>      <chr>        <chr>          <chr>     
-    ## 1 Soybean biom… kg/ha B        Linear mi… Gaussian     None           REML      
+    ## 1 Soybean biom… kg/ha B1       Linear mi… Gaussian     None           REML      
+    ## 2 Soybean biom… kg/ha B3       Linear mi… Gaussian     None           REML      
     ## # ℹ 7 more variables: formula <chr>, observations <int>, site_years <int>,
     ## #   blocks <int>, main_plots <int>, df_method <chr>, status <chr>
 
@@ -388,53 +600,55 @@ The residual normality test and Q-Q plot assess the residual
 distribution. The heteroscedasticity test and residual plots assess
 whether a common residual variance is reasonable.
 
+# Model diagnostics
+
+Models B1 and B3 produce numerically equivalent fitted values and
+residuals. Residual diagnostics are therefore presented for Model B3,
+while convergence and singularity are assessed for both models.
+
 ``` r
 # Residuals versus fitted values
-plot(bio_model)
+plot(bio_model_b3)
 ```
 
 ![](soybean_biomass_analysis_files/figure-gfm/model-diagnostics-1.png)<!-- -->
 
 ``` r
-bio_singularity <- isSingular(bio_model)
-
-# Using the performance package
-check_model(bio_model, check = "homogeneity")
+# Normal Q-Q plot
+qqnorm(residuals(bio_model_b3))
+qqline(residuals(bio_model_b3), col = "red")
 ```
 
 ![](soybean_biomass_analysis_files/figure-gfm/model-diagnostics-2.png)<!-- -->
 
 ``` r
-check_model(bio_model, check = "qq")
-```
+# Numerical residual diagnostics
+bio_normality <- check_normality(bio_model_b3)
+bio_heteroscedasticity <- check_heteroscedasticity(bio_model_b3)
 
-![](soybean_biomass_analysis_files/figure-gfm/model-diagnostics-3.png)<!-- -->
-
-``` r
-bio_convergence <- check_convergence(bio_model)
-
-bio_normality <- check_normality(bio_model)
-
-bio_heteroscedasticity <- check_heteroscedasticity(bio_model)
-
-bio_outliers <- check_outliers(bio_model)
-
+# Diagnostic summary
 bio_diagnostics <- tibble(
-  converged = as.logical(bio_convergence),
-  gradient = attr(bio_convergence, "gradient"),
-  singular = bio_singularity,
+  approach = c("B1", "B3"),
+  converged = c(
+    as.logical(check_convergence(bio_model_b1)),
+    as.logical(check_convergence(bio_model_b3))
+  ),
+  singular = c(
+    isSingular(bio_model_b1),
+    isSingular(bio_model_b3)
+  ),
   normality_p = as.numeric(bio_normality),
-  heteroscedasticity_p = as.numeric(bio_heteroscedasticity),
-  outliers = sum(bio_outliers)
+  heteroscedasticity_p = as.numeric(bio_heteroscedasticity)
 )
 
 bio_diagnostics
 ```
 
-    ## # A tibble: 1 × 6
-    ##   converged gradient singular normality_p heteroscedasticity_p outliers
-    ##   <lgl>        <dbl> <lgl>          <dbl>                <dbl>    <int>
-    ## 1 TRUE      0.000214 FALSE          0.246                    0        0
+    ## # A tibble: 2 × 5
+    ##   approach converged singular normality_p heteroscedasticity_p
+    ##   <chr>    <lgl>     <lgl>          <dbl>                <dbl>
+    ## 1 B1       TRUE      FALSE          0.246                    0
+    ## 2 B3       TRUE      FALSE          0.246                    0
 
 ## Investigate residual variance
 
@@ -444,7 +658,7 @@ whether a different variance structure is warranted.
 
 ``` r
 bio_resid <- bio_dat |>
-  mutate(residuals = residuals(bio_model))
+  mutate(residuals = residuals(bio_model_b3))
 
 bio_resid |>
   group_by(site_year) |>
@@ -493,79 +707,147 @@ ggplot(bio_resid, aes(x = weed_management, y = residuals)) +
 
 # Variance components and model fit
 
-The variance percentages describe the random-intercept and residual
-variance only; they exclude fixed-effect variance. Marginal and
-conditional R-squared describe the contribution of fixed effects and of
-fixed plus random effects, respectively.
+Variance percentages describe the contribution of the random intercepts
+and residual variance, excluding fixed-effect variance.
+
+Marginal R² describes the proportion of variance explained by fixed
+effects, whereas conditional R² describes the proportion explained by
+fixed and random effects combined.
 
 ``` r
 # Variance components
-bio_var <- as.data.frame(VarCorr(bio_model)) |>
+bio_var_b1 <- as.data.frame(VarCorr(bio_model_b1)) |>
   mutate(variance_pct = vcov / sum(vcov) * 100)
+
+bio_var_b3 <- as.data.frame(VarCorr(bio_model_b3)) |>
+  mutate(variance_pct = vcov / sum(vcov) * 100)
+
+bio_var <- bind_rows(
+  B1 = bio_var_b1,
+  B3 = bio_var_b3,
+  .id = "approach"
+)
 
 bio_var
 ```
 
-    ##                                  grp        var1 var2            vcov
-    ## 1 site_year:block:termination_method (Intercept) <NA> 212015.29140310
-    ## 2                    site_year:block (Intercept) <NA>      0.01478834
-    ## 3                           Residual        <NA> <NA> 323488.36194902
+    ##   approach                                grp        var1 var2            vcov
+    ## 1       B1 site_year:block:termination_method (Intercept) <NA> 212015.29140310
+    ## 2       B1                    site_year:block (Intercept) <NA>      0.01478834
+    ## 3       B1                           Residual        <NA> <NA> 323488.36194902
+    ## 4       B3 site_year:block:termination_method (Intercept) <NA> 212015.29140941
+    ## 5       B3                    site_year:block (Intercept) <NA>      0.01478838
+    ## 6       B3                           Residual        <NA> <NA> 323488.36194585
     ##         sdcor    variance_pct
     ## 1 460.4511824 39.591753337437
     ## 2   0.1216073  0.000002761575
     ## 3 568.7603730 60.408243900987
+    ## 4 460.4511824 39.591753338380
+    ## 5   0.1216075  0.000002761584
+    ## 6 568.7603730 60.408243900036
 
 ``` r
 # Marginal and conditional R-squared
-bio_r2 <- r2_nakagawa(bio_model)
+bio_r2_b1 <- r2_nakagawa(bio_model_b1)
+bio_r2_b3 <- r2_nakagawa(bio_model_b3)
 
 bio_fit <- tibble(
-  marginal_r2 = bio_r2$R2_marginal,
-  conditional_r2 = bio_r2$R2_conditional
+  approach = c("B1", "B3"),
+  marginal_r2 = c(
+    bio_r2_b1$R2_marginal,
+    bio_r2_b3$R2_marginal
+  ),
+  conditional_r2 = c(
+    bio_r2_b1$R2_conditional,
+    bio_r2_b3$R2_conditional
+  )
 )
 
 bio_fit
 ```
 
-    ## # A tibble: 1 × 2
-    ##   marginal_r2 conditional_r2
-    ##         <dbl>          <dbl>
-    ## 1       0.849          0.909
+    ## # A tibble: 2 × 3
+    ##   approach marginal_r2 conditional_r2
+    ##   <chr>          <dbl>          <dbl>
+    ## 1 B1             0.849          0.909
+    ## 2 B3             0.849          0.909
 
-# Fixed-effect tests
+# Fixed-effect tests (ANOVA)
+
+Type III fixed-effect tests are conducted using Satterthwaite’s
+approximation for denominator degrees of freedom. Models B1 and B3
+evaluate different hypotheses within the same estimable treatment-mean
+space.
 
 ``` r
-bio_anova <- anova(
-  bio_model,
+# Model B1
+bio_anova_b1 <- anova(
+  bio_model_b1,
   type = 3,
   ddf = "Satterthwaite"
 ) |>
   as.data.frame() |>
   rownames_to_column(var = "effect")
 
+# Model B3
+bio_anova_b3 <- anova(
+  bio_model_b3,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column(var = "effect")
+```
+
+    ## Missing cells for: termination_methodT:management_tacticNO, termination_methodT:management_tacticNO:site_yearO2E_2024, termination_methodT:management_tacticNO:site_yearO2W_2024, termination_methodT:management_tacticNO:site_yearV_2023.  
+    ## Interpret type III hypotheses with care.
+
+``` r
+# Combine ANOVA results
+bio_anova <- bind_rows(
+  B1 = bio_anova_b1,
+  B3 = bio_anova_b3,
+  .id = "approach"
+)
+
 bio_anova
 ```
 
-    ##                      effect   Sum Sq    Mean Sq NumDF    DenDF   F value
-    ## 1           weed_management  6371248  1592811.9     4 33.42882  4.923862
-    ## 2                 site_year 58352328 29176163.9     2 17.48405 90.192314
-    ## 3 weed_management:site_year  2906846   363355.7     8 33.42882  1.123242
-    ##               Pr(>F)
-    ## 1 0.0031236814165009
-    ## 2 0.0000000006140763
-    ## 3 0.3733573323213545
+    ##    approach                                         effect      Sum Sq
+    ## 1        B1                                weed_management  6371247.65
+    ## 2        B1                                      site_year 58352327.89
+    ## 3        B1                      weed_management:site_year  2906845.72
+    ## 4        B3                             termination_method  5569628.04
+    ## 5        B3                              management_tactic   931268.17
+    ## 6        B3                                      site_year 60631429.42
+    ## 7        B3           termination_method:management_tactic    15190.54
+    ## 8        B3                   termination_method:site_year  1536059.67
+    ## 9        B3                    management_tactic:site_year  1169268.18
+    ## 10       B3 termination_method:management_tactic:site_year   186848.68
+    ##        Mean Sq NumDF    DenDF     F value             Pr(>F)
+    ## 1   1592811.91     4 33.42882  4.92386157 0.0031236814165009
+    ## 2  29176163.94     2 17.48405 90.19231408 0.0000000006140763
+    ## 3    363355.72     8 33.42882  1.12324200 0.3733573323213545
+    ## 4   5569628.04     1 21.42484 17.21739851 0.0004387956507544
+    ## 5    465634.08     2 27.34659  1.43941526 0.2544680053810712
+    ## 6  30315714.71     2 18.67637 93.71500887 0.0000000001828737
+    ## 7     15190.54     1 27.34659  0.04695853 0.8300512911385487
+    ## 8    768029.83     2 21.42484  2.37421164 0.1171275729265866
+    ## 9    292317.04     4 27.34659  0.90364007 0.4755238423509709
+    ## 10    93424.34     2 27.34659  0.28880278 0.7514165966141139
 
-# Estimated marginal means and treatment comparisons
+# Estimated marginal means
 
-Overall marginal means weight site-years or treatments equally.
-Within-site-year comparisons are retained for discussion regardless of
-interaction significance; they are exploratory when the interaction is
-not significant.
+Overall treatment means are averaged equally across site-years. Only the
+five observed treatment combinations are retained from Model B3, and
+their order is aligned with Model B1.
+
+## Overall treatment means
 
 ``` r
-# Estimated marginal means
-bio_means <- emmeans(
-  bio_model,
+# Model B1
+bio_means_b1 <- emmeans(
+  bio_model_b1,
   ~ weed_management,
   weights = "equal"
 )
@@ -574,9 +856,10 @@ bio_means <- emmeans(
     ## NOTE: Results may be misleading due to involvement in interactions
 
 ``` r
-bio_means_site <- emmeans(
-  bio_model,
-  ~ site_year,
+# Model B3
+bio_means_b3_all <- emmeans(
+  bio_model_b3,
+  ~ termination_method * management_tactic,
   weights = "equal"
 )
 ```
@@ -584,12 +867,19 @@ bio_means_site <- emmeans(
     ## NOTE: Results may be misleading due to involvement in interactions
 
 ``` r
-bio_means_interaction <- emmeans(
-  bio_model,
-  ~ weed_management | site_year
+# Select and order observed treatments
+b3_grid <- as.data.frame(bio_means_b3_all)
+
+b3_treatments <- paste0(
+  b3_grid$termination_method,
+  b3_grid$management_tactic
 )
 
-bio_means
+bio_means_b3 <- bio_means_b3_all[
+  match(treatment_levels, b3_treatments)
+]
+
+bio_means_b1
 ```
 
     ##  weed_management emmean  SE   df lower.CL upper.CL
@@ -604,20 +894,58 @@ bio_means
     ## Confidence level used: 0.95
 
 ``` r
-bio_means_site
+bio_means_b3
 ```
 
-    ##  site_year emmean  SE   df lower.CL upper.CL
-    ##  O2E_2024    8567 209 17.5     8127     9007
-    ##  O2W_2024    8369 209 17.5     7929     8809
-    ##  V_2023      5032 209 17.5     4592     5473
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
+    ##  R                  NO                  7031 211 36.3     6603     7460
+    ##  R                  IM                  6736 211 36.3     6307     7164
+    ##  R                  IC                  7020 211 36.3     6592     7448
+    ##  T                  IM                  7807 211 36.3     7379     8235
+    ##  T                  IC                  8020 211 36.3     7592     8448
     ## 
-    ## Results are averaged over the levels of: weed_management 
+    ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95
 
+## Treatment means within site-years
+
 ``` r
-bio_means_interaction
+# Model B1
+bio_means_interaction_b1 <- emmeans(
+  bio_model_b1,
+  ~ weed_management | site_year
+)
+
+# Model B3
+bio_means_interaction_b3_all <- emmeans(
+  bio_model_b3,
+  ~ termination_method * management_tactic | site_year
+)
+
+# Identify treatment and site-year combinations
+b1_grid <- as.data.frame(bio_means_interaction_b1)
+b3_interaction_grid <- as.data.frame(bio_means_interaction_b3_all)
+
+b1_keys <- paste(
+  b1_grid$site_year,
+  b1_grid$weed_management
+)
+
+b3_keys <- paste(
+  b3_interaction_grid$site_year,
+  paste0(
+    b3_interaction_grid$termination_method,
+    b3_interaction_grid$management_tactic
+  )
+)
+
+# Select and order observed treatment combinations
+bio_means_interaction_b3 <- bio_means_interaction_b3_all[
+  match(b1_keys, b3_keys)
+]
+
+bio_means_interaction_b1
 ```
 
     ## site_year = O2E_2024:
@@ -648,12 +976,133 @@ bio_means_interaction
     ## Confidence level used: 0.95
 
 ``` r
-# Pairwise comparisons (Fisher's LSD approach)
-bio_pairs <- pairs(bio_means, adjust = "none")
-bio_pairs_site <- pairs(bio_means_site, adjust = "none")
-bio_pairs_interaction <- pairs(bio_means_interaction, adjust = "none")
+summary(bio_means_interaction_b3, by = "site_year")
+```
 
-bio_pairs
+    ## site_year = O2E_2024:
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
+    ##  R                  NO                  8570 366 36.3     7828     9312
+    ##  R                  IM                  8061 366 36.3     7319     8803
+    ##  R                  IC                  8239 366 36.3     7498     8981
+    ##  T                  IM                  9086 366 36.3     8345     9828
+    ##  T                  IC                  8878 366 36.3     8137     9620
+    ## 
+    ## site_year = O2W_2024:
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
+    ##  R                  NO                  7792 366 36.3     7050     8534
+    ##  R                  IM                  7594 366 36.3     6852     8335
+    ##  R                  IC                  7653 366 36.3     6911     8395
+    ##  T                  IM                  9262 366 36.3     8520    10003
+    ##  T                  IC                  9545 366 36.3     8803    10287
+    ## 
+    ## site_year = V_2023:
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
+    ##  R                  NO                  4732 366 36.3     3990     5473
+    ##  R                  IM                  4552 366 36.3     3811     5294
+    ##  R                  IC                  5168 366 36.3     4426     5909
+    ##  T                  IM                  5073 366 36.3     4331     5814
+    ##  T                  IC                  5637 366 36.3     4895     6379
+    ## 
+    ## Degrees-of-freedom method: satterthwaite 
+    ## Confidence level used: 0.95
+
+## Overall site-year means
+
+Site-year means are calculated by weighting the five observed management
+treatments equally. These weights differ from those implicitly used in
+the Model B3 Type III site-year test.
+
+``` r
+# Model B1
+bio_means_site_b1 <- emmeans(
+  bio_model_b1,
+  ~ site_year,
+  weights = "equal"
+)
+```
+
+    ## NOTE: Results may be misleading due to involvement in interactions
+
+``` r
+# Model B3
+bio_means_site_b3 <- contrast(
+  bio_means_interaction_b3,
+  method = list(
+    "Equal treatment weights" = rep(1/5, 5)
+  ),
+  by = "site_year"
+)
+
+bio_means_site_b1
+```
+
+    ##  site_year emmean  SE   df lower.CL upper.CL
+    ##  O2E_2024    8567 209 17.5     8127     9007
+    ##  O2W_2024    8369 209 17.5     7929     8809
+    ##  V_2023      5032 209 17.5     4592     5473
+    ## 
+    ## Results are averaged over the levels of: weed_management 
+    ## Degrees-of-freedom method: satterthwaite 
+    ## Confidence level used: 0.95
+
+``` r
+summary(bio_means_site_b3, infer = c(TRUE, FALSE))
+```
+
+    ## site_year = O2E_2024:
+    ##  contrast                estimate  SE   df lower.CL upper.CL
+    ##  Equal treatment weights     8567 209 17.5     8127     9007
+    ## 
+    ## site_year = O2W_2024:
+    ##  contrast                estimate  SE   df lower.CL upper.CL
+    ##  Equal treatment weights     8369 209 17.5     7929     8809
+    ## 
+    ## site_year = V_2023:
+    ##  contrast                estimate  SE   df lower.CL upper.CL
+    ##  Equal treatment weights     5032 209 17.5     4592     5473
+    ## 
+    ## Degrees-of-freedom method: satterthwaite 
+    ## Confidence level used: 0.95
+
+# Pairwise comparisons
+
+Pairwise comparisons are conducted without multiplicity adjustment
+(Fisher’s LSD approach). Treatment comparisons within site-years are
+retained for exploratory interpretation when the interaction is not
+significant.
+
+``` r
+# Overall treatment comparisons
+bio_pairs_b1 <- pairs(bio_means_b1, adjust = "none")
+bio_pairs_b3 <- pairs(bio_means_b3, adjust = "none")
+
+# Treatment comparisons within site-years
+bio_pairs_interaction_b1 <- pairs(
+  bio_means_interaction_b1,
+  by = "site_year",
+  adjust = "none"
+)
+
+bio_pairs_interaction_b3 <- pairs(
+  bio_means_interaction_b3,
+  by = "site_year",
+  adjust = "none"
+)
+
+# Overall site-year comparisons
+bio_pairs_site_b1 <- pairs(
+  bio_means_site_b1,
+  adjust = "none"
+)
+
+bio_pairs_site_b3 <- pairs(
+  bio_means_site_b3,
+  by = NULL,
+  adjust = "none"
+)
+
+# Display results
+bio_pairs_b1
 ```
 
     ##  contrast  estimate  SE   df t.ratio p.value
@@ -672,19 +1121,26 @@ bio_pairs
     ## Degrees-of-freedom method: satterthwaite
 
 ``` r
-bio_pairs_site
+bio_pairs_b3
 ```
 
-    ##  contrast            estimate  SE   df t.ratio p.value
-    ##  O2E_2024 - O2W_2024      198 296 17.5   0.670  0.5118
-    ##  O2E_2024 - V_2023       3535 296 17.5  11.952  <.0001
-    ##  O2W_2024 - V_2023       3337 296 17.5  11.282  <.0001
+    ##  contrast    estimate  SE   df t.ratio p.value
+    ##  R NO - R IM    295.5 232 27.4   1.273  0.2138
+    ##  R NO - R IC     11.1 232 27.4   0.048  0.9623
+    ##  R NO - T IM   -775.7 299 36.3  -2.596  0.0135
+    ##  R NO - T IC   -989.0 299 36.3  -3.310  0.0021
+    ##  R IM - R IC   -284.4 232 27.4  -1.225  0.2310
+    ##  R IM - T IM  -1071.2 299 36.3  -3.586  0.0010
+    ##  R IM - T IC  -1284.5 299 36.3  -4.300  0.0001
+    ##  R IC - T IM   -786.8 299 36.3  -2.634  0.0123
+    ##  R IC - T IC  -1000.0 299 36.3  -3.347  0.0019
+    ##  T IM - T IC   -213.3 232 27.4  -0.919  0.3663
     ## 
-    ## Results are averaged over the levels of: weed_management 
+    ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite
 
 ``` r
-bio_pairs_interaction
+bio_pairs_interaction_b1
 ```
 
     ## site_year = O2E_2024:
@@ -729,45 +1185,143 @@ bio_pairs_interaction
     ## Degrees-of-freedom method: satterthwaite
 
 ``` r
-# Tilled versus rolled contrast
-# Treatment order: RNO, RIM, RIC, TIM, TIC
-system_weights <- c(-1/3, -1/3, -1/3, 1/2, 1/2)
-
-bio_system_contrast <- contrast(
-  bio_means,
-  method = list("Tilled - Rolled" = system_weights),
-  adjust = "none"
-)
-
-summary(bio_system_contrast, infer = c(TRUE, TRUE))
+bio_pairs_interaction_b3
 ```
 
-    ##  contrast        estimate  SE   df lower.CL upper.CL t.ratio p.value
-    ##  Tilled - Rolled      985 240 18.6      481     1489   4.095  0.0006
+    ## site_year = O2E_2024:
+    ##  contrast    estimate  SE   df t.ratio p.value
+    ##  R NO - R IM    509.2 402 27.4   1.266  0.2161
+    ##  R NO - R IC    330.8 402 27.4   0.822  0.4180
+    ##  R NO - T IM   -516.3 517 36.3  -0.998  0.3250
+    ##  R NO - T IC   -308.2 517 36.3  -0.596  0.5551
+    ##  R IM - R IC   -178.5 402 27.4  -0.444  0.6607
+    ##  R IM - T IM  -1025.5 517 36.3  -1.982  0.0551
+    ##  R IM - T IC   -817.5 517 36.3  -1.580  0.1228
+    ##  R IC - T IM   -847.0 517 36.3  -1.637  0.1103
+    ##  R IC - T IC   -639.0 517 36.3  -1.235  0.2248
+    ##  T IM - T IC    208.1 402 27.4   0.517  0.6091
     ## 
-    ## Results are averaged over the levels of: site_year 
-    ## Degrees-of-freedom method: satterthwaite 
-    ## Confidence level used: 0.95
+    ## site_year = O2W_2024:
+    ##  contrast    estimate  SE   df t.ratio p.value
+    ##  R NO - R IM    198.2 402 27.4   0.493  0.6261
+    ##  R NO - R IC    138.6 402 27.4   0.345  0.7331
+    ##  R NO - T IM  -1469.7 517 36.3  -2.840  0.0073
+    ##  R NO - T IC  -1753.0 517 36.3  -3.388  0.0017
+    ##  R IM - R IC    -59.6 402 27.4  -0.148  0.8832
+    ##  R IM - T IM  -1667.8 517 36.3  -3.223  0.0027
+    ##  R IM - T IC  -1951.2 517 36.3  -3.771  0.0006
+    ##  R IC - T IM  -1608.2 517 36.3  -3.108  0.0037
+    ##  R IC - T IC  -1891.6 517 36.3  -3.656  0.0008
+    ##  T IM - T IC   -283.4 402 27.4  -0.705  0.4871
+    ## 
+    ## site_year = V_2023:
+    ##  contrast    estimate  SE   df t.ratio p.value
+    ##  R NO - R IM    179.2 402 27.4   0.446  0.6595
+    ##  R NO - R IC   -436.1 402 27.4  -1.084  0.2877
+    ##  R NO - T IM   -341.1 517 36.3  -0.659  0.5140
+    ##  R NO - T IC   -905.7 517 36.3  -1.750  0.0885
+    ##  R IM - R IC   -615.2 402 27.4  -1.530  0.1376
+    ##  R IM - T IM   -520.2 517 36.3  -1.005  0.3214
+    ##  R IM - T IC  -1084.8 517 36.3  -2.097  0.0431
+    ##  R IC - T IM     95.0 517 36.3   0.184  0.8554
+    ##  R IC - T IC   -469.6 517 36.3  -0.908  0.3701
+    ##  T IM - T IC   -564.6 402 27.4  -1.404  0.1716
+    ## 
+    ## Degrees-of-freedom method: satterthwaite
 
 ``` r
-# Within-system contrasts
-bio_within_contrasts <- contrast(
-  bio_means,
-  method = list(
-    "TIC - TIM" = c(0, 0, 0, -1, 1),
-    "RIM - RNO" = c(-1, 1, 0, 0, 0),
-    "RIC - RNO" = c(-1, 0, 1, 0, 0)
-  ),
+bio_pairs_site_b1
+```
+
+    ##  contrast            estimate  SE   df t.ratio p.value
+    ##  O2E_2024 - O2W_2024      198 296 17.5   0.670  0.5118
+    ##  O2E_2024 - V_2023       3535 296 17.5  11.952  <.0001
+    ##  O2W_2024 - V_2023       3337 296 17.5  11.282  <.0001
+    ## 
+    ## Results are averaged over the levels of: weed_management 
+    ## Degrees-of-freedom method: satterthwaite
+
+``` r
+bio_pairs_site_b3
+```
+
+    ##  contrast                                                            estimate
+    ##  Equal treatment weights O2E_2024 - Equal treatment weights O2W_2024      198
+    ##  Equal treatment weights O2E_2024 - Equal treatment weights V_2023       3535
+    ##  Equal treatment weights O2W_2024 - Equal treatment weights V_2023       3337
+    ##   SE   df t.ratio p.value
+    ##  296 17.5   0.670  0.5118
+    ##  296 17.5  11.952  <.0001
+    ##  296 17.5  11.282  <.0001
+    ## 
+    ## Degrees-of-freedom method: satterthwaite
+
+## Specific contrasts
+
+Termination methods are compared using both shared management tactics
+and all observed treatments. Within-system contrasts address the
+original hypotheses regarding supplemental weed management.
+
+``` r
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+bio_contrast_weights <- list(
+  "Tilled - Rolled (shared tactics)" = c(0, -1/2, -1/2, 1/2, 1/2),
+  "Tilled - Rolled (all treatments)" = c(-1/3, -1/3, -1/3, 1/2, 1/2),
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0)
+)
+
+# Model B1
+bio_contrasts_b1 <- contrast(
+  bio_means_b1,
+  method = bio_contrast_weights,
   adjust = "none"
 )
 
-summary(bio_within_contrasts, infer = c(TRUE, TRUE))
+# Model B3
+bio_contrasts_b3 <- contrast(
+  bio_means_b3,
+  method = bio_contrast_weights,
+  adjust = "none"
+)
+
+# Combine results with confidence intervals and hypothesis tests
+bio_contrasts <- bind_rows(
+  B1 = as.data.frame(
+    summary(bio_contrasts_b1, infer = c(TRUE, TRUE))
+  ),
+  B3 = as.data.frame(
+    summary(bio_contrasts_b3, infer = c(TRUE, TRUE))
+  ),
+  .id = "approach"
+)
+
+bio_contrasts
 ```
 
-    ##  contrast  estimate  SE   df lower.CL upper.CL t.ratio p.value
-    ##  TIC - TIM    213.3 232 27.4     -263      689   0.919  0.3663
-    ##  RIM - RNO   -295.5 232 27.4     -772      181  -1.273  0.2138
-    ##  RIC - RNO    -11.1 232 27.4     -487      465  -0.048  0.9623
+    ##  approach contrast                          estimate       SE    df  lower.CL
+    ##  B1       Tilled - Rolled (shared tactics) 1035.6292 249.5862 21.42  517.2123
+    ##  B1       Tilled - Rolled (all treatments)  984.5264 240.4170 18.57  480.5390
+    ##  B1       TIC - TIM                         213.2917 232.1954 27.35 -262.8517
+    ##  B1       RIM - RNO                        -295.5333 232.1954 27.35 -771.6767
+    ##  B1       RIC - RNO                         -11.0833 232.1954 27.35 -487.2267
+    ##  B3       Tilled - Rolled (shared tactics) 1035.6292 249.5862 21.42  517.2123
+    ##  B3       Tilled - Rolled (all treatments)  984.5264 240.4170 18.57  480.5390
+    ##  B3       TIC - TIM                         213.2917 232.1954 27.35 -262.8517
+    ##  B3       RIM - RNO                        -295.5333 232.1954 27.35 -771.6767
+    ##  B3       RIC - RNO                         -11.0833 232.1954 27.35 -487.2267
+    ##  upper.CL t.ratio p.value
+    ##  1554.046   4.149  0.0004
+    ##  1488.514   4.095  0.0006
+    ##   689.435   0.919  0.3663
+    ##   180.610  -1.273  0.2138
+    ##   465.060  -0.048  0.9623
+    ##  1554.046   4.149  0.0004
+    ##  1488.514   4.095  0.0006
+    ##   689.435   0.919  0.3663
+    ##   180.610  -1.273  0.2138
+    ##   465.060  -0.048  0.9623
     ## 
     ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite 
@@ -775,28 +1329,34 @@ summary(bio_within_contrasts, infer = c(TRUE, TRUE))
 
 # Raw means
 
-``` r
-# Raw means by weed management
-bio_raw <- bio_dat |>
-  group_by(weed_management) |>
-  summarise(
-    n = n(),
-    mean = mean(bean_biomass_kg_ha),
-    sd = sd(bean_biomass_kg_ha),
-    se = sd / sqrt(n)
-  )
+Arithmetic means, standard deviations and standard errors are calculated
+from the observed subplot data. These descriptive summaries are shared
+by Models B1 and B3.
 
-# Raw means by site-year
+``` r
+# Overall site-year means
 bio_raw_site <- bio_dat |>
   group_by(site_year) |>
   summarise(
     n = n(),
     mean = mean(bean_biomass_kg_ha),
     sd = sd(bean_biomass_kg_ha),
-    se = sd / sqrt(n)
+    se = sd / sqrt(n),
+    .groups = "drop"
   )
 
-# Raw means by weed management and site-year
+# Overall treatment means
+bio_raw <- bio_dat |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_biomass_kg_ha),
+    sd = sd(bean_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Treatment means within site-years
 bio_raw_interaction <- bio_dat |>
   group_by(site_year, weed_management) |>
   summarise(
@@ -807,6 +1367,17 @@ bio_raw_interaction <- bio_dat |>
     .groups = "drop"
   )
 
+bio_raw_site
+```
+
+    ## # A tibble: 3 × 5
+    ##   site_year     n  mean    sd    se
+    ##   <fct>     <int> <dbl> <dbl> <dbl>
+    ## 1 O2E_2024     20 8567.  657.  147.
+    ## 2 O2W_2024     20 8369. 1103.  247.
+    ## 3 V_2023       20 5032.  831.  186.
+
+``` r
 bio_raw
 ```
 
@@ -818,17 +1389,6 @@ bio_raw
     ## 3 RIC                12 7020. 1623.  468.
     ## 4 TIM                12 7807. 2145.  619.
     ## 5 TIC                12 8020. 1877.  542.
-
-``` r
-bio_raw_site
-```
-
-    ## # A tibble: 3 × 5
-    ##   site_year     n  mean    sd    se
-    ##   <fct>     <int> <dbl> <dbl> <dbl>
-    ## 1 O2E_2024     20 8567.  657.  147.
-    ## 2 O2W_2024     20 8369. 1103.  247.
-    ## 3 V_2023       20 5032.  831.  186.
 
 ``` r
 bio_raw_interaction
@@ -855,22 +1415,24 @@ bio_raw_interaction
 
 # Compact letter displays
 
-Letters are based on unadjusted pairwise comparisons at alpha = 0.05.
-Shared letters do not establish equivalence. Letters within each
+Letters are based on unadjusted model-based pairwise comparisons at
+alpha = 0.05 using Model B3. Shared letters indicate no significant
+difference detected, not statistical equivalence. Letters within each
 site-year are interpreted separately.
 
 ``` r
-# Overall weed management
-bio_cld <- multcomp::cld(
-  bio_means,
+# Overall site-year
+bio_cld_site <- multcomp::cld(
+  bio_means_site_b3,
+  by = NULL,
   adjust = "none",
   Letters = letters,
   reversed = TRUE
 )
 
-# Overall site-year
-bio_cld_site <- multcomp::cld(
-  bio_means_site,
+# Overall weed management
+bio_cld <- multcomp::cld(
+  bio_means_b3,
   adjust = "none",
   Letters = letters,
   reversed = TRUE
@@ -878,40 +1440,39 @@ bio_cld_site <- multcomp::cld(
 
 # Weed management within each site-year
 bio_cld_interaction <- multcomp::cld(
-  bio_means_interaction,
+  bio_means_interaction_b3,
+  by = "site_year",
   adjust = "none",
   Letters = letters,
   reversed = TRUE
 )
 
-bio_cld
+bio_cld_site
 ```
 
-    ##  weed_management emmean  SE   df lower.CL upper.CL .group
-    ##  TIC               8020 211 36.3     7592     8448  a    
-    ##  TIM               7807 211 36.3     7379     8235  a    
-    ##  RNO               7031 211 36.3     6603     7460   b   
-    ##  RIC               7020 211 36.3     6592     7448   b   
-    ##  RIM               6736 211 36.3     6307     7164   b   
+    ##  contrast                site_year estimate  SE   df t.ratio p.value .group
+    ##  Equal treatment weights O2E_2024      8567 209 17.5  40.965  <.0001  a    
+    ##  Equal treatment weights O2W_2024      8369 209 17.5  40.018  <.0001  a    
+    ##  Equal treatment weights V_2023        5032 209 17.5  24.063  <.0001   b   
     ## 
-    ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite 
-    ## Confidence level used: 0.95 
     ## significance level used: alpha = 0.05 
     ## NOTE: If two or more means share the same grouping symbol,
     ##       then we cannot show them to be different.
     ##       But we also did not show them to be the same.
 
 ``` r
-bio_cld_site
+bio_cld
 ```
 
-    ##  site_year emmean  SE   df lower.CL upper.CL .group
-    ##  O2E_2024    8567 209 17.5     8127     9007  a    
-    ##  O2W_2024    8369 209 17.5     7929     8809  a    
-    ##  V_2023      5032 209 17.5     4592     5473   b   
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
+    ##  T                  IC                  8020 211 36.3     7592     8448  a    
+    ##  T                  IM                  7807 211 36.3     7379     8235  a    
+    ##  R                  NO                  7031 211 36.3     6603     7460   b   
+    ##  R                  IC                  7020 211 36.3     6592     7448   b   
+    ##  R                  IM                  6736 211 36.3     6307     7164   b   
     ## 
-    ## Results are averaged over the levels of: weed_management 
+    ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95 
     ## significance level used: alpha = 0.05 
@@ -924,28 +1485,28 @@ bio_cld_interaction
 ```
 
     ## site_year = O2E_2024:
-    ##  weed_management emmean  SE   df lower.CL upper.CL .group
-    ##  TIM               9086 366 36.3     8345     9828  a    
-    ##  TIC               8878 366 36.3     8137     9620  a    
-    ##  RNO               8570 366 36.3     7828     9312  a    
-    ##  RIC               8239 366 36.3     7498     8981  a    
-    ##  RIM               8061 366 36.3     7319     8803  a    
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
+    ##  T                  IM                  9086 366 36.3     8345     9828  a    
+    ##  T                  IC                  8878 366 36.3     8137     9620  a    
+    ##  R                  NO                  8570 366 36.3     7828     9312  a    
+    ##  R                  IC                  8239 366 36.3     7498     8981  a    
+    ##  R                  IM                  8061 366 36.3     7319     8803  a    
     ## 
     ## site_year = O2W_2024:
-    ##  weed_management emmean  SE   df lower.CL upper.CL .group
-    ##  TIC               9545 366 36.3     8803    10287  a    
-    ##  TIM               9262 366 36.3     8520    10003  a    
-    ##  RNO               7792 366 36.3     7050     8534   b   
-    ##  RIC               7653 366 36.3     6911     8395   b   
-    ##  RIM               7594 366 36.3     6852     8335   b   
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
+    ##  T                  IC                  9545 366 36.3     8803    10287  a    
+    ##  T                  IM                  9262 366 36.3     8520    10003  a    
+    ##  R                  NO                  7792 366 36.3     7050     8534   b   
+    ##  R                  IC                  7653 366 36.3     6911     8395   b   
+    ##  R                  IM                  7594 366 36.3     6852     8335   b   
     ## 
     ## site_year = V_2023:
-    ##  weed_management emmean  SE   df lower.CL upper.CL .group
-    ##  TIC               5637 366 36.3     4895     6379  a    
-    ##  RIC               5168 366 36.3     4426     5909  ab   
-    ##  TIM               5073 366 36.3     4331     5814  ab   
-    ##  RNO               4732 366 36.3     3990     5473  ab   
-    ##  RIM               4552 366 36.3     3811     5294   b   
+    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
+    ##  T                  IC                  5637 366 36.3     4895     6379  a    
+    ##  R                  IC                  5168 366 36.3     4426     5909  ab   
+    ##  T                  IM                  5073 366 36.3     4331     5814  ab   
+    ##  R                  NO                  4732 366 36.3     3990     5473  ab   
+    ##  R                  IM                  4552 366 36.3     3811     5294   b   
     ## 
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95 
@@ -954,13 +1515,60 @@ bio_cld_interaction
     ##       then we cannot show them to be different.
     ##       But we also did not show them to be the same.
 
+``` r
+bio_cld <- bio_cld |>
+  as.data.frame() |>
+  mutate(
+    weed_management = factor(
+      paste0(termination_method, management_tactic),
+      levels = treatment_levels
+    )
+  )
+
+bio_cld_interaction <- bio_cld_interaction |>
+  as.data.frame() |>
+  mutate(
+    weed_management = factor(
+      paste0(termination_method, management_tactic),
+      levels = treatment_levels
+    )
+  )
+```
+
 # Compare raw and model-based means
 
+Observed arithmetic means and descriptive standard errors are presented
+alongside Model B3 estimated marginal means, model-based standard
+errors, 95% confidence intervals and compact letter displays.
+
 ``` r
-# Overall weed management
+# Overall site-year means
+bio_site_year <- bio_raw_site |>
+  left_join(
+    as.data.frame(confint(bio_means_site_b3)),
+    by = "site_year"
+  ) |>
+  left_join(
+    as.data.frame(bio_cld_site) |>
+      select(site_year, .group),
+    by = "site_year"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = estimate,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL,
+    cld = .group
+  ) |>
+  mutate(cld = str_trim(cld))
+
+# Overall treatment means
 bio_management <- bio_raw |>
   left_join(
-    as.data.frame(bio_cld),
+    bio_cld,
     by = "weed_management"
   ) |>
   rename(
@@ -975,28 +1583,10 @@ bio_management <- bio_raw |>
   ) |>
   mutate(cld = str_trim(cld))
 
-# Overall site-year
-bio_site_year <- bio_raw_site |>
-  left_join(
-    as.data.frame(bio_cld_site),
-    by = "site_year"
-  ) |>
-  rename(
-    raw_mean = mean,
-    raw_sd = sd,
-    raw_se = se,
-    model_mean = emmean,
-    model_se = SE,
-    lower_ci = lower.CL,
-    upper_ci = upper.CL,
-    cld = .group
-  ) |>
-  mutate(cld = str_trim(cld))
-
-# Weed management within site-year
+# Treatment means within site-years
 bio_interaction <- bio_raw_interaction |>
   left_join(
-    as.data.frame(bio_cld_interaction),
+    bio_cld_interaction,
     by = c("site_year", "weed_management")
   ) |>
   rename(
@@ -1011,58 +1601,64 @@ bio_interaction <- bio_raw_interaction |>
   ) |>
   mutate(cld = str_trim(cld))
 
-bio_management
-```
-
-    ## # A tibble: 5 × 11
-    ##   weed_management     n raw_mean raw_sd raw_se model_mean model_se    df
-    ##   <fct>           <int>    <dbl>  <dbl>  <dbl>      <dbl>    <dbl> <dbl>
-    ## 1 RNO                12    7031.  1870.   540.      7031.     211.  36.3
-    ## 2 RIM                12    6736.  1667.   481.      6736.     211.  36.3
-    ## 3 RIC                12    7020.  1623.   468.      7020.     211.  36.3
-    ## 4 TIM                12    7807.  2145.   619.      7807.     211.  36.3
-    ## 5 TIC                12    8020.  1877.   542.      8020.     211.  36.3
-    ## # ℹ 3 more variables: lower_ci <dbl>, upper_ci <dbl>, cld <chr>
-
-``` r
 bio_site_year
 ```
 
-    ## # A tibble: 3 × 11
-    ##   site_year     n raw_mean raw_sd raw_se model_mean model_se    df lower_ci
-    ##   <fct>     <int>    <dbl>  <dbl>  <dbl>      <dbl>    <dbl> <dbl>    <dbl>
-    ## 1 O2E_2024     20    8567.   657.   147.      8567.     209.  17.5    8127.
-    ## 2 O2W_2024     20    8369.  1103.   247.      8369.     209.  17.5    7929.
-    ## 3 V_2023       20    5032.   831.   186.      5032.     209.  17.5    4592.
-    ## # ℹ 2 more variables: upper_ci <dbl>, cld <chr>
+    ## # A tibble: 3 × 12
+    ##   site_year     n raw_mean raw_sd raw_se contrast      model_mean model_se    df
+    ##   <fct>     <int>    <dbl>  <dbl>  <dbl> <fct>              <dbl>    <dbl> <dbl>
+    ## 1 O2E_2024     20    8567.   657.   147. Equal treatm…      8567.     209.  17.5
+    ## 2 O2W_2024     20    8369.  1103.   247. Equal treatm…      8369.     209.  17.5
+    ## 3 V_2023       20    5032.   831.   186. Equal treatm…      5032.     209.  17.5
+    ## # ℹ 3 more variables: lower_ci <dbl>, upper_ci <dbl>, cld <chr>
+
+``` r
+bio_management
+```
+
+    ## # A tibble: 5 × 13
+    ##   weed_management     n raw_mean raw_sd raw_se termination_method
+    ##   <fct>           <int>    <dbl>  <dbl>  <dbl> <fct>             
+    ## 1 RNO                12    7031.  1870.   540. R                 
+    ## 2 RIM                12    6736.  1667.   481. R                 
+    ## 3 RIC                12    7020.  1623.   468. R                 
+    ## 4 TIM                12    7807.  2145.   619. T                 
+    ## 5 TIC                12    8020.  1877.   542. T                 
+    ## # ℹ 7 more variables: management_tactic <fct>, model_mean <dbl>,
+    ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>, cld <chr>
 
 ``` r
 bio_interaction
 ```
 
-    ## # A tibble: 15 × 12
-    ##    site_year weed_management     n raw_mean raw_sd raw_se model_mean model_se
-    ##    <fct>     <fct>           <int>    <dbl>  <dbl>  <dbl>      <dbl>    <dbl>
-    ##  1 O2E_2024  RNO                 4    8570.   693.  347.       8570.     366.
-    ##  2 O2E_2024  RIM                 4    8061.   446.  223.       8061.     366.
-    ##  3 O2E_2024  RIC                 4    8239.   940.  470.       8239.     366.
-    ##  4 O2E_2024  TIM                 4    9086.   429.  214.       9087.     366.
-    ##  5 O2E_2024  TIC                 4    8878.   120.   60.1      8878.     366.
-    ##  6 O2W_2024  RNO                 4    7792.  1047.  524.       7792.     366.
-    ##  7 O2W_2024  RIM                 4    7594.   426.  213.       7594.     366.
-    ##  8 O2W_2024  RIC                 4    7653.   751.  375.       7653.     366.
-    ##  9 O2W_2024  TIM                 4    9262.   754.  377.       9262.     366.
-    ## 10 O2W_2024  TIC                 4    9545.   682.  341.       9545.     366.
-    ## 11 V_2023    RNO                 4    4732.   510.  255.       4732.     366.
-    ## 12 V_2023    RIM                 4    4552.   354.  177.       4552.     366.
-    ## 13 V_2023    RIC                 4    5168.  1056.  528.       5168.     366.
-    ## 14 V_2023    TIM                 4    5073.  1072.  536.       5073.     366.
-    ## 15 V_2023    TIC                 4    5637.   883.  441.       5637.     366.
-    ## # ℹ 4 more variables: df <dbl>, lower_ci <dbl>, upper_ci <dbl>, cld <chr>
+    ## # A tibble: 15 × 14
+    ##    site_year weed_management     n raw_mean raw_sd raw_se termination_method
+    ##    <fct>     <fct>           <int>    <dbl>  <dbl>  <dbl> <fct>             
+    ##  1 O2E_2024  RNO                 4    8570.   693.  347.  R                 
+    ##  2 O2E_2024  RIM                 4    8061.   446.  223.  R                 
+    ##  3 O2E_2024  RIC                 4    8239.   940.  470.  R                 
+    ##  4 O2E_2024  TIM                 4    9086.   429.  214.  T                 
+    ##  5 O2E_2024  TIC                 4    8878.   120.   60.1 T                 
+    ##  6 O2W_2024  RNO                 4    7792.  1047.  524.  R                 
+    ##  7 O2W_2024  RIM                 4    7594.   426.  213.  R                 
+    ##  8 O2W_2024  RIC                 4    7653.   751.  375.  R                 
+    ##  9 O2W_2024  TIM                 4    9262.   754.  377.  T                 
+    ## 10 O2W_2024  TIC                 4    9545.   682.  341.  T                 
+    ## 11 V_2023    RNO                 4    4732.   510.  255.  R                 
+    ## 12 V_2023    RIM                 4    4552.   354.  177.  R                 
+    ## 13 V_2023    RIC                 4    5168.  1056.  528.  R                 
+    ## 14 V_2023    TIM                 4    5073.  1072.  536.  T                 
+    ## 15 V_2023    TIC                 4    5637.   883.  441.  T                 
+    ## # ℹ 7 more variables: management_tactic <fct>, model_mean <dbl>,
+    ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>, cld <chr>
 
 # Figure
 
-Bars show raw means ± SE; letters come from the mixed-model comparisons.
+Bars show observed arithmetic means ± descriptive SE across the five
+weed management treatments, pooled across site-years. Lowercase letters
+summarize unadjusted model-based pairwise comparisons using Model B3 at
+alpha = 0.05. Shared letters indicate no significant difference
+detected, not statistical equivalence.
 
 ``` r
 bio_fig <- ggplot(
@@ -1079,7 +1675,8 @@ bio_fig <- ggplot(
     size = 5
   ) +
   scale_fill_manual(values = treatment_colors, guide = "none") +
-  labs(x = "Weed management", y = "Soybean biomass (kg/ha)")
+  labs(x = "Weed management system",  y = expression("Soybean biomass (kg " * ha^{-1} * ")")
+  )
 
 bio_fig
 ```
@@ -1099,7 +1696,37 @@ ggsave(
 
 # Export results
 
+Model information, diagnostics, variance components, fixed-effect tests,
+model fit, pairwise comparisons and specific contrasts are exported for
+both model parameterizations.
+
+Combined raw and model-based mean tables are presented using Model B3.
+The corresponding means and pairwise comparisons from Model B1 have been
+verified to agree for soybean biomass.
+
 ``` r
+# Combine overall treatment comparisons
+bio_pairs_all <- bind_rows(
+  B1 = as.data.frame(bio_pairs_b1),
+  B3 = as.data.frame(bio_pairs_b3),
+  .id = "approach"
+)
+
+# Combine site-year comparisons
+bio_pairs_site_all <- bind_rows(
+  B1 = as.data.frame(bio_pairs_site_b1),
+  B3 = as.data.frame(bio_pairs_site_b3),
+  .id = "approach"
+)
+
+# Combine treatment comparisons within site-years
+bio_pairs_interaction_all <- bind_rows(
+  B1 = as.data.frame(bio_pairs_interaction_b1),
+  B3 = as.data.frame(bio_pairs_interaction_b3),
+  .id = "approach"
+)
+
+# Export results
 writexl::write_xlsx(
   list(
     "Model information" = bio_model_info,
@@ -1107,18 +1734,13 @@ writexl::write_xlsx(
     "Variance components" = bio_var,
     "ANOVA" = bio_anova,
     "Model fit" = bio_fit,
-    "Management means" = bio_management,
     "Site-year means" = bio_site_year,
+    "Management means" = bio_management,
     "Interaction means" = bio_interaction,
-    "Management comparisons" = as.data.frame(bio_pairs),
-    "Site-year comparisons" = as.data.frame(bio_pairs_site),
-    "Interaction comparisons" = as.data.frame(bio_pairs_interaction),
-    "System contrast" = as.data.frame(
-      summary(bio_system_contrast, infer = c(TRUE, TRUE))
-    ),
-    "Within-system contrasts" = as.data.frame(
-      summary(bio_within_contrasts, infer = c(TRUE, TRUE))
-    )
+    "Site-year comparisons" = bio_pairs_site_all,
+    "Management comparisons" = bio_pairs_all,
+    "Interaction comparisons" = bio_pairs_interaction_all,
+    "Specific contrasts" = bio_contrasts
   ),
   path = here("working", "soybean_biomass_results.xlsx")
 )

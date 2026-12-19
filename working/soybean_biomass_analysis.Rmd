@@ -4,6 +4,38 @@ output:
   github_document:
     toc: true
 ---
+# Research question and experimental design
+
+How do cereal rye termination method and supplemental weed management
+affect soybean biomass, and do these effects vary among site-years?
+
+The experiment was conducted as a split-plot randomized complete block
+design with three site-years and four blocks per site-year. Cereal rye
+termination method was assigned to main plots, and supplemental weed
+management was assigned to subplots.
+
+Each rolled main plot contained three subplots, and each tilled main plot
+contained two subplots. The five management treatments were equally
+replicated across blocks and site-years, but the treatment structure was
+not fully factorial because a tilled treatment without supplemental weed
+management was not included.
+
+Biomass subsamples were averaged to obtain one observation per subplot,
+resulting in 60 observations.
+
+Two mixed-model parameterizations are evaluated:
+
+- **Model B1:** Weed management as a five-level fixed effect.
+- **Model B3:** Termination method and management tactic as separate
+  fixed effects.
+
+Both models retain interactions with site-year and random intercepts for
+blocks within site-years and main plots within blocks, regardless of the
+estimated variance components.
+
+Model B3 is provisionally designated as the primary analytical framework,
+pending confirmation from statistical consulting.
+
 # Setup
 
 ```{r setup, message=FALSE}
@@ -15,9 +47,9 @@ library(conflicted)
 library(WrensBookshelf)
 library(lmerTest)
 library(performance)
-library(emmeans)
 library(multcomp)
 library(multcompView)
+library(emmeans)
 
 # Function preferences
 conflicts_prefer(dplyr::filter)
@@ -88,6 +120,7 @@ bio_dat <- dat |>
   mutate(
     treatment = factor(treatment, levels = treatment_levels),
     termination_method = factor(str_sub(treatment, 1, 1)),
+    management_tactic = factor(str_sub(treatment, 2, 3)),
     site_year = factor(site_year)
   ) |>
   rename(weed_management = treatment)
@@ -95,6 +128,8 @@ bio_dat <- dat |>
 glimpse(bio_dat)
 
 levels(bio_dat$weed_management)
+levels(bio_dat$termination_method)
+levels(bio_dat$management_tactic)
 ```
 
 
@@ -111,16 +146,24 @@ bio_dat |>
 bio_dat |>
   count(site_year, weed_management)
 
+# Verify termination method and management tactic combinations
+table(bio_dat$termination_method, bio_dat$management_tactic)
+
 # Missing data and duplicate subplot IDs
 sum(is.na(bio_dat$bean_biomass_kg_ha))
 sum(is.na(bio_dat$weed_management))
 sum(duplicated(bio_dat$id))
 ```
 
-# Fit model
+# Fit models
+Both models retain the full design-based random-effects structure and
+interactions with site-year. Model B3 is expected to be rank deficient
+because the tilled treatment without supplemental weed management was
+not included.
 ```{r fit-model}
 
-bio_model <- lmerTest::lmer(
+# Model B1: Five-level weed management factor
+bio_model_b1 <- lmerTest::lmer(
   bean_biomass_kg_ha ~ weed_management * site_year +
     (1 | site_year:block) +
     (1 | site_year:block:termination_method),
@@ -128,25 +171,57 @@ bio_model <- lmerTest::lmer(
   REML = TRUE
 )
 
-summary(bio_model)
+# Model B3: Separate termination and management tactic factors
+bio_model_b3 <- lmerTest::lmer(
+  bean_biomass_kg_ha ~ termination_method * management_tactic * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  data = bio_dat,
+  REML = TRUE
+)
+
+summary(bio_model_b1)
+summary(bio_model_b3)
+```
+
+# Compare models
+
+```{r model-comparison}
+
+# Compare fitted values
+all.equal(fitted(bio_model_b1), fitted(bio_model_b3))
+
+# Compare residuals
+all.equal(residuals(bio_model_b1), residuals(bio_model_b3))
+
+# Compare variance components
+all.equal(
+  VarCorr(bio_model_b1),
+  VarCorr(bio_model_b3),
+  tolerance = 1e-5
+)
 
 ```
 
+
 # Model information
 
-Update the model metadata below if the statistical approach changes after consultation.
 
 ```{r model-information}
+
 bio_model_info <- tibble(
   response = "Soybean biomass",
   units = "kg/ha",
-  approach = "B",
+  approach = c("B1", "B3"),
   model_type = "Linear mixed-effects model",
   distribution = "Gaussian",
   transformation = "None",
   estimation = "REML",
-  formula = paste(deparse(formula(bio_model)), collapse = " "),
-  observations = nobs(bio_model),
+  formula = c(
+    paste(deparse(formula(bio_model_b1)), collapse = " "),
+    paste(deparse(formula(bio_model_b3)), collapse = " ")
+  ),
+  observations = c(nobs(bio_model_b1), nobs(bio_model_b3)),
   site_years = n_distinct(bio_dat$site_year),
   blocks = n_distinct(bio_dat$site_year, bio_dat$block),
   main_plots = n_distinct(
@@ -155,46 +230,56 @@ bio_model_info <- tibble(
     bio_dat$termination_method
   ),
   df_method = "Satterthwaite",
-  status = "Provisional - pending statistical consultation"
+  status = c("Reference", "Provisional primary")
 )
 
 bio_model_info
 ```
 
+
+
 # Model diagnostics
 
 The residual normality test and Q-Q plot assess the residual distribution. The heteroscedasticity test and residual plots assess whether a common residual variance is reasonable.
 
+# Model diagnostics
+
+Models B1 and B3 produce numerically equivalent fitted values and
+residuals. Residual diagnostics are therefore presented for Model B3,
+while convergence and singularity are assessed for both models.
+
 ```{r model-diagnostics}
+
 # Residuals versus fitted values
-plot(bio_model)
+plot(bio_model_b3)
 
-bio_singularity <- isSingular(bio_model)
+# Normal Q-Q plot
+qqnorm(residuals(bio_model_b3))
+qqline(residuals(bio_model_b3), col = "red")
 
-# Using the performance package
-check_model(bio_model, check = "homogeneity")
+# Numerical residual diagnostics
+bio_normality <- check_normality(bio_model_b3)
+bio_heteroscedasticity <- check_heteroscedasticity(bio_model_b3)
 
-check_model(bio_model, check = "qq")
-
-bio_convergence <- check_convergence(bio_model)
-
-bio_normality <- check_normality(bio_model)
-
-bio_heteroscedasticity <- check_heteroscedasticity(bio_model)
-
-bio_outliers <- check_outliers(bio_model)
-
+# Diagnostic summary
 bio_diagnostics <- tibble(
-  converged = as.logical(bio_convergence),
-  gradient = attr(bio_convergence, "gradient"),
-  singular = bio_singularity,
+  approach = c("B1", "B3"),
+  converged = c(
+    as.logical(check_convergence(bio_model_b1)),
+    as.logical(check_convergence(bio_model_b3))
+  ),
+  singular = c(
+    isSingular(bio_model_b1),
+    isSingular(bio_model_b3)
+  ),
   normality_p = as.numeric(bio_normality),
-  heteroscedasticity_p = as.numeric(bio_heteroscedasticity),
-  outliers = sum(bio_outliers)
+  heteroscedasticity_p = as.numeric(bio_heteroscedasticity)
 )
 
 bio_diagnostics
 ```
+
+
 
 ## Investigate residual variance
 
@@ -202,7 +287,7 @@ The heteroscedasticity test flagged nonconstant residual variance. Examine resid
 
 ```{r residual-variance}
 bio_resid <- bio_dat |>
-  mutate(residuals = residuals(bio_model))
+  mutate(residuals = residuals(bio_model_b3))
 
 bio_resid |>
   group_by(site_year) |>
@@ -223,133 +308,327 @@ ggplot(bio_resid, aes(x = weed_management, y = residuals)) +
   labs(x = "Weed management", y = "Residuals (kg/ha)")
 ```
 
+
 # Variance components and model fit
 
-The variance percentages describe the random-intercept and residual variance only; they exclude fixed-effect variance. Marginal and conditional R-squared describe the contribution of fixed effects and of fixed plus random effects, respectively.
+Variance percentages describe the contribution of the random intercepts
+and residual variance, excluding fixed-effect variance.
+
+Marginal R² describes the proportion of variance explained by fixed
+effects, whereas conditional R² describes the proportion explained by
+fixed and random effects combined.
+
 ```{r model-fit}
 
 # Variance components
-bio_var <- as.data.frame(VarCorr(bio_model)) |>
+bio_var_b1 <- as.data.frame(VarCorr(bio_model_b1)) |>
   mutate(variance_pct = vcov / sum(vcov) * 100)
+
+bio_var_b3 <- as.data.frame(VarCorr(bio_model_b3)) |>
+  mutate(variance_pct = vcov / sum(vcov) * 100)
+
+bio_var <- bind_rows(
+  B1 = bio_var_b1,
+  B3 = bio_var_b3,
+  .id = "approach"
+)
 
 bio_var
 
 # Marginal and conditional R-squared
-bio_r2 <- r2_nakagawa(bio_model)
+bio_r2_b1 <- r2_nakagawa(bio_model_b1)
+bio_r2_b3 <- r2_nakagawa(bio_model_b3)
 
 bio_fit <- tibble(
-  marginal_r2 = bio_r2$R2_marginal,
-  conditional_r2 = bio_r2$R2_conditional
+  approach = c("B1", "B3"),
+  marginal_r2 = c(
+    bio_r2_b1$R2_marginal,
+    bio_r2_b3$R2_marginal
+  ),
+  conditional_r2 = c(
+    bio_r2_b1$R2_conditional,
+    bio_r2_b3$R2_conditional
+  )
 )
 
 bio_fit
 ```
 
+# Fixed-effect tests (ANOVA)
 
-# Fixed-effect tests
+Type III fixed-effect tests are conducted using Satterthwaite's
+approximation for denominator degrees of freedom. Models B1 and B3
+evaluate different hypotheses within the same estimable treatment-mean
+space.
+
 ```{r fixed-effect-tests}
 
-bio_anova <- anova(
-  bio_model,
+# Model B1
+bio_anova_b1 <- anova(
+  bio_model_b1,
   type = 3,
   ddf = "Satterthwaite"
 ) |>
   as.data.frame() |>
   rownames_to_column(var = "effect")
 
+# Model B3
+bio_anova_b3 <- anova(
+  bio_model_b3,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column(var = "effect")
+
+# Combine ANOVA results
+bio_anova <- bind_rows(
+  B1 = bio_anova_b1,
+  B3 = bio_anova_b3,
+  .id = "approach"
+)
+
 bio_anova
 ```
 
-
-
-# Estimated marginal means and treatment comparisons
-
-Overall marginal means weight site-years or treatments equally. Within-site-year comparisons are retained for discussion regardless of interaction significance; they are exploratory when the interaction is not significant.
-
-```{r treatment-comparisons}
 # Estimated marginal means
-bio_means <- emmeans(
-  bio_model,
+
+Overall treatment means are averaged equally across site-years.
+Only the five observed treatment combinations are retained from Model
+B3, and their order is aligned with Model B1.
+
+## Overall treatment means
+
+```{r treatment-means}
+
+# Model B1
+bio_means_b1 <- emmeans(
+  bio_model_b1,
   ~ weed_management,
   weights = "equal"
 )
 
-bio_means_site <- emmeans(
-  bio_model,
+# Model B3
+bio_means_b3_all <- emmeans(
+  bio_model_b3,
+  ~ termination_method * management_tactic,
+  weights = "equal"
+)
+
+# Select and order observed treatments
+b3_grid <- as.data.frame(bio_means_b3_all)
+
+b3_treatments <- paste0(
+  b3_grid$termination_method,
+  b3_grid$management_tactic
+)
+
+bio_means_b3 <- bio_means_b3_all[
+  match(treatment_levels, b3_treatments)
+]
+
+bio_means_b1
+bio_means_b3
+```
+
+## Treatment means within site-years
+
+```{r treatment-means-by-site}
+
+# Model B1
+bio_means_interaction_b1 <- emmeans(
+  bio_model_b1,
+  ~ weed_management | site_year
+)
+
+# Model B3
+bio_means_interaction_b3_all <- emmeans(
+  bio_model_b3,
+  ~ termination_method * management_tactic | site_year
+)
+
+# Identify treatment and site-year combinations
+b1_grid <- as.data.frame(bio_means_interaction_b1)
+b3_interaction_grid <- as.data.frame(bio_means_interaction_b3_all)
+
+b1_keys <- paste(
+  b1_grid$site_year,
+  b1_grid$weed_management
+)
+
+b3_keys <- paste(
+  b3_interaction_grid$site_year,
+  paste0(
+    b3_interaction_grid$termination_method,
+    b3_interaction_grid$management_tactic
+  )
+)
+
+# Select and order observed treatment combinations
+bio_means_interaction_b3 <- bio_means_interaction_b3_all[
+  match(b1_keys, b3_keys)
+]
+
+bio_means_interaction_b1
+summary(bio_means_interaction_b3, by = "site_year")
+```
+
+## Overall site-year means
+
+Site-year means are calculated by weighting the five observed
+management treatments equally. These weights differ from those
+implicitly used in the Model B3 Type III site-year test.
+
+```{r site-year-means}
+
+# Model B1
+bio_means_site_b1 <- emmeans(
+  bio_model_b1,
   ~ site_year,
   weights = "equal"
 )
 
-bio_means_interaction <- emmeans(
-  bio_model,
-  ~ weed_management | site_year
-)
-
-bio_means
-bio_means_site
-bio_means_interaction
-
-# Pairwise comparisons (Fisher's LSD approach)
-bio_pairs <- pairs(bio_means, adjust = "none")
-bio_pairs_site <- pairs(bio_means_site, adjust = "none")
-bio_pairs_interaction <- pairs(bio_means_interaction, adjust = "none")
-
-bio_pairs
-bio_pairs_site
-bio_pairs_interaction
-
-# Tilled versus rolled contrast
-# Treatment order: RNO, RIM, RIC, TIM, TIC
-system_weights <- c(-1/3, -1/3, -1/3, 1/2, 1/2)
-
-bio_system_contrast <- contrast(
-  bio_means,
-  method = list("Tilled - Rolled" = system_weights),
-  adjust = "none"
-)
-
-summary(bio_system_contrast, infer = c(TRUE, TRUE))
-
-# Within-system contrasts
-bio_within_contrasts <- contrast(
-  bio_means,
+# Model B3
+bio_means_site_b3 <- contrast(
+  bio_means_interaction_b3,
   method = list(
-    "TIC - TIM" = c(0, 0, 0, -1, 1),
-    "RIM - RNO" = c(-1, 1, 0, 0, 0),
-    "RIC - RNO" = c(-1, 0, 1, 0, 0)
+    "Equal treatment weights" = rep(1/5, 5)
   ),
-  adjust = "none"
+  by = "site_year"
 )
 
-summary(bio_within_contrasts, infer = c(TRUE, TRUE))
+bio_means_site_b1
+summary(bio_means_site_b3, infer = c(TRUE, FALSE))
 ```
 
 
 
+# Pairwise comparisons
+
+Pairwise comparisons are conducted without multiplicity adjustment
+(Fisher's LSD approach). Treatment comparisons within site-years are
+retained for exploratory interpretation when the interaction is not
+significant.
+
+```{r pairwise-comparisons}
+
+# Overall treatment comparisons
+bio_pairs_b1 <- pairs(bio_means_b1, adjust = "none")
+bio_pairs_b3 <- pairs(bio_means_b3, adjust = "none")
+
+# Treatment comparisons within site-years
+bio_pairs_interaction_b1 <- pairs(
+  bio_means_interaction_b1,
+  by = "site_year",
+  adjust = "none"
+)
+
+bio_pairs_interaction_b3 <- pairs(
+  bio_means_interaction_b3,
+  by = "site_year",
+  adjust = "none"
+)
+
+# Overall site-year comparisons
+bio_pairs_site_b1 <- pairs(
+  bio_means_site_b1,
+  adjust = "none"
+)
+
+bio_pairs_site_b3 <- pairs(
+  bio_means_site_b3,
+  by = NULL,
+  adjust = "none"
+)
+
+# Display results
+bio_pairs_b1
+bio_pairs_b3
+
+bio_pairs_interaction_b1
+bio_pairs_interaction_b3
+
+bio_pairs_site_b1
+bio_pairs_site_b3
+```
+
+
+## Specific contrasts
+
+Termination methods are compared using both shared management tactics
+and all observed treatments. Within-system contrasts address the
+original hypotheses regarding supplemental weed management.
+
+```{r specific-contrasts}
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+bio_contrast_weights <- list(
+  "Tilled - Rolled (shared tactics)" = c(0, -1/2, -1/2, 1/2, 1/2),
+  "Tilled - Rolled (all treatments)" = c(-1/3, -1/3, -1/3, 1/2, 1/2),
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0)
+)
+
+# Model B1
+bio_contrasts_b1 <- contrast(
+  bio_means_b1,
+  method = bio_contrast_weights,
+  adjust = "none"
+)
+
+# Model B3
+bio_contrasts_b3 <- contrast(
+  bio_means_b3,
+  method = bio_contrast_weights,
+  adjust = "none"
+)
+
+# Combine results with confidence intervals and hypothesis tests
+bio_contrasts <- bind_rows(
+  B1 = as.data.frame(
+    summary(bio_contrasts_b1, infer = c(TRUE, TRUE))
+  ),
+  B3 = as.data.frame(
+    summary(bio_contrasts_b3, infer = c(TRUE, TRUE))
+  ),
+  .id = "approach"
+)
+
+bio_contrasts
+```
+
 # Raw means
 
-```{r raw-means}
-# Raw means by weed management
-bio_raw <- bio_dat |>
-  group_by(weed_management) |>
-  summarise(
-    n = n(),
-    mean = mean(bean_biomass_kg_ha),
-    sd = sd(bean_biomass_kg_ha),
-    se = sd / sqrt(n)
-  )
+Arithmetic means, standard deviations and standard errors are calculated
+from the observed subplot data. These descriptive summaries are shared
+by Models B1 and B3.
 
-# Raw means by site-year
+```{r raw-means}
+
+# Overall site-year means
 bio_raw_site <- bio_dat |>
   group_by(site_year) |>
   summarise(
     n = n(),
     mean = mean(bean_biomass_kg_ha),
     sd = sd(bean_biomass_kg_ha),
-    se = sd / sqrt(n)
+    se = sd / sqrt(n),
+    .groups = "drop"
   )
 
-# Raw means by weed management and site-year
+# Overall treatment means
+bio_raw <- bio_dat |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_biomass_kg_ha),
+    sd = sd(bean_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Treatment means within site-years
 bio_raw_interaction <- bio_dat |>
   group_by(site_year, weed_management) |>
   summarise(
@@ -360,28 +639,33 @@ bio_raw_interaction <- bio_dat |>
     .groups = "drop"
   )
 
-bio_raw
 bio_raw_site
+bio_raw
 bio_raw_interaction
-          
 ```
+
 
 # Compact letter displays
 
-Letters are based on unadjusted pairwise comparisons at alpha = 0.05. Shared letters do not establish equivalence. Letters within each site-year are interpreted separately.
+Letters are based on unadjusted model-based pairwise comparisons at
+alpha = 0.05 using Model B3. Shared letters indicate no significant
+difference detected, not statistical equivalence. Letters within each
+site-year are interpreted separately.
 
 ```{r compact-letter-displays}
-# Overall weed management
-bio_cld <- multcomp::cld(
-  bio_means,
+
+# Overall site-year
+bio_cld_site <- multcomp::cld(
+  bio_means_site_b3,
+  by = NULL,
   adjust = "none",
   Letters = letters,
   reversed = TRUE
 )
 
-# Overall site-year
-bio_cld_site <- multcomp::cld(
-  bio_means_site,
+# Overall weed management
+bio_cld <- multcomp::cld(
+  bio_means_b3,
   adjust = "none",
   Letters = letters,
   reversed = TRUE
@@ -389,23 +673,70 @@ bio_cld_site <- multcomp::cld(
 
 # Weed management within each site-year
 bio_cld_interaction <- multcomp::cld(
-  bio_means_interaction,
+  bio_means_interaction_b3,
+  by = "site_year",
   adjust = "none",
   Letters = letters,
   reversed = TRUE
 )
 
-bio_cld
 bio_cld_site
+bio_cld
 bio_cld_interaction
+
+bio_cld <- bio_cld |>
+  as.data.frame() |>
+  mutate(
+    weed_management = factor(
+      paste0(termination_method, management_tactic),
+      levels = treatment_levels
+    )
+  )
+
+bio_cld_interaction <- bio_cld_interaction |>
+  as.data.frame() |>
+  mutate(
+    weed_management = factor(
+      paste0(termination_method, management_tactic),
+      levels = treatment_levels
+    )
+  )
 ```
 # Compare raw and model-based means
 
+Observed arithmetic means and descriptive standard errors are presented
+alongside Model B3 estimated marginal means, model-based standard
+errors, 95% confidence intervals and compact letter displays.
+
 ```{r combined-means}
-# Overall weed management
+
+# Overall site-year means
+bio_site_year <- bio_raw_site |>
+  left_join(
+    as.data.frame(confint(bio_means_site_b3)),
+    by = "site_year"
+  ) |>
+  left_join(
+    as.data.frame(bio_cld_site) |>
+      select(site_year, .group),
+    by = "site_year"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = estimate,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL,
+    cld = .group
+  ) |>
+  mutate(cld = str_trim(cld))
+
+# Overall treatment means
 bio_management <- bio_raw |>
   left_join(
-    as.data.frame(bio_cld),
+    bio_cld,
     by = "weed_management"
   ) |>
   rename(
@@ -420,28 +751,10 @@ bio_management <- bio_raw |>
   ) |>
   mutate(cld = str_trim(cld))
 
-# Overall site-year
-bio_site_year <- bio_raw_site |>
-  left_join(
-    as.data.frame(bio_cld_site),
-    by = "site_year"
-  ) |>
-  rename(
-    raw_mean = mean,
-    raw_sd = sd,
-    raw_se = se,
-    model_mean = emmean,
-    model_se = SE,
-    lower_ci = lower.CL,
-    upper_ci = upper.CL,
-    cld = .group
-  ) |>
-  mutate(cld = str_trim(cld))
-
-# Weed management within site-year
+# Treatment means within site-years
 bio_interaction <- bio_raw_interaction |>
   left_join(
-    as.data.frame(bio_cld_interaction),
+    bio_cld_interaction,
     by = c("site_year", "weed_management")
   ) |>
   rename(
@@ -456,13 +769,18 @@ bio_interaction <- bio_raw_interaction |>
   ) |>
   mutate(cld = str_trim(cld))
 
-bio_management
 bio_site_year
+bio_management
 bio_interaction
 ```
+
 # Figure
 
-Bars show raw means ± SE; letters come from the mixed-model comparisons.
+Bars show observed arithmetic means ± descriptive SE across the five
+weed management treatments, pooled across site-years. Lowercase letters
+summarize unadjusted model-based pairwise comparisons using Model B3
+at alpha = 0.05. Shared letters indicate no significant difference
+detected, not statistical equivalence.
 
 ```{r biomass-figure}
 bio_fig <- ggplot(
@@ -479,7 +797,8 @@ bio_fig <- ggplot(
     size = 5
   ) +
   scale_fill_manual(values = treatment_colors, guide = "none") +
-  labs(x = "Weed management", y = "Soybean biomass (kg/ha)")
+  labs(x = "Weed management system",  y = expression("Soybean biomass (kg " * ha^{-1} * ")")
+  )
 
 bio_fig
 
@@ -492,10 +811,40 @@ ggsave(
   bg = "white"
 )
 ```
-
 # Export results
 
+Model information, diagnostics, variance components, fixed-effect tests,
+model fit, pairwise comparisons and specific contrasts are exported for
+both model parameterizations.
+
+Combined raw and model-based mean tables are presented using Model B3.
+The corresponding means and pairwise comparisons from Model B1 have
+been verified to agree for soybean biomass.
+
 ```{r export-results}
+
+# Combine overall treatment comparisons
+bio_pairs_all <- bind_rows(
+  B1 = as.data.frame(bio_pairs_b1),
+  B3 = as.data.frame(bio_pairs_b3),
+  .id = "approach"
+)
+
+# Combine site-year comparisons
+bio_pairs_site_all <- bind_rows(
+  B1 = as.data.frame(bio_pairs_site_b1),
+  B3 = as.data.frame(bio_pairs_site_b3),
+  .id = "approach"
+)
+
+# Combine treatment comparisons within site-years
+bio_pairs_interaction_all <- bind_rows(
+  B1 = as.data.frame(bio_pairs_interaction_b1),
+  B3 = as.data.frame(bio_pairs_interaction_b3),
+  .id = "approach"
+)
+
+# Export results
 writexl::write_xlsx(
   list(
     "Model information" = bio_model_info,
@@ -503,18 +852,13 @@ writexl::write_xlsx(
     "Variance components" = bio_var,
     "ANOVA" = bio_anova,
     "Model fit" = bio_fit,
-    "Management means" = bio_management,
     "Site-year means" = bio_site_year,
+    "Management means" = bio_management,
     "Interaction means" = bio_interaction,
-    "Management comparisons" = as.data.frame(bio_pairs),
-    "Site-year comparisons" = as.data.frame(bio_pairs_site),
-    "Interaction comparisons" = as.data.frame(bio_pairs_interaction),
-    "System contrast" = as.data.frame(
-      summary(bio_system_contrast, infer = c(TRUE, TRUE))
-    ),
-    "Within-system contrasts" = as.data.frame(
-      summary(bio_within_contrasts, infer = c(TRUE, TRUE))
-    )
+    "Site-year comparisons" = bio_pairs_site_all,
+    "Management comparisons" = bio_pairs_all,
+    "Interaction comparisons" = bio_pairs_interaction_all,
+    "Specific contrasts" = bio_contrasts
   ),
   path = here("working", "soybean_biomass_results.xlsx")
 )
