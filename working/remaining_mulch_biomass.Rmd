@@ -1,0 +1,721 @@
+---
+title: "Remaining cereal rye mulch biomass analysis"
+output:
+  github_document:
+    toc: true
+---
+
+# Research question and experimental design
+
+How does supplemental weed management affect remaining cereal rye mulch
+biomass at peak weed sampling, and do these effects vary among site-years?
+
+The experiment was conducted as a split-plot randomized complete block
+design with three site-years and four blocks per site-year. Cereal rye
+termination method was assigned to main plots, and supplemental weed
+management was assigned to subplots.
+
+Remaining cereal rye mulch biomass was measured only in the three
+rolled-crimped treatments (RNO, RIM, and RIC), resulting in 36 subplot
+observations across 12 main plots.
+
+Weed management, site-year, and their interaction are evaluated as fixed
+effects, with blocks nested within site-years as a random effect. Because
+only one main plot per block was sampled, a separate random intercept for
+main plots is redundant.
+
+The primary analysis uses management as implemented. Sensitivity to the
+original randomized treatment assignments was evaluated in the previous
+remaining mulch biomass analysis.
+
+The original randomized layout was reused across three physically separate
+field areas. Independent randomization across site-years therefore cannot
+be assumed.
+
+# Setup
+
+```{r setup, message=FALSE}
+
+# Packages
+library(tidyverse)
+library(here)
+library(conflicted)
+library(WrensBookshelf)
+library(lmerTest)
+library(performance)
+library(multcomp)
+library(multcompView)
+library(emmeans)
+
+# Function preferences
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(dplyr::select)
+conflicts_prefer(lmerTest::lmer)
+
+# Consistent degrees-of-freedom method
+emm_options(lmer.df = "satterthwaite")
+
+# Treatment levels
+treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+rolled_levels <- c("RNO", "RIM", "RIC")
+
+# Site-year levels and labels
+experiment_labels <- c(
+  V_2023 = "2023 – Field V",
+  O2E_2024 = "2024 – Field O2 East",
+  O2W_2024 = "2024 – Field O2 West"
+)
+
+# Color palette
+palette_colors <- WB_brewer(
+  name = "WhatWellBuild",
+  n = 5,
+  type = "discrete"
+)
+
+treatment_colors <- setNames(
+  palette_colors,
+  treatment_levels
+)
+
+rolled_colors <- treatment_colors[rolled_levels]
+
+experiment_colors <- setNames(
+  palette_colors[c(1, 3, 5)],
+  names(experiment_labels)
+)
+
+# Display conventions
+theme_set(theme_classic(base_size = 16))
+options(scipen = 999)
+
+```
+
+# Import data
+
+```{r import-data}
+
+dat <- readRDS(
+  here("data", "processed", "combined_processed.rds")
+)
+
+glimpse(dat)
+
+```
+
+# Prepare data
+
+```{r prepare-data}
+
+mulch_dat <- dat |>
+  select(
+    mulch_biomass_kg_ha,
+    treatment,
+    site_year,
+    block,
+    plot,
+    id
+  ) |>
+  filter(treatment %in% rolled_levels) |>
+  mutate(
+    treatment = factor(treatment, levels = rolled_levels),
+    site_year = factor(site_year),
+    block = factor(block)
+  ) |>
+  rename(weed_management = treatment)
+
+glimpse(mulch_dat)
+
+levels(mulch_dat$weed_management)
+levels(mulch_dat$site_year)
+
+```
+# Verify experimental design
+
+```{r verify-design}
+
+# Verify subplot replication within rolled main plots
+mulch_dat |>
+  count(site_year, block)
+
+# Verify treatment replication within blocks
+mulch_dat |>
+  count(site_year, block, weed_management)
+
+# Verify treatment replication by site-year
+mulch_dat |>
+  count(site_year, weed_management)
+
+# Verify overall treatment replication
+mulch_dat |>
+  count(weed_management)
+
+# Check missing values
+colSums(is.na(mulch_dat))
+
+# Check duplicate subplot IDs
+sum(duplicated(mulch_dat$id))
+
+# Check range of mulch biomass observations
+summary(mulch_dat$mulch_biomass_kg_ha)
+
+```
+
+# Fit model
+
+Weed management, site-year, and their interaction are included as fixed
+effects, with blocks nested within site-years as a random effect.
+
+Because each block contains only one sampled main plot, the block and
+main-plot random effects represent the same grouping structure.
+
+The interaction is retained to evaluate whether the effect of supplemental
+weed management varies among site-years.
+
+```{r fit-model}
+
+mulch_model <- lmer(
+  mulch_biomass_kg_ha ~ weed_management * site_year +
+    (1 | site_year:block),
+  data = mulch_dat,
+  REML = TRUE
+)
+
+summary(mulch_model)
+
+# Check for singularity
+lme4::isSingular(mulch_model)
+
+# Examine random effects
+VarCorr(mulch_model)
+
+```
+
+# Model information
+
+```{r model-information}
+
+mulch_model_info <- tibble(
+  response = "Remaining cereal rye mulch biomass",
+  units = "kg/ha",
+  model_type = "Linear mixed-effects model",
+  distribution = "Gaussian",
+  transformation = "None",
+  estimation = "REML",
+  formula = paste(deparse(formula(mulch_model)), collapse = " "),
+  observations = nobs(mulch_model),
+  site_years = n_distinct(mulch_dat$site_year),
+  blocks = n_distinct(mulch_dat$site_year, mulch_dat$block),
+  main_plots = n_distinct(mulch_dat$site_year, mulch_dat$block),
+  df_method = "Satterthwaite",
+  status = "Primary"
+)
+
+mulch_model_info
+
+```
+
+# Model diagnostics
+
+```{r model-diagnostics}
+
+# Residuals versus fitted values
+plot(mulch_model)
+
+# Normal Q-Q plot
+qqnorm(residuals(mulch_model))
+qqline(residuals(mulch_model), col = "red")
+
+# Numerical residual diagnostics
+mulch_normality <- check_normality(mulch_model)
+mulch_heteroscedasticity <- check_heteroscedasticity(mulch_model)
+mulch_outliers <- check_outliers(mulch_model)
+
+mulch_normality
+mulch_heteroscedasticity
+mulch_outliers
+
+# Diagnostic summary
+mulch_diagnostics <- tibble(
+  converged = as.logical(check_convergence(mulch_model)),
+  singular = lme4::isSingular(mulch_model),
+  normality_p = as.numeric(mulch_normality),
+  heteroscedasticity_p = as.numeric(mulch_heteroscedasticity)
+)
+
+mulch_diagnostics
+
+```
+## Investigate residual variance
+
+```{r residual-variance}
+
+mulch_diag <- mulch_dat |>
+  mutate(
+    fitted = fitted(mulch_model),
+    residual = residuals(mulch_model)
+  )
+
+# Residual SD by site-year
+mulch_resid_site <- mulch_diag |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    residual_sd = sd(residual),
+    .groups = "drop"
+  )
+
+# Residual SD by weed management
+mulch_resid_treatment <- mulch_diag |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    residual_sd = sd(residual),
+    .groups = "drop"
+  )
+
+# Display results
+mulch_resid_site
+mulch_resid_treatment
+
+```
+
+# Variance components and model fit
+
+Variance percentages describe the contribution of the random intercept
+and residual variance, excluding fixed-effect variance.
+
+Marginal R² describes the proportion of variance explained by fixed
+effects, whereas conditional R² describes the proportion explained by
+fixed and random effects combined.
+
+```{r model-fit}
+
+# Variance components
+mulch_variance <- as.data.frame(VarCorr(mulch_model)) |>
+  mutate(
+    variance_pct = vcov / sum(vcov) * 100
+  )
+
+mulch_variance
+
+# Marginal and conditional R-squared
+mulch_r2 <- r2_nakagawa(
+  mulch_model,
+  tolerance = 0
+)
+
+mulch_r2
+
+# Model fit summary
+mulch_fit <- tibble(
+  marginal_r2 = mulch_r2$R2_marginal,
+  conditional_r2 = mulch_r2$R2_conditional
+)
+
+mulch_fit
+
+```
+
+# Fixed-effect tests
+
+Type III ANOVA and joint tests evaluate the effects of weed management,
+site-year, and their interaction using Satterthwaite's approximation
+for denominator degrees of freedom.
+
+```{r fixed-effect-tests}
+
+# Type III ANOVA
+mulch_anova <- anova(
+  mulch_model,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column("effect")
+
+mulch_anova
+
+# Joint tests
+mulch_joint <- joint_tests(
+  mulch_model,
+  weights = "equal"
+) |>
+  as_tibble()
+
+mulch_joint
+
+```
+
+# Estimated marginal means
+
+Overall weed management means are calculated by weighting the three
+site-years equally. Overall site-year means are calculated by weighting
+the three weed management treatments equally.
+
+```{r estimated-marginal-means}
+
+# Overall weed management means
+emm_mulch_treatment <- emmeans(
+  mulch_model,
+  ~ weed_management,
+  weights = "equal"
+)
+
+emm_mulch_treatment
+
+# Overall site-year means
+emm_mulch_site_year <- emmeans(
+  mulch_model,
+  ~ site_year,
+  weights = "equal"
+)
+
+emm_mulch_site_year
+
+# Weed management means within site-years
+emm_mulch_interaction <- emmeans(
+  mulch_model,
+  ~ weed_management | site_year
+)
+
+emm_mulch_interaction
+
+```
+
+# Pairwise comparisons
+
+Site-year comparisons are conducted without multiplicity adjustment
+(Fisher's LSD approach) following a significant overall site-year effect.
+
+Post-hoc treatment comparisons and comparisons within individual
+site-years are not conducted because neither the overall weed management
+effect nor its interaction with site-year was significant.
+
+```{r pairwise-comparisons}
+
+# Overall site-year comparisons
+mulch_site_year_pairs <- pairs(
+  emm_mulch_site_year,
+  adjust = "none"
+) |>
+  summary(infer = c(TRUE, TRUE)) |>
+  as_tibble()
+
+mulch_site_year_pairs
+
+```
+
+## Planned contrasts
+
+Planned contrasts evaluate the effects of inter-row mowing and
+high-residue cultivation relative to rolled rye without supplemental
+weed management.
+
+Contrasts are averaged equally across site-years and reported with
+unadjusted 95% confidence intervals and two-sided tests. Negative
+estimates indicate less remaining mulch biomass relative to RNO.
+
+```{r planned-contrasts}
+
+# Treatment order: RNO, RIM, RIC
+mulch_contrast_weights <- list(
+  "RIM - RNO" = c(-1, 1, 0),
+  "RIC - RNO" = c(-1, 0, 1)
+)
+
+# Planned comparisons
+mulch_contrasts <- contrast(
+  emm_mulch_treatment,
+  method = mulch_contrast_weights,
+  adjust = "none"
+) |>
+  summary(infer = c(TRUE, TRUE)) |>
+  as_tibble()
+
+mulch_contrasts
+
+```
+# Raw means
+
+Arithmetic means and descriptive standard errors are calculated from
+observed mulch biomass. For overall site-year summaries, subplot
+observations are first averaged within each rolled main plot.
+
+```{r raw-means}
+
+# Overall weed management means
+mulch_raw_treatment <- mulch_dat |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(mulch_biomass_kg_ha),
+    sd = sd(mulch_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Weed management means within site-years
+mulch_raw_interaction <- mulch_dat |>
+  group_by(site_year, weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(mulch_biomass_kg_ha),
+    sd = sd(mulch_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Calculate rolled main-plot means
+mulch_main_dat <- mulch_dat |>
+  group_by(site_year, block) |>
+  summarise(
+    mulch_mean = mean(mulch_biomass_kg_ha),
+    .groups = "drop"
+  )
+
+# Overall site-year means
+mulch_raw_site_year <- mulch_main_dat |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    mean = mean(mulch_mean),
+    sd = sd(mulch_mean),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Display results
+mulch_raw_treatment
+mulch_raw_interaction
+mulch_raw_site_year
+
+```
+
+# Compact letter displays
+
+Lowercase letters summarize unadjusted model-based pairwise comparisons
+among site-years at alpha = 0.05 (Fisher's LSD).
+
+Shared letters indicate that no significant difference was detected,
+rather than statistical equivalence.
+
+Letters are not assigned to weed management treatments because the
+overall weed management effect was not significant.
+
+```{r compact-letter-displays}
+
+# Overall site-year comparisons
+mulch_cld_site_year <- multcomp::cld(
+  emm_mulch_site_year,
+  adjust = "none",
+  Letters = letters,
+  reversed = TRUE
+) |>
+  as_tibble() |>
+  mutate(.group = str_trim(.group))
+
+mulch_cld_site_year
+
+```
+
+# Compare raw and model-based means
+
+Observed arithmetic means and descriptive standard errors are presented
+alongside model-based estimated marginal means and their standard
+errors. Compact letter displays are included for site-year means only.
+
+```{r compare-means}
+
+# Overall weed management means
+mulch_compare_treatment <- mulch_raw_treatment |>
+  rename(
+    raw_mean = mean,
+    raw_se = se
+  ) |>
+  left_join(
+    as_tibble(emm_mulch_treatment) |>
+      select(weed_management, emmean, SE) |>
+      rename(
+        model_mean = emmean,
+        model_se = SE
+      ),
+    by = "weed_management"
+  )
+
+# Overall site-year means
+mulch_compare_site_year <- mulch_raw_site_year |>
+  rename(
+    raw_mean = mean,
+    raw_se = se
+  ) |>
+  left_join(
+    mulch_cld_site_year |>
+      select(site_year, emmean, SE, .group) |>
+      rename(
+        model_mean = emmean,
+        model_se = SE,
+        CLD = .group
+      ),
+    by = "site_year"
+  )
+
+# Weed management means within site-years
+mulch_compare_interaction <- mulch_raw_interaction |>
+  rename(
+    raw_mean = mean,
+    raw_se = se
+  ) |>
+  left_join(
+    as_tibble(emm_mulch_interaction) |>
+      select(site_year, weed_management, emmean, SE) |>
+      rename(
+        model_mean = emmean,
+        model_se = SE
+      ),
+    by = c("site_year", "weed_management")
+  )
+
+# Display results
+mulch_compare_treatment
+mulch_compare_site_year
+mulch_compare_interaction
+
+```
+
+# Figures
+
+Bars show observed arithmetic means ± descriptive SE. Lowercase
+letters summarize significant model-based differences among site-years
+using Fisher's LSD at alpha = 0.05.
+
+## Remaining mulch biomass by weed management
+
+```{r treatment-figure}
+
+mulch_fig_treatment <- ggplot(
+  mulch_compare_treatment,
+  aes(
+    x = weed_management,
+    y = raw_mean,
+    fill = weed_management
+  )
+) +
+  geom_col() +
+  geom_errorbar(
+    aes(
+      ymin = raw_mean - raw_se,
+      ymax = raw_mean + raw_se
+    ),
+    width = 0.2
+  ) +
+  scale_fill_manual(
+    values = rolled_colors,
+    guide = "none"
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = expansion(mult = c(0, 0.08))
+  ) +
+  labs(
+    x = "Weed management",
+    y = expression("Remaining mulch biomass (kg ha"^{-1}*")")
+  )
+
+mulch_fig_treatment
+
+ggsave(
+  filename = here("working", "mulch_biomass_treatment.png"),
+  plot = mulch_fig_treatment,
+  width = 7,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
+
+```
+
+## Remaining mulch biomass by site-year
+
+```{r site-year-figure}
+
+mulch_fig_site_year <- ggplot(
+  mulch_compare_site_year,
+  aes(
+    x = site_year,
+    y = raw_mean,
+    fill = site_year
+  )
+) +
+  geom_col() +
+  geom_errorbar(
+    aes(
+      ymin = raw_mean - raw_se,
+      ymax = raw_mean + raw_se
+    ),
+    width = 0.2
+  ) +
+  geom_text(
+    aes(
+      label = CLD,
+      y = raw_mean + raw_se + 250
+    ),
+    size = 5
+  ) +
+  scale_fill_manual(
+    values = experiment_colors,
+    guide = "none"
+  ) +
+  scale_x_discrete(
+    limits = names(experiment_labels),
+    labels = experiment_labels
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = expansion(mult = c(0, 0.1))
+  ) +
+  labs(
+    x = "Site-year",
+    y = expression("Remaining mulch biomass (kg ha"^{-1}*")")
+  )
+
+mulch_fig_site_year
+
+ggsave(
+  filename = here("working", "mulch_biomass_site_year.png"),
+  plot = mulch_fig_site_year,
+  width = 7,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
+
+```
+
+# Export results
+
+```{r export-results}
+
+writexl::write_xlsx(
+  list(
+    "Model information" = mulch_model_info,
+    "Diagnostics" = mulch_diagnostics,
+    "Residual SD by site-year" = mulch_resid_site,
+    "Residual SD by treatment" = mulch_resid_treatment,
+    "Variance components" = mulch_variance,
+    "Model fit" = mulch_fit,
+    "ANOVA" = mulch_anova,
+    "Joint tests" = mulch_joint,
+    "Treatment means" = mulch_compare_treatment,
+    "Site-year means" = mulch_compare_site_year,
+    "Interaction means" = mulch_compare_interaction,
+    "Site-year comparisons" = mulch_site_year_pairs,
+    "Planned contrasts" = mulch_contrasts
+  ),
+  path = here(
+    "working",
+    "remaining_mulch_biomass_results.xlsx"
+  )
+)
+
+```
