@@ -623,8 +623,33 @@ bio_contrasts <- bind_rows(
 
 bio_contrasts
 
-# Overall site-year test with equal treatment weights
 
+```
+
+# Additional joint tests (Model B3)
+
+Joint tests evaluate explicitly defined hypotheses using the existing
+Model B3 estimated marginal means. Overall management compares the five
+observed treatment combinations with site-years weighted equally. The
+management-by-site-year joint test evaluates whether those treatment
+differences vary among site-years. The site-year joint test weights the
+five observed treatments equally. No models are refitted.
+
+```{r joint-tests}
+
+# Overall weed management: four independent treatment contrasts
+bio_management_contrasts_b3 <- contrast(
+  bio_means_b3,
+  method = "consec",
+  adjust = "none"
+)
+
+bio_management_test_b3 <- test(
+  bio_management_contrasts_b3,
+  joint = TRUE
+)
+
+# Overall site-year: equal treatment weights
 bio_site_contrasts_b3 <- contrast(
   bio_means_site_b3,
   method = "consec",
@@ -636,7 +661,39 @@ bio_site_test_b3 <- test(
   joint = TRUE
 )
 
-bio_site_test_b3
+# Overall weed management by site-year: differences of treatment contrasts
+bio_management_by_site_b3 <- contrast(
+  bio_means_interaction_b3,
+  method = "consec",
+  by = "site_year",
+  adjust = "none"
+)
+
+bio_management_interaction_b3 <- contrast(
+  bio_management_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+bio_management_interaction_test_b3 <- test(
+  bio_management_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# Combine the three B3 joint tests
+bio_joint_tests_b3 <- bind_rows(
+  "Overall weed management" = as.data.frame(bio_management_test_b3),
+  "Site-year (equal treatment weights)" = as.data.frame(bio_site_test_b3),
+  "Overall management × site-year" = as.data.frame(bio_management_interaction_test_b3),
+  .id = "effect"
+)
+
+# Check the joint hypotheses have their expected degrees of freedom
+stopifnot(all(bio_joint_tests_b3$df1 == c(4, 2, 8)))
+
+bio_joint_tests_b3
 ```
 
 # Raw means
@@ -716,8 +773,11 @@ bio_raw_supp
 
 Letters are based on unadjusted model-based pairwise comparisons at
 alpha = 0.05 using Model B3. Shared letters indicate no significant
-difference detected, not statistical equivalence. Letters within each
-site-year are interpreted separately.
+difference detected, not statistical equivalence. Overall treatment and
+site-year letters correspond to the significant B3 joint tests.
+Termination letters correspond to the significant shared-tactic comparison.
+Within-site-year means are descriptive; no CLDs are displayed because the
+overall management-by-site-year interaction is not significant.
 
 ```{r compact-letter-displays}
 
@@ -738,15 +798,6 @@ bio_cld <- multcomp::cld(
   reversed = TRUE
 )
 
-# Weed management within each site-year
-bio_cld_interaction <- multcomp::cld(
-  bio_means_interaction_b3,
-  by = "site_year",
-  adjust = "none",
-  Letters = letters,
-  reversed = TRUE
-)
-
 # Termination method (shared tactics)
 bio_cld_term <- multcomp::cld(
   bio_means_term_b3,
@@ -757,7 +808,6 @@ bio_cld_term <- multcomp::cld(
 
 bio_cld_site
 bio_cld
-bio_cld_interaction
 bio_cld_term
 
 bio_cld <- bio_cld |>
@@ -769,14 +819,6 @@ bio_cld <- bio_cld |>
     )
   )
 
-bio_cld_interaction <- bio_cld_interaction |>
-  as.data.frame() |>
-  mutate(
-    weed_management = factor(
-      paste0(termination_method, supplemental_weed_management),
-      levels = treatment_levels
-    )
-  )
 ```
 # Compare raw and model-based means
 
@@ -834,7 +876,13 @@ bio_management <- bio_raw |>
 # Treatment means within site-years
 bio_interaction <- bio_raw_interaction |>
   left_join(
-    bio_cld_interaction,
+    as.data.frame(confint(bio_means_interaction_b3)) |>
+      mutate(
+        weed_management = factor(
+          paste0(termination_method, supplemental_weed_management),
+          levels = treatment_levels
+        )
+      ),
     by = c("site_year", "weed_management")
   ) |>
   rename(
@@ -844,10 +892,8 @@ bio_interaction <- bio_raw_interaction |>
     model_mean = emmean,
     model_se = SE,
     lower_ci = lower.CL,
-    upper_ci = upper.CL,
-    cld = .group
-  ) |>
-  mutate(cld = str_trim(cld))
+    upper_ci = upper.CL
+  )
 
 # Termination method means (shared tactics)
 bio_termination <- bio_raw_term |>
@@ -945,6 +991,7 @@ Model information, diagnostics, variance components, fixed-effect tests,
 model fit, pairwise comparisons and specific contrasts are exported for
 both model parameterizations.
 
+The three additional joint tests are exported together for Model B3.
 Combined raw and model-based mean tables are presented using Model B3.
 The corresponding means and pairwise comparisons from Model B1 have
 been verified to agree for soybean biomass.
@@ -989,7 +1036,7 @@ writexl::write_xlsx(
     "Management comparisons" = bio_pairs_all,
     "Interaction comparisons" = bio_pairs_interaction_all,
     "Specific contrasts" = bio_contrasts,
-    "Joint site-year test" = as.data.frame(bio_site_test_b3)
+    "Joint tests B3" = bio_joint_tests_b3
   ),
   path = here("working", "soybean_biomass_results.xlsx")
 )
