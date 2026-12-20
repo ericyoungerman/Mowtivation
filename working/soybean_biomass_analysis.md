@@ -25,6 +25,7 @@ Soybean biomass analysis
     means](#supplemental-weed-management-means)
 - [Pairwise comparisons](#pairwise-comparisons)
   - [Specific contrasts](#specific-contrasts)
+- [Additional joint tests (Model B3)](#additional-joint-tests-model-b3)
 - [Raw means](#raw-means)
 - [Compact letter displays](#compact-letter-displays)
 - [Compare raw and model-based
@@ -1424,9 +1425,29 @@ bio_contrasts
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95
 
-``` r
-# Overall site-year test with equal treatment weights
+# Additional joint tests (Model B3)
 
+Joint tests evaluate explicitly defined hypotheses using the existing
+Model B3 estimated marginal means. Overall management compares the five
+observed treatment combinations with site-years weighted equally. The
+management-by-site-year joint test evaluates whether those treatment
+differences vary among site-years. The site-year joint test weights the
+five observed treatments equally. No models are refitted.
+
+``` r
+# Overall weed management: four independent treatment contrasts
+bio_management_contrasts_b3 <- contrast(
+  bio_means_b3,
+  method = "consec",
+  adjust = "none"
+)
+
+bio_management_test_b3 <- test(
+  bio_management_contrasts_b3,
+  joint = TRUE
+)
+
+# Overall site-year: equal treatment weights
 bio_site_contrasts_b3 <- contrast(
   bio_means_site_b3,
   method = "consec",
@@ -1438,11 +1459,45 @@ bio_site_test_b3 <- test(
   joint = TRUE
 )
 
-bio_site_test_b3
+# Overall weed management by site-year: differences of treatment contrasts
+bio_management_by_site_b3 <- contrast(
+  bio_means_interaction_b3,
+  method = "consec",
+  by = "site_year",
+  adjust = "none"
+)
+
+bio_management_interaction_b3 <- contrast(
+  bio_management_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+bio_management_interaction_test_b3 <- test(
+  bio_management_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# Combine the three B3 joint tests
+bio_joint_tests_b3 <- bind_rows(
+  "Overall weed management" = as.data.frame(bio_management_test_b3),
+  "Site-year (equal treatment weights)" = as.data.frame(bio_site_test_b3),
+  "Overall management × site-year" = as.data.frame(bio_management_interaction_test_b3),
+  .id = "effect"
+)
+
+# Check the joint hypotheses have their expected degrees of freedom
+stopifnot(all(bio_joint_tests_b3$df1 == c(4, 2, 8)))
+
+bio_joint_tests_b3
 ```
 
-    ##  df1   df2 F.ratio p.value
-    ##    2 17.48  90.192  <.0001
+    ##  effect                              df1   df2 F.ratio p.value
+    ##  Overall weed management               4 27.35   4.924  0.0040
+    ##  Site-year (equal treatment weights)   2 17.48  90.192  <.0001
+    ##  Overall management × site-year        8 27.35   1.123  0.3791
 
 # Raw means
 
@@ -1579,8 +1634,12 @@ bio_raw_supp
 
 Letters are based on unadjusted model-based pairwise comparisons at
 alpha = 0.05 using Model B3. Shared letters indicate no significant
-difference detected, not statistical equivalence. Letters within each
-site-year are interpreted separately.
+difference detected, not statistical equivalence. Overall treatment and
+site-year letters correspond to the significant B3 joint tests.
+Termination letters correspond to the significant shared-tactic
+comparison. Within-site-year means are descriptive; no CLDs are
+displayed because the overall management-by-site-year interaction is not
+significant.
 
 ``` r
 # Overall site-year
@@ -1595,15 +1654,6 @@ bio_cld_site <- multcomp::cld(
 # Overall weed management
 bio_cld <- multcomp::cld(
   bio_means_b3,
-  adjust = "none",
-  Letters = letters,
-  reversed = TRUE
-)
-
-# Weed management within each site-year
-bio_cld_interaction <- multcomp::cld(
-  bio_means_interaction_b3,
-  by = "site_year",
   adjust = "none",
   Letters = letters,
   reversed = TRUE
@@ -1657,59 +1707,6 @@ bio_cld
     ##       But we also did not show them to be the same.
 
 ``` r
-bio_cld_interaction
-```
-
-    ## site_year = O2E_2024:
-    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
-    ##  T                  IM                             9086 366 36.3     8345
-    ##  T                  IC                             8878 366 36.3     8137
-    ##  R                  NO                             8570 366 36.3     7828
-    ##  R                  IC                             8239 366 36.3     7498
-    ##  R                  IM                             8061 366 36.3     7319
-    ##  upper.CL .group
-    ##      9828  a    
-    ##      9620  a    
-    ##      9312  a    
-    ##      8981  a    
-    ##      8803  a    
-    ## 
-    ## site_year = O2W_2024:
-    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
-    ##  T                  IC                             9545 366 36.3     8803
-    ##  T                  IM                             9262 366 36.3     8520
-    ##  R                  NO                             7792 366 36.3     7050
-    ##  R                  IC                             7653 366 36.3     6911
-    ##  R                  IM                             7594 366 36.3     6852
-    ##  upper.CL .group
-    ##     10287  a    
-    ##     10003  a    
-    ##      8534   b   
-    ##      8395   b   
-    ##      8335   b   
-    ## 
-    ## site_year = V_2023:
-    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
-    ##  T                  IC                             5637 366 36.3     4895
-    ##  R                  IC                             5168 366 36.3     4426
-    ##  T                  IM                             5073 366 36.3     4331
-    ##  R                  NO                             4732 366 36.3     3990
-    ##  R                  IM                             4552 366 36.3     3811
-    ##  upper.CL .group
-    ##      6379  a    
-    ##      5909  ab   
-    ##      5814  ab   
-    ##      5473  ab   
-    ##      5294   b   
-    ## 
-    ## Degrees-of-freedom method: satterthwaite 
-    ## Confidence level used: 0.95 
-    ## significance level used: alpha = 0.05 
-    ## NOTE: If two or more means share the same grouping symbol,
-    ##       then we cannot show them to be different.
-    ##       But we also did not show them to be the same.
-
-``` r
 bio_cld_term
 ```
 
@@ -1726,15 +1723,6 @@ bio_cld_term
 
 ``` r
 bio_cld <- bio_cld |>
-  as.data.frame() |>
-  mutate(
-    weed_management = factor(
-      paste0(termination_method, supplemental_weed_management),
-      levels = treatment_levels
-    )
-  )
-
-bio_cld_interaction <- bio_cld_interaction |>
   as.data.frame() |>
   mutate(
     weed_management = factor(
@@ -1798,7 +1786,13 @@ bio_management <- bio_raw |>
 # Treatment means within site-years
 bio_interaction <- bio_raw_interaction |>
   left_join(
-    bio_cld_interaction,
+    as.data.frame(confint(bio_means_interaction_b3)) |>
+      mutate(
+        weed_management = factor(
+          paste0(termination_method, supplemental_weed_management),
+          levels = treatment_levels
+        )
+      ),
     by = c("site_year", "weed_management")
   ) |>
   rename(
@@ -1808,10 +1802,8 @@ bio_interaction <- bio_raw_interaction |>
     model_mean = emmean,
     model_se = SE,
     lower_ci = lower.CL,
-    upper_ci = upper.CL,
-    cld = .group
-  ) |>
-  mutate(cld = str_trim(cld))
+    upper_ci = upper.CL
+  )
 
 # Termination method means (shared tactics)
 bio_termination <- bio_raw_term |>
@@ -1889,7 +1881,7 @@ bio_management
 bio_interaction
 ```
 
-    ## # A tibble: 15 × 14
+    ## # A tibble: 15 × 13
     ##    site_year weed_management     n raw_mean raw_sd raw_se termination_method
     ##    <fct>     <fct>           <int>    <dbl>  <dbl>  <dbl> <fct>             
     ##  1 O2E_2024  RNO                 4    8570.   693.  347.  R                 
@@ -1907,8 +1899,8 @@ bio_interaction
     ## 13 V_2023    RIC                 4    5168.  1056.  528.  R                 
     ## 14 V_2023    TIM                 4    5073.  1072.  536.  T                 
     ## 15 V_2023    TIC                 4    5637.   883.  441.  T                 
-    ## # ℹ 7 more variables: supplemental_weed_management <fct>, model_mean <dbl>,
-    ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>, cld <chr>
+    ## # ℹ 6 more variables: supplemental_weed_management <fct>, model_mean <dbl>,
+    ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>
 
 ``` r
 bio_termination
@@ -1982,6 +1974,7 @@ Model information, diagnostics, variance components, fixed-effect tests,
 model fit, pairwise comparisons and specific contrasts are exported for
 both model parameterizations.
 
+The three additional joint tests are exported together for Model B3.
 Combined raw and model-based mean tables are presented using Model B3.
 The corresponding means and pairwise comparisons from Model B1 have been
 verified to agree for soybean biomass.
@@ -2025,7 +2018,7 @@ writexl::write_xlsx(
     "Management comparisons" = bio_pairs_all,
     "Interaction comparisons" = bio_pairs_interaction_all,
     "Specific contrasts" = bio_contrasts,
-    "Joint site-year test" = as.data.frame(bio_site_test_b3)
+    "Joint tests B3" = bio_joint_tests_b3
   ),
   path = here("working", "soybean_biomass_results.xlsx")
 )

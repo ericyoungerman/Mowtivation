@@ -24,6 +24,7 @@ Soybean 100-seed weight analysis
     means](#supplemental-weed-management-means)
 - [Pairwise comparisons](#pairwise-comparisons)
   - [Specific contrasts](#specific-contrasts)
+- [Additional joint tests (Model B3)](#additional-joint-tests-model-b3)
 - [Raw means](#raw-means)
 - [Compact letter displays](#compact-letter-displays)
 - [Compare raw and model-based
@@ -1299,8 +1300,29 @@ seed_contrasts
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95
 
+# Additional joint tests (Model B3)
+
+Joint tests evaluate explicitly defined hypotheses using the existing
+Model B3 estimated marginal means. Overall management compares the five
+observed treatment combinations with site-years weighted equally. The
+management-by-site-year joint test evaluates whether those treatment
+differences vary among site-years. The site-year joint test weights the
+five observed treatments equally. No models are refitted.
+
 ``` r
-# Overall site-year test with equal treatment weights
+# Overall weed management: four independent treatment contrasts
+seed_management_contrasts_b3 <- contrast(
+  seed_means_b3,
+  method = "consec",
+  adjust = "none"
+)
+
+seed_management_test_b3 <- test(
+  seed_management_contrasts_b3,
+  joint = TRUE
+)
+
+# Overall site-year: equal treatment weights
 seed_site_contrasts_b3 <- contrast(
   seed_means_site_b3,
   method = "consec",
@@ -1312,11 +1334,45 @@ seed_site_test_b3 <- test(
   joint = TRUE
 )
 
-seed_site_test_b3
+# Overall weed management by site-year: differences of treatment contrasts
+seed_management_by_site_b3 <- contrast(
+  seed_means_interaction_b3,
+  method = "consec",
+  by = "site_year",
+  adjust = "none"
+)
+
+seed_management_interaction_b3 <- contrast(
+  seed_management_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+seed_management_interaction_test_b3 <- test(
+  seed_management_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# Combine the three B3 joint tests
+seed_joint_tests_b3 <- bind_rows(
+  "Overall weed management" = as.data.frame(seed_management_test_b3),
+  "Site-year (equal treatment weights)" = as.data.frame(seed_site_test_b3),
+  "Overall management × site-year" = as.data.frame(seed_management_interaction_test_b3),
+  .id = "effect"
+)
+
+# Check the joint hypotheses have their expected degrees of freedom
+stopifnot(all(seed_joint_tests_b3$df1 == c(4, 2, 8)))
+
+seed_joint_tests_b3
 ```
 
-    ##  df1 df2 F.ratio p.value
-    ##    2  45  55.336  <.0001
+    ##  effect                              df1 df2 F.ratio p.value
+    ##  Overall weed management               4  45   6.720  0.0002
+    ##  Site-year (equal treatment weights)   2  45  55.336  <.0001
+    ##  Overall management × site-year        8  45   1.732  0.1170
 
 # Raw means
 
@@ -1456,7 +1512,9 @@ Letters are based on unadjusted model-based pairwise comparisons using
 Model B3 at alpha = 0.05. Shared letters indicate no significant
 difference detected, not statistical equivalence. No letters are
 assigned to treatment means within site-years because no significant
-interactions with site-year were detected.
+overall management-by-site-year interaction was detected. Overall
+treatment and site-year CLDs correspond to the significant B3 joint
+tests. Termination letters correspond to the shared-tactic comparison.
 
 Mean separation remains provisional pending statistical consultation
 regarding the singular model fits.
@@ -1800,6 +1858,7 @@ Model information, diagnostics, variance components, fixed-effect tests,
 model fit, pairwise comparisons and specific contrasts are exported for
 both model parameterizations.
 
+The three additional joint tests are exported together for Model B3.
 Combined raw and model-based mean tables are presented using Model B3,
 including termination method and supplemental weed management summaries.
 
@@ -1834,7 +1893,7 @@ writexl::write_xlsx(
     "Site-year comparisons" = seed_pairs_site_all,
     "Management comparisons" = seed_pairs_all,
     "Specific contrasts" = seed_contrasts,
-    "Site-year joint test" = as.data.frame(seed_site_test_b3)
+    "Joint tests B3" = seed_joint_tests_b3
   ),
   path = here("working", "soybean_seed_weight_results.xlsx")
 )
