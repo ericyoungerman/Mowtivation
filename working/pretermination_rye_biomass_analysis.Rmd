@@ -1,0 +1,490 @@
+---
+title: "Pre-termination cereal rye biomass analysis"
+output:
+  github_document:
+    toc: true
+---
+# Research question and sampling design
+
+Did cereal rye biomass prior to tillage and prior to roller-crimping
+differ among site-years?
+
+Cereal rye biomass was sampled from one 0.5 m² quadrat per block
+at each of two sampling events, immediately before tillage and
+before roller-crimping.
+
+Each sampling event consisted of 12 observations, with four
+blocks per site-year across three site-years.
+
+Separate linear models are used to evaluate site-year differences
+within each sampling event. Because sampling occurred on different
+dates, differences between sampling events are not interpreted as
+effects of termination method.
+
+# Setup
+
+```{r setup, message=FALSE}
+
+# Packages
+library(tidyverse)
+library(here)
+library(conflicted)
+library(WrensBookshelf)
+library(performance)
+library(multcomp)
+library(multcompView)
+library(emmeans)
+
+# Function preferences
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(dplyr::select)
+
+# Sampling event levels
+event_levels <- c("pre-tillage", "pre-rolling")
+
+# Site-year levels and labels
+experiment_labels <- c(
+  V_2023 = "2023 – Field V",
+  O2E_2024 = "2024 – Field O2 East",
+  O2W_2024 = "2024 – Field O2 West"
+)
+
+# Color palette
+palette_colors <- WB_brewer(
+  name = "WhatWellBuild",
+  n = 5,
+  type = "discrete"
+)
+
+experiment_colors <- setNames(
+  palette_colors[c(1, 3, 5)],
+  names(experiment_labels)
+)
+
+# Display conventions
+theme_set(theme_classic(base_size = 16))
+options(scipen = 999)
+
+```
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Import data
+
+```{r import-data}
+
+rye_raw <- read_csv(
+  here("data", "raw", "pretermination_rye_biomass.csv"),
+  show_col_types = FALSE
+)
+
+glimpse(rye_raw)
+
+```
+# Prepare data
+
+```{r prepare-data}
+
+rye_dat <- rye_raw |>
+  select(
+    site_year,
+    block,
+    sampling_date,
+    event,
+    cereal_rye_variety,
+    sampling_area_m2,
+    cereal_rye_biomass_g
+  ) |>
+  mutate(
+    site_year = factor(site_year),
+    block = factor(block),
+    event = factor(event, levels = event_levels),
+    sampling_date = lubridate::mdy(sampling_date),
+    biomass_kg_ha = cereal_rye_biomass_g /
+      sampling_area_m2 * 10
+  )
+
+glimpse(rye_dat)
+
+```
+# Verify sampling design
+
+```{r verify-design}
+
+# Verify replication within sampling events
+rye_dat |>
+  count(site_year, event)
+
+# Verify block-level observations
+rye_dat |>
+  count(site_year, block, event)
+
+# Verify sampling dates and rye varieties
+rye_dat |>
+  distinct(site_year, event, sampling_date, cereal_rye_variety)
+
+# Check missing values
+colSums(is.na(rye_dat))
+
+# Verify quadrat sampling area
+unique(rye_dat$sampling_area_m2)
+
+# Check biomass range
+summary(rye_dat$biomass_kg_ha)
+
+```
+# Fit models
+
+Separate linear models were fitted for pre-tillage and pre-rolling
+cereal rye biomass, with site-year as a fixed effect. Because each
+model contains one observation per block within each site-year,
+block-level variation is represented by the residual variance.
+
+```{r fit-models}
+
+# Separate sampling events
+rye_tillage_dat <- rye_dat |>
+  filter(event == "pre-tillage")
+
+rye_rolling_dat <- rye_dat |>
+  filter(event == "pre-rolling")
+
+# Pre-tillage model
+rye_tillage_model <- lm(
+  biomass_kg_ha ~ site_year,
+  data = rye_tillage_dat
+)
+
+# Pre-rolling model
+rye_rolling_model <- lm(
+  biomass_kg_ha ~ site_year,
+  data = rye_rolling_dat
+)
+
+summary(rye_tillage_model)
+summary(rye_rolling_model)
+
+```
+
+# Model diagnostics
+
+```{r model-diagnostics}
+
+# Pre-tillage diagnostics
+plot(rye_tillage_model, which = 1)
+plot(rye_tillage_model, which = 2)
+
+check_normality(rye_tillage_model)
+check_heteroscedasticity(rye_tillage_model)
+check_outliers(rye_tillage_model)
+
+# Pre-rolling diagnostics
+plot(rye_rolling_model, which = 1)
+plot(rye_rolling_model, which = 2)
+
+check_normality(rye_rolling_model)
+check_heteroscedasticity(rye_rolling_model)
+check_outliers(rye_rolling_model)
+
+```
+## Investigate residual variance
+
+```{r residual-variance}
+
+# Pre-tillage residual SD by site-year
+rye_tillage_dat |>
+  mutate(residual = residuals(rye_tillage_model)) |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    residual_sd = sd(residual),
+    .groups = "drop"
+  )
+
+# Pre-rolling residual SD by site-year
+rye_rolling_dat |>
+  mutate(residual = residuals(rye_rolling_model)) |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    residual_sd = sd(residual),
+    .groups = "drop"
+  )
+
+```
+
+# Model fit
+
+```{r model-fit}
+
+rye_fit <- tibble(
+  event = event_levels,
+  n = c(
+    nobs(rye_tillage_model),
+    nobs(rye_rolling_model)
+  ),
+  R2 = c(
+    summary(rye_tillage_model)$r.squared,
+    summary(rye_rolling_model)$r.squared
+  ),
+  adjusted_R2 = c(
+    summary(rye_tillage_model)$adj.r.squared,
+    summary(rye_rolling_model)$adj.r.squared
+  ),
+  residual_SD = c(
+    sigma(rye_tillage_model),
+    sigma(rye_rolling_model)
+  )
+) |>
+  mutate(residual_variance = residual_SD^2)
+
+rye_fit
+
+```
+
+# Fixed-effect tests
+
+```{r fixed-effect-tests}
+
+# ANOVA
+rye_anova <- bind_rows(
+  anova(rye_tillage_model) |>
+    as.data.frame() |>
+    rownames_to_column("effect"),
+  anova(rye_rolling_model) |>
+    as.data.frame() |>
+    rownames_to_column("effect"),
+  .id = "event"
+) |>
+  mutate(
+    event = recode(
+      event,
+      `1` = "pre-tillage",
+      `2` = "pre-rolling"
+    )
+  ) |>
+  filter(effect == "site_year")
+
+rye_anova
+
+# Joint tests
+rye_joint <- bind_rows(
+  joint_tests(rye_tillage_model) |>
+    as_tibble() |>
+    mutate(event = "pre-tillage"),
+  joint_tests(rye_rolling_model) |>
+    as_tibble() |>
+    mutate(event = "pre-rolling")
+)
+
+rye_joint
+
+# Unequal-variance sensitivity analysis for pre-tillage
+rye_tillage_welch <- oneway.test(
+  biomass_kg_ha ~ site_year,
+  data = rye_tillage_dat,
+  var.equal = FALSE
+)
+
+rye_tillage_welch
+
+```
+# Estimated marginal means
+
+```{r estimated-marginal-means}
+
+# Pre-tillage means
+emm_rye_tillage <- emmeans(
+  rye_tillage_model,
+  ~ site_year
+)
+
+emm_rye_tillage
+
+# Pre-rolling means
+emm_rye_rolling <- emmeans(
+  rye_rolling_model,
+  ~ site_year
+)
+
+emm_rye_rolling
+
+```
+# Pairwise comparisons
+
+```{r pairwise-comparisons}
+
+rye_pairs <- bind_rows(
+  pairs(emm_rye_tillage, adjust = "none") |>
+    summary(infer = c(TRUE, TRUE)) |>
+    as_tibble() |>
+    mutate(event = "pre-tillage", .before = 1),
+  pairs(emm_rye_rolling, adjust = "none") |>
+    summary(infer = c(TRUE, TRUE)) |>
+    as_tibble() |>
+    mutate(event = "pre-rolling", .before = 1)
+)
+
+rye_pairs
+
+# Unequal-variance pairwise comparisons
+rye_tillage_welch_pairs <- pairwise.t.test(
+  x = rye_tillage_dat$biomass_kg_ha,
+  g = rye_tillage_dat$site_year,
+  pool.sd = FALSE,
+  p.adjust.method = "none"
+)
+
+rye_tillage_welch_pairs
+```
+
+# Compact letter displays
+
+```{r compact-letter-displays}
+
+rye_cld <- bind_rows(
+  multcomp::cld(
+    emm_rye_tillage,
+    adjust = "none",
+    Letters = letters,
+    decreasing = TRUE
+  ) |>
+    as_tibble() |>
+    mutate(event = "pre-tillage", .before = 1),
+  multcomp::cld(
+    emm_rye_rolling,
+    adjust = "none",
+    Letters = letters,
+    decreasing = TRUE
+  ) |>
+    as_tibble() |>
+    mutate(event = "pre-rolling", .before = 1)
+) |>
+  mutate(.group = str_trim(.group))
+
+rye_cld
+
+```
+
+# Raw means
+
+```{r raw-means}
+
+rye_raw_means <- rye_dat |>
+  group_by(event, site_year) |>
+  summarise(
+    sampling_date = first(sampling_date),
+    cereal_rye_variety = first(cereal_rye_variety),
+    n = n(),
+    mean = mean(biomass_kg_ha),
+    SD = sd(biomass_kg_ha),
+    SE = SD / sqrt(n),
+    .groups = "drop"
+  )
+
+rye_raw_means
+
+```
+# Compare raw and model-based means
+
+```{r compare-means}
+
+rye_compare <- rye_raw_means |>
+  rename(
+    raw_mean = mean,
+    raw_SD = SD,
+    raw_SE = SE
+  ) |>
+  left_join(
+    rye_cld |>
+      select(event, site_year, emmean, SE, .group) |>
+      rename(
+        model_mean = emmean,
+        model_SE = SE,
+        CLD = .group
+      ),
+    by = c("event", "site_year")
+  )
+
+rye_compare
+
+```
+
+# Export results
+
+```{r export-results}
+
+# Model information
+rye_model_info <- tibble(
+  event = event_levels,
+  model = "biomass_kg_ha ~ site_year",
+  model_family = "Gaussian linear model",
+  observations = 12,
+  residual_df = 9
+)
+
+# Diagnostic summary
+rye_diagnostics <- tibble(
+  event = event_levels,
+  normality_p = c(
+    as.numeric(check_normality(rye_tillage_model)),
+    as.numeric(check_normality(rye_rolling_model))
+  ),
+  heteroscedasticity_p = c(
+    as.numeric(check_heteroscedasticity(rye_tillage_model)),
+    as.numeric(check_heteroscedasticity(rye_rolling_model))
+  )
+)
+
+# Welch ANOVA results
+rye_welch_anova <- broom::tidy(rye_tillage_welch) |>
+  mutate(event = "pre-tillage", .before = 1)
+
+# Welch pairwise results
+rye_welch_pairs <- as.data.frame(
+  as.table(rye_tillage_welch_pairs$p.value)
+) |>
+  as_tibble() |>
+  rename(
+    site_year_1 = Var1,
+    site_year_2 = Var2,
+    p.value = Freq
+  ) |>
+  filter(!is.na(p.value))
+
+# Export workbook
+writexl::write_xlsx(
+  list(
+    "Model information" = rye_model_info,
+    "Diagnostics" = rye_diagnostics,
+    "Model fit" = rye_fit,
+    "ANOVA" = rye_anova,
+    "Joint tests" = rye_joint,
+    "Site-year means" = rye_compare,
+    "Site-year comparisons" = rye_pairs,
+    "Welch ANOVA" = rye_welch_anova,
+    "Welch comparisons" = rye_welch_pairs
+  ),
+  path = here(
+    "working",
+    "pretermination_rye_biomass_results.xlsx"
+  )
+)
+
+```
+
+# Interpretation notes
+
+Pre-tillage and pre-rolling cereal rye biomass differed among
+site-years. These differences reflect variation in field conditions,
+rye variety, weather, and sampling dates rather than isolated effects
+of individual factors.
+
+Welch's ANOVA supported the overall pre-tillage site-year effect.
+However, mean separation between the two 2024 site-years was
+sensitive to the equal-variance assumption.
+
+Common-variance linear models remain the provisional primary
+analytical framework pending statistical consultation.
+
