@@ -66,9 +66,7 @@ theme_set(theme_classic(base_size = 16))
 options(scipen = 999)
 
 ```
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-```
+
 
 # Import data
 
