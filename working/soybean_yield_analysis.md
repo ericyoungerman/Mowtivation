@@ -20,6 +20,9 @@ Soybean yield analysis
   - [Treatment means within
     site-years](#treatment-means-within-site-years)
   - [Overall site-year means](#overall-site-year-means)
+  - [Termination method means](#termination-method-means)
+  - [Supplemental weed management
+    means](#supplemental-weed-management-means)
 - [Pairwise comparisons](#pairwise-comparisons)
   - [Specific contrasts](#specific-contrasts)
 - [Noninferiority and equivalence
@@ -1135,6 +1138,65 @@ summary(yield_means_site_b3, infer = c(TRUE, FALSE))
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95
 
+## Termination method means
+
+Termination method means are calculated by equally weighting the two
+shared supplemental weed management categories (IM and IC), with
+site-years weighted equally.
+
+``` r
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+yield_means_term_b3 <- contrast(
+  yield_means_b3,
+  method = list(
+    "Rolled" = c(0, 1/2, 1/2, 0, 0),
+    "Tilled" = c(0, 0, 0, 1/2, 1/2)
+  ),
+  adjust = "none"
+)
+
+confint(yield_means_term_b3)
+```
+
+    ##  contrast estimate   SE df lower.CL upper.CL
+    ##  Rolled       4573 98.9 24     4369     4777
+    ##  Tilled       4498 98.9 24     4294     4702
+    ## 
+    ## Results are averaged over the levels of: site_year 
+    ## Degrees-of-freedom method: satterthwaite 
+    ## Confidence level used: 0.95
+
+## Supplemental weed management means
+
+Supplemental weed management means are presented within rolled systems,
+the only termination method containing all three management tactics.
+These descriptive means do not necessarily correspond directly to the
+Type III supplemental weed management hypothesis in Model B3.
+
+``` r
+yield_means_supp_b3 <- emmeans(
+  yield_model_b3,
+  ~ supplemental_weed_management,
+  at = list(termination_method = "R"),
+  weights = "equal"
+)
+```
+
+    ## NOTE: Results may be misleading due to involvement in interactions
+
+``` r
+yield_means_supp_b3
+```
+
+    ##  supplemental_weed_management emmean  SE   df lower.CL upper.CL
+    ##  IC                             4551 129 42.8     4291     4810
+    ##  IM                             4594 129 42.8     4335     4854
+    ##  NO                             4488 129 42.8     4229     4747
+    ## 
+    ## Results are averaged over the levels of: site_year 
+    ## Degrees-of-freedom method: satterthwaite 
+    ## Confidence level used: 0.95
+
 # Pairwise comparisons
 
 Pairwise comparisons are conducted without multiplicity adjustment.
@@ -1794,6 +1856,30 @@ yield_raw_interaction <- yield_dat |>
     .groups = "drop"
   )
 
+# Termination method means (shared tactics only)
+yield_raw_term <- yield_dat |>
+  filter(supplemental_weed_management %in% c("IM", "IC")) |>
+  group_by(termination_method) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_yield_adj_kg_ha),
+    sd = sd(bean_yield_adj_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Supplemental management means within rolled systems
+yield_raw_supp <- yield_dat |>
+  filter(termination_method == "R") |>
+  group_by(supplemental_weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_yield_adj_kg_ha),
+    sd = sd(bean_yield_adj_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
 yield_raw_site
 ```
 
@@ -1840,6 +1926,27 @@ yield_raw_interaction
     ## 14 V_2023    TIM                 4 3421.  252.  126.
     ## 15 V_2023    TIC                 4 3990.  397.  199.
 
+``` r
+yield_raw_term
+```
+
+    ## # A tibble: 2 × 5
+    ##   termination_method     n  mean    sd    se
+    ##   <fct>              <int> <dbl> <dbl> <dbl>
+    ## 1 R                     24 4573.  606.  124.
+    ## 2 T                     24 4498.  750.  153.
+
+``` r
+yield_raw_supp
+```
+
+    ## # A tibble: 3 × 5
+    ##   supplemental_weed_management     n  mean    sd    se
+    ##   <fct>                        <int> <dbl> <dbl> <dbl>
+    ## 1 IC                              12 4551.  644.  186.
+    ## 2 IM                              12 4594.  593.  171.
+    ## 3 NO                              12 4488.  722.  209.
+
 # Compact letter displays
 
 Compact letter displays are presented for site-year because the overall
@@ -1876,6 +1983,9 @@ Observed arithmetic means and descriptive standard errors are presented
 alongside Model B3 estimated marginal means, model-based standard errors
 and 95% confidence intervals. Compact letter displays are presented for
 site-year only.
+
+Termination method means are restricted to shared management tactics.
+Supplemental weed management means are restricted to rolled systems.
 
 ``` r
 # Overall site-year means
@@ -1945,6 +2055,45 @@ yield_interaction <- yield_raw_interaction |>
     upper_ci = upper.CL
   )
 
+# Termination method means (shared tactics)
+yield_termination <- yield_raw_term |>
+  mutate(
+    termination_method = recode(
+      as.character(termination_method),
+      R = "Rolled",
+      T = "Tilled"
+    )
+  ) |>
+  left_join(
+    as.data.frame(confint(yield_means_term_b3)),
+    by = c("termination_method" = "contrast")
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = estimate,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+# Supplemental management means within rolled systems
+yield_supplemental <- yield_raw_supp |>
+  left_join(
+    as.data.frame(confint(yield_means_supp_b3)),
+    by = "supplemental_weed_management"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = emmean,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
 yield_site_year
 ```
 
@@ -1995,6 +2144,30 @@ yield_interaction
     ## 15 V_2023    TIC                 4    3990.   397.   199. T                 
     ## # ℹ 6 more variables: supplemental_weed_management <fct>, model_mean <dbl>,
     ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>
+
+``` r
+yield_termination
+```
+
+    ## # A tibble: 2 × 10
+    ##   termination_method     n raw_mean raw_sd raw_se model_mean model_se    df
+    ##   <chr>              <int>    <dbl>  <dbl>  <dbl>      <dbl>    <dbl> <dbl>
+    ## 1 Rolled                24    4573.   606.   124.      4573.     98.9  24.0
+    ## 2 Tilled                24    4498.   750.   153.      4498.     98.9  24.0
+    ## # ℹ 2 more variables: lower_ci <dbl>, upper_ci <dbl>
+
+``` r
+yield_supplemental
+```
+
+    ## # A tibble: 3 × 10
+    ##   supplemental_weed_man…¹     n raw_mean raw_sd raw_se model_mean model_se    df
+    ##   <fct>                   <int>    <dbl>  <dbl>  <dbl>      <dbl>    <dbl> <dbl>
+    ## 1 IC                         12    4551.   644.   186.      4551.     129.  42.8
+    ## 2 IM                         12    4594.   593.   171.      4594.     129.  42.8
+    ## 3 NO                         12    4488.   722.   209.      4488.     129.  42.8
+    ## # ℹ abbreviated name: ¹​supplemental_weed_management
+    ## # ℹ 2 more variables: lower_ci <dbl>, upper_ci <dbl>
 
 # Figure
 
@@ -2102,6 +2275,8 @@ writexl::write_xlsx(
     "Site-year means" = yield_site_year,
     "Management means" = yield_management,
     "Interaction means" = yield_interaction,
+    "Termination means" = yield_termination,
+    "Supplemental means" = yield_supplemental,
     "Site-year comparisons" = yield_pairs_site_all,
     "Management comparisons" = yield_pairs_all,
     "Interaction comparisons" = yield_pairs_interaction_all,
