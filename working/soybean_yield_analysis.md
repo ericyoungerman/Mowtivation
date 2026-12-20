@@ -10,6 +10,7 @@ Soybean yield analysis
 - [Fit models](#fit-models)
 - [Compare models](#compare-models)
 - [Model information](#model-information)
+- [Model diagnostics](#model-diagnostics)
   - [Investigate residual variance](#investigate-residual-variance)
 - [Variance components and model
   fit](#variance-components-and-model-fit)
@@ -50,8 +51,16 @@ replicated across blocks and site-years, but the treatment structure was
 not fully factorial because a tilled treatment without supplemental weed
 management was not included.
 
-Biomass subsamples were averaged to obtain one observation per subplot,
-resulting in 60 observations.
+Soybean yield was standardized to 13% moisture, with one yield
+observation per subplot, resulting in 60 observations.
+
+Four reciprocal RIC/RNO treatment swaps occurred within rolled main
+plots: two in Field V in 2023 and one in each 2024 field. The primary
+analysis uses management as implemented. Replication and main-plot
+assignments were unchanged, although subplot assignments departed from
+the original randomization. A separate sensitivity analysis using the
+original randomized assignments is documented in the previous soybean
+yield analysis.
 
 Two mixed-model parameterizations are evaluated:
 
@@ -223,61 +232,6 @@ levels(yield_dat$supplemental_weed_management)
 ```
 
     ## [1] "IC" "IM" "NO"
-
-``` r
-count(yield_dat, site_year, block, termination_method)
-```
-
-    ## # A tibble: 24 × 4
-    ##    site_year block termination_method     n
-    ##    <fct>     <fct> <fct>              <int>
-    ##  1 O2E_2024  1     R                      3
-    ##  2 O2E_2024  1     T                      2
-    ##  3 O2E_2024  2     R                      3
-    ##  4 O2E_2024  2     T                      2
-    ##  5 O2E_2024  3     R                      3
-    ##  6 O2E_2024  3     T                      2
-    ##  7 O2E_2024  4     R                      3
-    ##  8 O2E_2024  4     T                      2
-    ##  9 O2W_2024  1     R                      3
-    ## 10 O2W_2024  1     T                      2
-    ## # ℹ 14 more rows
-
-``` r
-count(yield_dat, site_year,weed_management)
-```
-
-    ## # A tibble: 15 × 3
-    ##    site_year weed_management     n
-    ##    <fct>     <fct>           <int>
-    ##  1 O2E_2024  RNO                 4
-    ##  2 O2E_2024  RIM                 4
-    ##  3 O2E_2024  RIC                 4
-    ##  4 O2E_2024  TIM                 4
-    ##  5 O2E_2024  TIC                 4
-    ##  6 O2W_2024  RNO                 4
-    ##  7 O2W_2024  RIM                 4
-    ##  8 O2W_2024  RIC                 4
-    ##  9 O2W_2024  TIM                 4
-    ## 10 O2W_2024  TIC                 4
-    ## 11 V_2023    RNO                 4
-    ## 12 V_2023    RIM                 4
-    ## 13 V_2023    RIC                 4
-    ## 14 V_2023    TIM                 4
-    ## 15 V_2023    TIC                 4
-
-``` r
-count(yield_dat, termination_method, supplemental_weed_management)
-```
-
-    ## # A tibble: 5 × 3
-    ##   termination_method supplemental_weed_management     n
-    ##   <fct>              <fct>                        <int>
-    ## 1 R                  IC                              12
-    ## 2 R                  IM                              12
-    ## 3 R                  NO                              12
-    ## 4 T                  IC                              12
-    ## 5 T                  IM                              12
 
 # Verify experimental design
 
@@ -679,12 +633,18 @@ yield_model_info
     ## # ℹ 7 more variables: formula <chr>, observations <int>, site_years <int>,
     ## #   blocks <int>, main_plots <int>, df_method <chr>, status <chr>
 
+# Model diagnostics
+
+Models B1 and B3 produce numerically equivalent fitted values and
+residuals. Residual diagnostics are therefore presented for Model B3,
+while convergence and singularity are assessed for both models.
+
 ``` r
 # Residuals versus fitted values
 plot(yield_model_b3)
 ```
 
-![](soybean_yield_analysis_files/figure-gfm/unnamed-chunk-2-1.png)<!-- -->
+![](soybean_yield_analysis_files/figure-gfm/model-diagnostics-1.png)<!-- -->
 
 ``` r
 # Normal Q-Q plot
@@ -692,7 +652,7 @@ qqnorm(residuals(yield_model_b3))
 qqline(residuals(yield_model_b3), col = "red")
 ```
 
-![](soybean_yield_analysis_files/figure-gfm/unnamed-chunk-2-2.png)<!-- -->
+![](soybean_yield_analysis_files/figure-gfm/model-diagnostics-2.png)<!-- -->
 
 ``` r
 # Numerical residual diagnostics
@@ -1177,10 +1137,9 @@ summary(yield_means_site_b3, infer = c(TRUE, FALSE))
 
 # Pairwise comparisons
 
-Pairwise comparisons are conducted without multiplicity adjustment
-(Fisher’s LSD approach). Treatment comparisons within site-years are
-retained for exploratory interpretation when the interaction is not
-significant.
+Pairwise comparisons are conducted without multiplicity adjustment.
+Treatment comparisons associated with nonsignificant omnibus tests are
+retained for exploratory interpretation.
 
 ``` r
 # Overall treatment comparisons
@@ -1464,9 +1423,11 @@ determine whether soybean yield in rolled systems was agronomically
 comparable to yield in tilled systems.
 
 A fixed working margin of 450 kg/ha, representing approximately 10% of a
-reference yield of 4,500 kg/ha, was used. This margin was revisited
-after examining the yield results; therefore, the analyses are
-exploratory rather than confirmatory.
+reference yield of 4,500 kg/ha, was used. This margin is an
+agronomically motivated working assumption rather than an independently
+validated economic threshold. The margin was revisited after examining
+the yield results; therefore, the analyses are exploratory rather than
+confirmatory.
 
 The contrast compares the average of the three observed rolled
 treatments with the average of the two observed tilled treatments, with
