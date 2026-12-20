@@ -13,7 +13,6 @@ Soybean biomass analysis
 - [Compare models](#compare-models)
 - [Model information](#model-information)
 - [Model diagnostics](#model-diagnostics)
-- [Model diagnostics](#model-diagnostics-1)
   - [Investigate residual variance](#investigate-residual-variance)
 - [Variance components and model
   fit](#variance-components-and-model-fit)
@@ -200,7 +199,7 @@ bio_dat <- dat |>
   mutate(
     treatment = factor(treatment, levels = treatment_levels),
     termination_method = factor(str_sub(treatment, 1, 1)),
-    management_tactic = factor(str_sub(treatment, 2, 3)),
+    supplemental_weed_management = factor(str_sub(treatment, 2, 3)),
     site_year = factor(site_year)
   ) |>
   rename(weed_management = treatment)
@@ -210,14 +209,14 @@ glimpse(bio_dat)
 
     ## Rows: 60
     ## Columns: 8
-    ## $ bean_biomass_kg_ha <dbl> 4474.8, 5349.2, 4357.8, 4153.5, 4605.7, 4162.1, 465…
-    ## $ weed_management    <fct> TIM, TIC, RIM, RNO, RIC, RIC, RNO, RIM, TIC, TIM, T…
-    ## $ site_year          <fct> V_2023, V_2023, V_2023, V_2023, V_2023, V_2023, V_2…
-    ## $ block              <fct> 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, …
-    ## $ plot               <int> 101, 102, 103, 104, 105, 201, 202, 203, 204, 205, 3…
-    ## $ id                 <chr> "V_2023_B1_P101", "V_2023_B1_P102", "V_2023_B1_P103…
-    ## $ termination_method <fct> T, T, R, R, R, R, R, R, T, T, T, T, R, R, R, R, R, …
-    ## $ management_tactic  <fct> IM, IC, IM, NO, IC, IC, NO, IM, IC, IM, IM, IC, IC,…
+    ## $ bean_biomass_kg_ha           <dbl> 4474.8, 5349.2, 4357.8, 4153.5, 4605.7, 4…
+    ## $ weed_management              <fct> TIM, TIC, RIM, RNO, RIC, RIC, RNO, RIM, T…
+    ## $ site_year                    <fct> V_2023, V_2023, V_2023, V_2023, V_2023, V…
+    ## $ block                        <fct> 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3,…
+    ## $ plot                         <int> 101, 102, 103, 104, 105, 201, 202, 203, 2…
+    ## $ id                           <chr> "V_2023_B1_P101", "V_2023_B1_P102", "V_20…
+    ## $ termination_method           <fct> T, T, R, R, R, R, R, R, T, T, T, T, R, R,…
+    ## $ supplemental_weed_management <fct> IM, IC, IM, NO, IC, IC, NO, IM, IC, IM, I…
 
 ``` r
 levels(bio_dat$weed_management)
@@ -232,7 +231,7 @@ levels(bio_dat$termination_method)
     ## [1] "R" "T"
 
 ``` r
-levels(bio_dat$management_tactic)
+levels(bio_dat$supplemental_weed_management)
 ```
 
     ## [1] "IC" "IM" "NO"
@@ -307,7 +306,7 @@ bio_dat |>
 
 ``` r
 # Verify termination method and management tactic combinations
-table(bio_dat$termination_method, bio_dat$management_tactic)
+table(bio_dat$termination_method, bio_dat$supplemental_weed_management)
 ```
 
     ##    
@@ -353,7 +352,7 @@ bio_model_b1 <- lmerTest::lmer(
 
 # Model B3: Separate termination and management tactic factors
 bio_model_b3 <- lmerTest::lmer(
-  bean_biomass_kg_ha ~ termination_method * management_tactic * site_year +
+  bean_biomass_kg_ha ~ termination_method * supplemental_weed_management * site_year +
     (1 | site_year:block) +
     (1 | site_year:block:termination_method),
   data = bio_dat,
@@ -435,7 +434,8 @@ summary(bio_model_b3)
 
     ## Linear mixed model fit by REML. t-tests use Satterthwaite's method [
     ## lmerModLmerTest]
-    ## Formula: bean_biomass_kg_ha ~ termination_method * management_tactic *  
+    ## Formula: 
+    ## bean_biomass_kg_ha ~ termination_method * supplemental_weed_management *  
     ##     site_year + (1 | site_year:block) + (1 | site_year:block:termination_method)
     ##    Data: bio_dat
     ## 
@@ -454,70 +454,102 @@ summary(bio_model_b3)
     ## site_year:block:termination_method, 24; site_year:block, 12
     ## 
     ## Fixed effects:
-    ##                                                           Estimate Std. Error
-    ## (Intercept)                                                8239.45     365.89
-    ## termination_methodT                                         638.98     517.45
-    ## management_tacticIM                                        -178.47     402.17
-    ## management_tacticNO                                         330.75     402.17
-    ## site_yearO2W_2024                                          -586.17     517.45
-    ## site_yearV_2023                                           -3071.82     517.45
-    ## termination_methodT:management_tacticIM                     386.55     568.76
-    ## termination_methodT:site_yearO2W_2024                      1252.60     731.78
-    ## termination_methodT:site_yearV_2023                        -169.38     731.78
-    ## management_tacticIM:site_yearO2W_2024                       118.85     568.76
-    ## management_tacticNO:site_yearO2W_2024                      -192.18     568.76
-    ## management_tacticIM:site_yearV_2023                        -436.78     568.76
-    ## management_tacticNO:site_yearV_2023                        -766.83     568.76
-    ## termination_methodT:management_tacticIM:site_yearO2W_2024  -610.27     804.35
-    ## termination_methodT:management_tacticIM:site_yearV_2023    -335.90     804.35
-    ##                                                                 df t value
-    ## (Intercept)                                                  36.30  22.519
-    ## termination_methodT                                          36.30   1.235
-    ## management_tacticIM                                          27.35  -0.444
-    ## management_tacticNO                                          27.35   0.822
-    ## site_yearO2W_2024                                            36.30  -1.133
-    ## site_yearV_2023                                              36.30  -5.936
-    ## termination_methodT:management_tacticIM                      27.35   0.680
-    ## termination_methodT:site_yearO2W_2024                        36.30   1.712
-    ## termination_methodT:site_yearV_2023                          36.30  -0.231
-    ## management_tacticIM:site_yearO2W_2024                        27.35   0.209
-    ## management_tacticNO:site_yearO2W_2024                        27.35  -0.338
-    ## management_tacticIM:site_yearV_2023                          27.35  -0.768
-    ## management_tacticNO:site_yearV_2023                          27.35  -1.348
-    ## termination_methodT:management_tacticIM:site_yearO2W_2024    27.35  -0.759
-    ## termination_methodT:management_tacticIM:site_yearV_2023      27.35  -0.418
-    ##                                                                       Pr(>|t|)
-    ## (Intercept)                                               < 0.0000000000000002
-    ## termination_methodT                                                     0.2248
-    ## management_tacticIM                                                     0.6607
-    ## management_tacticNO                                                     0.4180
-    ## site_yearO2W_2024                                                       0.2647
-    ## site_yearV_2023                                                     0.00000082
-    ## termination_methodT:management_tacticIM                                 0.5024
-    ## termination_methodT:site_yearO2W_2024                                   0.0955
-    ## termination_methodT:site_yearV_2023                                     0.8183
-    ## management_tacticIM:site_yearO2W_2024                                   0.8360
-    ## management_tacticNO:site_yearO2W_2024                                   0.7380
-    ## management_tacticIM:site_yearV_2023                                     0.4491
-    ## management_tacticNO:site_yearV_2023                                     0.1886
-    ## termination_methodT:management_tacticIM:site_yearO2W_2024               0.4545
-    ## termination_methodT:management_tacticIM:site_yearV_2023                 0.6795
-    ##                                                              
-    ## (Intercept)                                               ***
-    ## termination_methodT                                          
-    ## management_tacticIM                                          
-    ## management_tacticNO                                          
-    ## site_yearO2W_2024                                            
-    ## site_yearV_2023                                           ***
-    ## termination_methodT:management_tacticIM                      
-    ## termination_methodT:site_yearO2W_2024                     .  
-    ## termination_methodT:site_yearV_2023                          
-    ## management_tacticIM:site_yearO2W_2024                        
-    ## management_tacticNO:site_yearO2W_2024                        
-    ## management_tacticIM:site_yearV_2023                          
-    ## management_tacticNO:site_yearV_2023                          
-    ## termination_methodT:management_tacticIM:site_yearO2W_2024    
-    ## termination_methodT:management_tacticIM:site_yearV_2023      
+    ##                                                                      Estimate
+    ## (Intercept)                                                           8239.45
+    ## termination_methodT                                                    638.98
+    ## supplemental_weed_managementIM                                        -178.47
+    ## supplemental_weed_managementNO                                         330.75
+    ## site_yearO2W_2024                                                     -586.17
+    ## site_yearV_2023                                                      -3071.82
+    ## termination_methodT:supplemental_weed_managementIM                     386.55
+    ## termination_methodT:site_yearO2W_2024                                 1252.60
+    ## termination_methodT:site_yearV_2023                                   -169.38
+    ## supplemental_weed_managementIM:site_yearO2W_2024                       118.85
+    ## supplemental_weed_managementNO:site_yearO2W_2024                      -192.18
+    ## supplemental_weed_managementIM:site_yearV_2023                        -436.78
+    ## supplemental_weed_managementNO:site_yearV_2023                        -766.83
+    ## termination_methodT:supplemental_weed_managementIM:site_yearO2W_2024  -610.27
+    ## termination_methodT:supplemental_weed_managementIM:site_yearV_2023    -335.90
+    ##                                                                      Std. Error
+    ## (Intercept)                                                              365.89
+    ## termination_methodT                                                      517.45
+    ## supplemental_weed_managementIM                                           402.17
+    ## supplemental_weed_managementNO                                           402.17
+    ## site_yearO2W_2024                                                        517.45
+    ## site_yearV_2023                                                          517.45
+    ## termination_methodT:supplemental_weed_managementIM                       568.76
+    ## termination_methodT:site_yearO2W_2024                                    731.78
+    ## termination_methodT:site_yearV_2023                                      731.78
+    ## supplemental_weed_managementIM:site_yearO2W_2024                         568.76
+    ## supplemental_weed_managementNO:site_yearO2W_2024                         568.76
+    ## supplemental_weed_managementIM:site_yearV_2023                           568.76
+    ## supplemental_weed_managementNO:site_yearV_2023                           568.76
+    ## termination_methodT:supplemental_weed_managementIM:site_yearO2W_2024     804.35
+    ## termination_methodT:supplemental_weed_managementIM:site_yearV_2023       804.35
+    ##                                                                            df
+    ## (Intercept)                                                             36.30
+    ## termination_methodT                                                     36.30
+    ## supplemental_weed_managementIM                                          27.35
+    ## supplemental_weed_managementNO                                          27.35
+    ## site_yearO2W_2024                                                       36.30
+    ## site_yearV_2023                                                         36.30
+    ## termination_methodT:supplemental_weed_managementIM                      27.35
+    ## termination_methodT:site_yearO2W_2024                                   36.30
+    ## termination_methodT:site_yearV_2023                                     36.30
+    ## supplemental_weed_managementIM:site_yearO2W_2024                        27.35
+    ## supplemental_weed_managementNO:site_yearO2W_2024                        27.35
+    ## supplemental_weed_managementIM:site_yearV_2023                          27.35
+    ## supplemental_weed_managementNO:site_yearV_2023                          27.35
+    ## termination_methodT:supplemental_weed_managementIM:site_yearO2W_2024    27.35
+    ## termination_methodT:supplemental_weed_managementIM:site_yearV_2023      27.35
+    ##                                                                      t value
+    ## (Intercept)                                                           22.519
+    ## termination_methodT                                                    1.235
+    ## supplemental_weed_managementIM                                        -0.444
+    ## supplemental_weed_managementNO                                         0.822
+    ## site_yearO2W_2024                                                     -1.133
+    ## site_yearV_2023                                                       -5.936
+    ## termination_methodT:supplemental_weed_managementIM                     0.680
+    ## termination_methodT:site_yearO2W_2024                                  1.712
+    ## termination_methodT:site_yearV_2023                                   -0.231
+    ## supplemental_weed_managementIM:site_yearO2W_2024                       0.209
+    ## supplemental_weed_managementNO:site_yearO2W_2024                      -0.338
+    ## supplemental_weed_managementIM:site_yearV_2023                        -0.768
+    ## supplemental_weed_managementNO:site_yearV_2023                        -1.348
+    ## termination_methodT:supplemental_weed_managementIM:site_yearO2W_2024  -0.759
+    ## termination_methodT:supplemental_weed_managementIM:site_yearV_2023    -0.418
+    ##                                                                                  Pr(>|t|)
+    ## (Intercept)                                                          < 0.0000000000000002
+    ## termination_methodT                                                                0.2248
+    ## supplemental_weed_managementIM                                                     0.6607
+    ## supplemental_weed_managementNO                                                     0.4180
+    ## site_yearO2W_2024                                                                  0.2647
+    ## site_yearV_2023                                                                0.00000082
+    ## termination_methodT:supplemental_weed_managementIM                                 0.5024
+    ## termination_methodT:site_yearO2W_2024                                              0.0955
+    ## termination_methodT:site_yearV_2023                                                0.8183
+    ## supplemental_weed_managementIM:site_yearO2W_2024                                   0.8360
+    ## supplemental_weed_managementNO:site_yearO2W_2024                                   0.7380
+    ## supplemental_weed_managementIM:site_yearV_2023                                     0.4491
+    ## supplemental_weed_managementNO:site_yearV_2023                                     0.1886
+    ## termination_methodT:supplemental_weed_managementIM:site_yearO2W_2024               0.4545
+    ## termination_methodT:supplemental_weed_managementIM:site_yearV_2023                 0.6795
+    ##                                                                         
+    ## (Intercept)                                                          ***
+    ## termination_methodT                                                     
+    ## supplemental_weed_managementIM                                          
+    ## supplemental_weed_managementNO                                          
+    ## site_yearO2W_2024                                                       
+    ## site_yearV_2023                                                      ***
+    ## termination_methodT:supplemental_weed_managementIM                      
+    ## termination_methodT:site_yearO2W_2024                                .  
+    ## termination_methodT:site_yearV_2023                                     
+    ## supplemental_weed_managementIM:site_yearO2W_2024                        
+    ## supplemental_weed_managementNO:site_yearO2W_2024                        
+    ## supplemental_weed_managementIM:site_yearV_2023                          
+    ## supplemental_weed_managementNO:site_yearV_2023                          
+    ## termination_methodT:supplemental_weed_managementIM:site_yearO2W_2024    
+    ## termination_methodT:supplemental_weed_managementIM:site_yearV_2023      
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
@@ -593,12 +625,6 @@ bio_model_info
     ## 2 Soybean biom… kg/ha B3       Linear mi… Gaussian     None           REML      
     ## # ℹ 7 more variables: formula <chr>, observations <int>, site_years <int>,
     ## #   blocks <int>, main_plots <int>, df_method <chr>, status <chr>
-
-# Model diagnostics
-
-The residual normality test and Q-Q plot assess the residual
-distribution. The heteroscedasticity test and residual plots assess
-whether a common residual variance is reasonable.
 
 # Model diagnostics
 
@@ -799,7 +825,7 @@ bio_anova_b3 <- anova(
   rownames_to_column(var = "effect")
 ```
 
-    ## Missing cells for: termination_methodT:management_tacticNO, termination_methodT:management_tacticNO:site_yearO2E_2024, termination_methodT:management_tacticNO:site_yearO2W_2024, termination_methodT:management_tacticNO:site_yearV_2023.  
+    ## Missing cells for: termination_methodT:supplemental_weed_managementNO, termination_methodT:supplemental_weed_managementNO:site_yearO2E_2024, termination_methodT:supplemental_weed_managementNO:site_yearO2W_2024, termination_methodT:supplemental_weed_managementNO:site_yearV_2023.  
     ## Interpret type III hypotheses with care.
 
 ``` r
@@ -813,28 +839,28 @@ bio_anova <- bind_rows(
 bio_anova
 ```
 
-    ##    approach                                         effect      Sum Sq
-    ## 1        B1                                weed_management  6371247.65
-    ## 2        B1                                      site_year 58352327.89
-    ## 3        B1                      weed_management:site_year  2906845.72
-    ## 4        B3                             termination_method  5569628.04
-    ## 5        B3                              management_tactic   931268.17
-    ## 6        B3                                      site_year 60631429.42
-    ## 7        B3           termination_method:management_tactic    15190.54
-    ## 8        B3                   termination_method:site_year  1536059.67
-    ## 9        B3                    management_tactic:site_year  1169268.18
-    ## 10       B3 termination_method:management_tactic:site_year   186848.68
-    ##        Mean Sq NumDF    DenDF     F value             Pr(>F)
-    ## 1   1592811.91     4 33.42882  4.92386157 0.0031236814165009
-    ## 2  29176163.94     2 17.48405 90.19231408 0.0000000006140763
-    ## 3    363355.72     8 33.42882  1.12324200 0.3733573323213545
-    ## 4   5569628.04     1 21.42484 17.21739851 0.0004387956507544
-    ## 5    465634.08     2 27.34659  1.43941526 0.2544680053810712
-    ## 6  30315714.71     2 18.67637 93.71500887 0.0000000001828737
-    ## 7     15190.54     1 27.34659  0.04695853 0.8300512911385487
-    ## 8    768029.83     2 21.42484  2.37421164 0.1171275729265866
-    ## 9    292317.04     4 27.34659  0.90364007 0.4755238423509709
-    ## 10    93424.34     2 27.34659  0.28880278 0.7514165966141139
+    ##    approach                                                    effect
+    ## 1        B1                                           weed_management
+    ## 2        B1                                                 site_year
+    ## 3        B1                                 weed_management:site_year
+    ## 4        B3                                        termination_method
+    ## 5        B3                              supplemental_weed_management
+    ## 6        B3                                                 site_year
+    ## 7        B3           termination_method:supplemental_weed_management
+    ## 8        B3                              termination_method:site_year
+    ## 9        B3                    supplemental_weed_management:site_year
+    ## 10       B3 termination_method:supplemental_weed_management:site_year
+    ##         Sum Sq     Mean Sq NumDF    DenDF     F value             Pr(>F)
+    ## 1   6371247.65  1592811.91     4 33.42882  4.92386157 0.0031236814165009
+    ## 2  58352327.89 29176163.94     2 17.48405 90.19231408 0.0000000006140763
+    ## 3   2906845.72   363355.72     8 33.42882  1.12324200 0.3733573323213545
+    ## 4   5569628.04  5569628.04     1 21.42484 17.21739851 0.0004387956507544
+    ## 5    931268.17   465634.08     2 27.34659  1.43941526 0.2544680053810712
+    ## 6  60631429.42 30315714.71     2 18.67637 93.71500887 0.0000000001828737
+    ## 7     15190.54    15190.54     1 27.34659  0.04695853 0.8300512911385487
+    ## 8   1536059.67   768029.83     2 21.42484  2.37421164 0.1171275729265866
+    ## 9   1169268.18   292317.04     4 27.34659  0.90364007 0.4755238423509709
+    ## 10   186848.68    93424.34     2 27.34659  0.28880278 0.7514165966141139
 
 # Estimated marginal means
 
@@ -859,7 +885,7 @@ bio_means_b1 <- emmeans(
 # Model B3
 bio_means_b3_all <- emmeans(
   bio_model_b3,
-  ~ termination_method * management_tactic,
+  ~ termination_method * supplemental_weed_management,
   weights = "equal"
 )
 ```
@@ -872,7 +898,7 @@ b3_grid <- as.data.frame(bio_means_b3_all)
 
 b3_treatments <- paste0(
   b3_grid$termination_method,
-  b3_grid$management_tactic
+  b3_grid$supplemental_weed_management
 )
 
 bio_means_b3 <- bio_means_b3_all[
@@ -897,12 +923,18 @@ bio_means_b1
 bio_means_b3
 ```
 
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
-    ##  R                  NO                  7031 211 36.3     6603     7460
-    ##  R                  IM                  6736 211 36.3     6307     7164
-    ##  R                  IC                  7020 211 36.3     6592     7448
-    ##  T                  IM                  7807 211 36.3     7379     8235
-    ##  T                  IC                  8020 211 36.3     7592     8448
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  R                  NO                             7031 211 36.3     6603
+    ##  R                  IM                             6736 211 36.3     6307
+    ##  R                  IC                             7020 211 36.3     6592
+    ##  T                  IM                             7807 211 36.3     7379
+    ##  T                  IC                             8020 211 36.3     7592
+    ##  upper.CL
+    ##      7460
+    ##      7164
+    ##      7448
+    ##      8235
+    ##      8448
     ## 
     ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite 
@@ -920,7 +952,7 @@ bio_means_interaction_b1 <- emmeans(
 # Model B3
 bio_means_interaction_b3_all <- emmeans(
   bio_model_b3,
-  ~ termination_method * management_tactic | site_year
+  ~ termination_method * supplemental_weed_management | site_year
 )
 
 # Identify treatment and site-year combinations
@@ -936,7 +968,7 @@ b3_keys <- paste(
   b3_interaction_grid$site_year,
   paste0(
     b3_interaction_grid$termination_method,
-    b3_interaction_grid$management_tactic
+    b3_interaction_grid$supplemental_weed_management
   )
 )
 
@@ -980,28 +1012,46 @@ summary(bio_means_interaction_b3, by = "site_year")
 ```
 
     ## site_year = O2E_2024:
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
-    ##  R                  NO                  8570 366 36.3     7828     9312
-    ##  R                  IM                  8061 366 36.3     7319     8803
-    ##  R                  IC                  8239 366 36.3     7498     8981
-    ##  T                  IM                  9086 366 36.3     8345     9828
-    ##  T                  IC                  8878 366 36.3     8137     9620
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  R                  NO                             8570 366 36.3     7828
+    ##  R                  IM                             8061 366 36.3     7319
+    ##  R                  IC                             8239 366 36.3     7498
+    ##  T                  IM                             9086 366 36.3     8345
+    ##  T                  IC                             8878 366 36.3     8137
+    ##  upper.CL
+    ##      9312
+    ##      8803
+    ##      8981
+    ##      9828
+    ##      9620
     ## 
     ## site_year = O2W_2024:
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
-    ##  R                  NO                  7792 366 36.3     7050     8534
-    ##  R                  IM                  7594 366 36.3     6852     8335
-    ##  R                  IC                  7653 366 36.3     6911     8395
-    ##  T                  IM                  9262 366 36.3     8520    10003
-    ##  T                  IC                  9545 366 36.3     8803    10287
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  R                  NO                             7792 366 36.3     7050
+    ##  R                  IM                             7594 366 36.3     6852
+    ##  R                  IC                             7653 366 36.3     6911
+    ##  T                  IM                             9262 366 36.3     8520
+    ##  T                  IC                             9545 366 36.3     8803
+    ##  upper.CL
+    ##      8534
+    ##      8335
+    ##      8395
+    ##     10003
+    ##     10287
     ## 
     ## site_year = V_2023:
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL
-    ##  R                  NO                  4732 366 36.3     3990     5473
-    ##  R                  IM                  4552 366 36.3     3811     5294
-    ##  R                  IC                  5168 366 36.3     4426     5909
-    ##  T                  IM                  5073 366 36.3     4331     5814
-    ##  T                  IC                  5637 366 36.3     4895     6379
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  R                  NO                             4732 366 36.3     3990
+    ##  R                  IM                             4552 366 36.3     3811
+    ##  R                  IC                             5168 366 36.3     4426
+    ##  T                  IM                             5073 366 36.3     4331
+    ##  T                  IC                             5637 366 36.3     4895
+    ##  upper.CL
+    ##      5473
+    ##      5294
+    ##      5909
+    ##      5814
+    ##      6379
     ## 
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95
@@ -1100,6 +1150,8 @@ bio_pairs_site_b3 <- pairs(
   by = NULL,
   adjust = "none"
 )
+
+
 
 # Display results
 bio_pairs_b1
@@ -1327,6 +1379,26 @@ bio_contrasts
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95
 
+``` r
+# Overall site-year test with equal treatment weights
+
+bio_site_contrasts_b3 <- contrast(
+  bio_means_site_b3,
+  method = "consec",
+  by = NULL
+)
+
+bio_site_test_b3 <- test(
+  bio_site_contrasts_b3,
+  joint = TRUE
+)
+
+bio_site_test_b3
+```
+
+    ##  df1   df2 F.ratio p.value
+    ##    2 17.48  90.192  <.0001
+
 # Raw means
 
 Arithmetic means, standard deviations and standard errors are calculated
@@ -1465,12 +1537,18 @@ bio_cld_site
 bio_cld
 ```
 
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
-    ##  T                  IC                  8020 211 36.3     7592     8448  a    
-    ##  T                  IM                  7807 211 36.3     7379     8235  a    
-    ##  R                  NO                  7031 211 36.3     6603     7460   b   
-    ##  R                  IC                  7020 211 36.3     6592     7448   b   
-    ##  R                  IM                  6736 211 36.3     6307     7164   b   
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  T                  IC                             8020 211 36.3     7592
+    ##  T                  IM                             7807 211 36.3     7379
+    ##  R                  NO                             7031 211 36.3     6603
+    ##  R                  IC                             7020 211 36.3     6592
+    ##  R                  IM                             6736 211 36.3     6307
+    ##  upper.CL .group
+    ##      8448  a    
+    ##      8235  a    
+    ##      7460   b   
+    ##      7448   b   
+    ##      7164   b   
     ## 
     ## Results are averaged over the levels of: site_year 
     ## Degrees-of-freedom method: satterthwaite 
@@ -1485,28 +1563,46 @@ bio_cld_interaction
 ```
 
     ## site_year = O2E_2024:
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
-    ##  T                  IM                  9086 366 36.3     8345     9828  a    
-    ##  T                  IC                  8878 366 36.3     8137     9620  a    
-    ##  R                  NO                  8570 366 36.3     7828     9312  a    
-    ##  R                  IC                  8239 366 36.3     7498     8981  a    
-    ##  R                  IM                  8061 366 36.3     7319     8803  a    
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  T                  IM                             9086 366 36.3     8345
+    ##  T                  IC                             8878 366 36.3     8137
+    ##  R                  NO                             8570 366 36.3     7828
+    ##  R                  IC                             8239 366 36.3     7498
+    ##  R                  IM                             8061 366 36.3     7319
+    ##  upper.CL .group
+    ##      9828  a    
+    ##      9620  a    
+    ##      9312  a    
+    ##      8981  a    
+    ##      8803  a    
     ## 
     ## site_year = O2W_2024:
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
-    ##  T                  IC                  9545 366 36.3     8803    10287  a    
-    ##  T                  IM                  9262 366 36.3     8520    10003  a    
-    ##  R                  NO                  7792 366 36.3     7050     8534   b   
-    ##  R                  IC                  7653 366 36.3     6911     8395   b   
-    ##  R                  IM                  7594 366 36.3     6852     8335   b   
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  T                  IC                             9545 366 36.3     8803
+    ##  T                  IM                             9262 366 36.3     8520
+    ##  R                  NO                             7792 366 36.3     7050
+    ##  R                  IC                             7653 366 36.3     6911
+    ##  R                  IM                             7594 366 36.3     6852
+    ##  upper.CL .group
+    ##     10287  a    
+    ##     10003  a    
+    ##      8534   b   
+    ##      8395   b   
+    ##      8335   b   
     ## 
     ## site_year = V_2023:
-    ##  termination_method management_tactic emmean  SE   df lower.CL upper.CL .group
-    ##  T                  IC                  5637 366 36.3     4895     6379  a    
-    ##  R                  IC                  5168 366 36.3     4426     5909  ab   
-    ##  T                  IM                  5073 366 36.3     4331     5814  ab   
-    ##  R                  NO                  4732 366 36.3     3990     5473  ab   
-    ##  R                  IM                  4552 366 36.3     3811     5294   b   
+    ##  termination_method supplemental_weed_management emmean  SE   df lower.CL
+    ##  T                  IC                             5637 366 36.3     4895
+    ##  R                  IC                             5168 366 36.3     4426
+    ##  T                  IM                             5073 366 36.3     4331
+    ##  R                  NO                             4732 366 36.3     3990
+    ##  R                  IM                             4552 366 36.3     3811
+    ##  upper.CL .group
+    ##      6379  a    
+    ##      5909  ab   
+    ##      5814  ab   
+    ##      5473  ab   
+    ##      5294   b   
     ## 
     ## Degrees-of-freedom method: satterthwaite 
     ## Confidence level used: 0.95 
@@ -1520,7 +1616,7 @@ bio_cld <- bio_cld |>
   as.data.frame() |>
   mutate(
     weed_management = factor(
-      paste0(termination_method, management_tactic),
+      paste0(termination_method, supplemental_weed_management),
       levels = treatment_levels
     )
   )
@@ -1529,7 +1625,7 @@ bio_cld_interaction <- bio_cld_interaction |>
   as.data.frame() |>
   mutate(
     weed_management = factor(
-      paste0(termination_method, management_tactic),
+      paste0(termination_method, supplemental_weed_management),
       levels = treatment_levels
     )
   )
@@ -1624,7 +1720,7 @@ bio_management
     ## 3 RIC                12    7020.  1623.   468. R                 
     ## 4 TIM                12    7807.  2145.   619. T                 
     ## 5 TIC                12    8020.  1877.   542. T                 
-    ## # ℹ 7 more variables: management_tactic <fct>, model_mean <dbl>,
+    ## # ℹ 7 more variables: supplemental_weed_management <fct>, model_mean <dbl>,
     ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>, cld <chr>
 
 ``` r
@@ -1649,7 +1745,7 @@ bio_interaction
     ## 13 V_2023    RIC                 4    5168.  1056.  528.  R                 
     ## 14 V_2023    TIM                 4    5073.  1072.  536.  T                 
     ## 15 V_2023    TIC                 4    5637.   883.  441.  T                 
-    ## # ℹ 7 more variables: management_tactic <fct>, model_mean <dbl>,
+    ## # ℹ 7 more variables: supplemental_weed_management <fct>, model_mean <dbl>,
     ## #   model_se <dbl>, df <dbl>, lower_ci <dbl>, upper_ci <dbl>, cld <chr>
 
 # Figure

@@ -1,0 +1,1056 @@
+---
+title: "Soybean yield analysis"
+output:
+  github_document:
+    toc: true
+---
+
+# Research question and experimental design
+
+How do cereal rye termination method and supplemental weed management
+affect soybean yield, and do these effects vary among site-years?
+
+The experiment was conducted as a split-plot randomized complete block
+design with three site-years and four blocks per site-year. Cereal rye
+termination method was assigned to main plots, and supplemental weed
+management was assigned to subplots.
+
+Each rolled main plot contained three subplots, and each tilled main plot
+contained two subplots. The five management treatments were equally
+replicated across blocks and site-years, but the treatment structure was
+not fully factorial because a tilled treatment without supplemental weed
+management was not included.
+
+Biomass subsamples were averaged to obtain one observation per subplot,
+resulting in 60 observations.
+
+Two mixed-model parameterizations are evaluated:
+
+- **Model B1:** Weed management as a five-level fixed effect.
+- **Model B3:** Termination method and management tactic as separate
+  fixed effects.
+
+Both models retain interactions with site-year and random intercepts for
+blocks within site-years and main plots within blocks, regardless of the
+estimated variance components.
+
+Model B3 is provisionally designated as the primary analytical framework,
+pending confirmation from statistical consulting.
+
+# Setup
+
+```{r setup, message=FALSE}
+
+# Packages
+library(tidyverse)
+library(here)
+library(conflicted)
+library(WrensBookshelf)
+library(lmerTest)
+library(performance)
+library(multcomp)
+library(multcompView)
+library(emmeans)
+
+# Function preferences
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(dplyr::select)
+conflicts_prefer(lmerTest::lmer)
+
+# Consistent degrees-of-freedom method for fixed-effect tests and contrasts
+emm_options(lmer.df = "satterthwaite")
+
+# Treatment levels
+treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+
+# Site-year levels and labels
+experiment_labels <- c(
+  V_2023 = "2023 – Field V",
+  O2E_2024 = "2024 – Field O2 East",
+  O2W_2024 = "2024 – Field O2 West"
+)
+
+# Color palette
+palette_colors <- WB_brewer(
+  name = "WhatWellBuild",
+  n = 5,
+  type = "discrete"
+)
+
+treatment_colors <- setNames(
+  palette_colors,
+  treatment_levels
+)
+
+experiment_colors <- setNames(
+  palette_colors[c(1, 3, 5)],
+  names(experiment_labels)
+)
+
+# Display conventions
+theme_set(theme_classic(base_size = 16))
+options(scipen = 999)
+```
+
+
+# Import data
+```{r import-data}
+dat <- readRDS(here("data", "processed", "combined_processed.rds"))
+glimpse(dat)
+```
+
+# Prepare data
+```{r prepare-data}
+yield_dat <- dat |>
+  select(
+    bean_yield_adj_kg_ha,
+    treatment,
+    site_year,
+    block,
+    plot,
+    id
+  ) |>
+  mutate(
+    treatment = factor(treatment, levels = treatment_levels),
+    termination_method = factor(str_sub(treatment, 1, 1)),
+    supplemental_weed_management = factor(str_sub(treatment, 2, 3)),
+    site_year = factor(site_year)
+  ) |>
+  rename(weed_management = treatment)
+
+glimpse(yield_dat)
+
+levels(yield_dat$weed_management)
+levels(yield_dat$termination_method)
+levels(yield_dat$supplemental_weed_management)
+```
+```{r}
+count(yield_dat, site_year, block, termination_method)
+count(yield_dat, site_year,weed_management)
+count(yield_dat, termination_method, supplemental_weed_management)
+```
+# Verify experimental design
+```{r verify-data}
+# Verify main-plot structure
+yield_dat |>
+  count(site_year, block, termination_method)
+
+# Verify treatment replication within blocks
+yield_dat |>
+  count(site_year, block, weed_management)
+
+yield_dat |>
+  count(site_year, weed_management)
+
+# Verify termination method and management tactic combinations
+table(yield_dat$termination_method, yield_dat$supplemental_weed_management)
+
+# Missing data and duplicate subplot IDs
+sum(is.na(yield_dat$bean_yield_adj_kg_ha))
+sum(is.na(yield_dat$weed_management))
+sum(duplicated(yield_dat$id))
+```
+# Fit models
+Both models retain the full design-based random-effects structure and
+interactions with site-year. Model B3 is expected to be rank deficient
+because the tilled treatment without supplemental weed management was
+not included.
+```{r fit-model}
+
+# Model B1: Five-level weed management factor
+yield_model_b1 <- lmerTest::lmer(
+  bean_yield_adj_kg_ha~ weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  data = yield_dat,
+  REML = TRUE
+)
+
+# Model B3: Separate termination and management tactic factors
+yield_model_b3 <- lmerTest::lmer(
+bean_yield_adj_kg_ha ~ termination_method * supplemental_weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  data = yield_dat,
+  REML = TRUE
+)
+
+summary(yield_model_b1)
+summary(yield_model_b3)
+```
+
+# Compare models
+
+```{r model-comparison}
+# Compare fitted values
+all.equal(fitted(yield_model_b1), fitted(yield_model_b3))
+
+# Compare residuals
+all.equal(residuals(yield_model_b1), residuals(yield_model_b3))
+
+# Compare variance components
+all.equal(
+  VarCorr(yield_model_b1),
+  VarCorr(yield_model_b3),
+  tolerance = 1e-5
+)
+```
+
+# Model information
+
+```{r model-information}
+
+yield_model_info <- tibble(
+  response = "Soybean yield",
+  units = "kg/ha",
+  approach = c("B1", "B3"),
+  model_type = "Linear mixed-effects model",
+  distribution = "Gaussian",
+  transformation = "None",
+  estimation = "REML",
+  formula = c(
+    paste(deparse(formula(yield_model_b1)), collapse = " "),
+    paste(deparse(formula(yield_model_b3)), collapse = " ")
+  ),
+  observations = c(nobs(yield_model_b1), nobs(yield_model_b3)),
+  site_years = n_distinct(yield_dat$site_year),
+  blocks = n_distinct(yield_dat$site_year, yield_dat$block),
+  main_plots = n_distinct(
+    yield_dat$site_year,
+    yield_dat$block,
+    yield_dat$termination_method
+  ),
+  df_method = "Satterthwaite",
+  status = c("Reference", "Provisional primary")
+)
+
+yield_model_info
+```
+
+```{r}
+# Residuals versus fitted values
+plot(yield_model_b3)
+
+# Normal Q-Q plot
+qqnorm(residuals(yield_model_b3))
+qqline(residuals(yield_model_b3), col = "red")
+
+# Numerical residual diagnostics
+yield_normality <- check_normality(yield_model_b3)
+yield_heteroscedasticity <- check_heteroscedasticity(yield_model_b3)
+
+yield_normality
+yield_heteroscedasticity
+
+# Diagnostic summary
+yield_diagnostics <- tibble(
+  approach = c("B1", "B3"),
+  converged = c(
+    as.logical(check_convergence(yield_model_b1)),
+    as.logical(check_convergence(yield_model_b3))
+  ),
+  singular = c(
+    isSingular(yield_model_b1),
+    isSingular(yield_model_b3)
+  ),
+  normality_p = as.numeric(yield_normality),
+  heteroscedasticity_p = as.numeric(yield_heteroscedasticity)
+)
+
+yield_diagnostics
+
+```
+## Investigate residual variance
+
+The heteroscedasticity test flagged nonconstant residual variance. Examine residual spread by site-year and weed management before deciding whether a different variance structure is warranted.
+
+```{r residual-variance}
+yield_resid <- yield_dat |>
+  mutate(residuals = residuals(yield_model_b3))
+
+yield_resid |>
+  group_by(site_year) |>
+  summarise(n = n(), residual_sd = sd(residuals), .groups = "drop")
+
+yield_resid |>
+  group_by(weed_management) |>
+  summarise(n = n(), residual_sd = sd(residuals), .groups = "drop")
+
+ggplot(yield_resid, aes(x = site_year, y = residuals)) +
+  geom_boxplot() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(x = "Site-year", y = "Residuals (kg/ha)")
+
+ggplot(yield_resid, aes(x = weed_management, y = residuals)) +
+  geom_boxplot() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(x = "Weed management", y = "Residuals (kg/ha)")
+```
+
+
+# Variance components and model fit
+
+Variance percentages describe the contribution of the random intercepts
+and residual variance, excluding fixed-effect variance.
+
+Marginal R² describes the proportion of variance explained by fixed
+effects, whereas conditional R² describes the proportion explained by
+fixed and random effects combined.
+
+```{r model-fit}
+
+# Variance components
+yield_var_b1 <- as.data.frame(VarCorr(yield_model_b1)) |>
+  mutate(variance_pct = vcov / sum(vcov) * 100)
+
+yield_var_b3 <- as.data.frame(VarCorr(yield_model_b3)) |>
+  mutate(variance_pct = vcov / sum(vcov) * 100)
+
+yield_var <- bind_rows(
+  B1 = yield_var_b1,
+  B3 = yield_var_b3,
+  .id = "approach"
+)
+
+yield_var
+
+# Marginal and conditional R-squared
+# Set tolerance to zero to include random-effect variances
+# despite the zero block-level variance estimate.
+yield_r2_b1 <- r2_nakagawa(yield_model_b1, tolerance = 0)
+yield_r2_b3 <- r2_nakagawa(yield_model_b3, tolerance = 0)
+
+yield_fit <- tibble(
+  approach = c("B1", "B3"),
+  marginal_r2 = c(
+    yield_r2_b1$R2_marginal,
+    yield_r2_b3$R2_marginal
+  ),
+  conditional_r2 = c(
+    yield_r2_b1$R2_conditional,
+    yield_r2_b3$R2_conditional
+  )
+)
+
+yield_fit
+
+
+```
+
+# Fixed-effect tests (ANOVA)
+
+Type III fixed-effect tests are conducted using Satterthwaite's
+approximation for denominator degrees of freedom. Models B1 and B3
+evaluate different hypotheses within the same estimable treatment-mean
+space.
+
+```{r fixed-effect-tests}
+
+# Model B1
+yield_anova_b1 <- anova(
+  yield_model_b1,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column(var = "effect")
+
+# Model B3
+yield_anova_b3 <- anova(
+  yield_model_b3,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column(var = "effect")
+
+# Combine ANOVA results
+yield_anova <- bind_rows(
+  B1 = yield_anova_b1,
+  B3 = yield_anova_b3,
+  .id = "approach"
+)
+
+yield_anova
+```
+
+# Estimated marginal means
+
+Overall treatment means are averaged equally across site-years.
+Only the five observed treatment combinations are retained from Model
+B3, and their order is aligned with Model B1.
+
+## Overall treatment means
+
+```{r treatment-means}
+
+# Model B1
+yield_means_b1 <- emmeans(
+  yield_model_b1,
+  ~ weed_management,
+  weights = "equal"
+)
+
+# Model B3
+yield_means_b3_all <- emmeans(
+  yield_model_b3,
+  ~ termination_method * supplemental_weed_management,
+  weights = "equal"
+)
+
+# Select and order observed treatments
+b3_grid <- as.data.frame(yield_means_b3_all)
+
+b3_treatments <- paste0(
+  b3_grid$termination_method,
+  b3_grid$supplemental_weed_management
+)
+
+yield_means_b3 <- yield_means_b3_all[
+  match(treatment_levels, b3_treatments)
+]
+
+yield_means_b1
+yield_means_b3
+```
+## Treatment means within site-years
+
+```{r treatment-means-by-site}
+
+# Model B1
+yield_means_interaction_b1 <- emmeans(
+  yield_model_b1,
+  ~ weed_management | site_year
+)
+
+# Model B3
+yield_means_interaction_b3_all <- emmeans(
+  yield_model_b3,
+  ~ termination_method * supplemental_weed_management | site_year
+)
+
+# Identify treatment and site-year combinations
+b1_grid <- as.data.frame(yield_means_interaction_b1)
+b3_interaction_grid <- as.data.frame(yield_means_interaction_b3_all)
+
+b1_keys <- paste(
+  b1_grid$site_year,
+  b1_grid$weed_management
+)
+
+b3_keys <- paste(
+  b3_interaction_grid$site_year,
+  paste0(
+    b3_interaction_grid$termination_method,
+    b3_interaction_grid$supplemental_weed_management
+  )
+)
+
+# Select and order observed treatment combinations
+yield_means_interaction_b3 <- yield_means_interaction_b3_all[
+  match(b1_keys, b3_keys)
+]
+
+yield_means_interaction_b1
+summary(yield_means_interaction_b3, by = "site_year")
+```
+## Overall site-year means
+
+Site-year means are calculated by weighting the five observed
+management treatments equally. These weights differ from those
+implicitly used in the Model B3 Type III site-year test.
+
+```{r site-year-means}
+
+# Model B1
+yield_means_site_b1 <- emmeans(
+  yield_model_b1,
+  ~ site_year,
+  weights = "equal"
+)
+
+# Model B3
+yield_means_site_b3 <- contrast(
+  yield_means_interaction_b3,
+  method = list(
+    "Equal treatment weights" = rep(1/5, 5)
+  ),
+  by = "site_year"
+)
+
+yield_means_site_b1
+summary(yield_means_site_b3, infer = c(TRUE, FALSE))
+```
+
+# Pairwise comparisons
+
+Pairwise comparisons are conducted without multiplicity adjustment
+(Fisher's LSD approach). Treatment comparisons within site-years are
+retained for exploratory interpretation when the interaction is not
+significant.
+
+```{r pairwise-comparisons}
+
+# Overall treatment comparisons
+yield_pairs_b1 <- pairs(yield_means_b1, adjust = "none")
+yield_pairs_b3 <- pairs(yield_means_b3, adjust = "none")
+
+# Treatment comparisons within site-years
+yield_pairs_interaction_b1 <- pairs(
+  yield_means_interaction_b1,
+  by = "site_year",
+  adjust = "none"
+)
+
+yield_pairs_interaction_b3 <- pairs(
+  yield_means_interaction_b3,
+  by = "site_year",
+  adjust = "none"
+)
+
+# Overall site-year comparisons
+yield_pairs_site_b1 <- pairs(
+  yield_means_site_b1,
+  adjust = "none"
+)
+
+yield_pairs_site_b3 <- pairs(
+  yield_means_site_b3,
+  by = NULL,
+  adjust = "none"
+)
+
+# Display results
+yield_pairs_b1
+yield_pairs_b3
+
+yield_pairs_interaction_b1
+yield_pairs_interaction_b3
+
+yield_pairs_site_b1
+yield_pairs_site_b3
+```
+
+## Specific contrasts
+
+Termination methods are compared using both shared management tactics
+and all observed treatments. Within-system contrasts address the
+original hypotheses regarding supplemental weed management.
+
+```{r specific-contrasts}
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+yield_contrast_weights <- list(
+  "Tilled - Rolled (shared tactics)" = c(0, -1/2, -1/2, 1/2, 1/2),
+  "Tilled - Rolled (all treatments)" = c(-1/3, -1/3, -1/3, 1/2, 1/2),
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0)
+)
+
+# Model B1
+yield_contrasts_b1 <- contrast(
+  yield_means_b1,
+  method = yield_contrast_weights,
+  adjust = "none"
+)
+
+# Model B3
+yield_contrasts_b3 <- contrast(
+  yield_means_b3,
+  method = yield_contrast_weights,
+  adjust = "none"
+)
+
+# Combine results with confidence intervals and hypothesis tests
+yield_contrasts <- bind_rows(
+  B1 = as.data.frame(
+    summary(yield_contrasts_b1, infer = c(TRUE, TRUE))
+  ),
+  B3 = as.data.frame(
+    summary(yield_contrasts_b3, infer = c(TRUE, TRUE))
+  ),
+  .id = "approach"
+)
+
+yield_contrasts
+
+# Overall site-year test with equal treatment weights
+yield_site_contrasts_b3 <- contrast(
+  yield_means_site_b3,
+  method = "consec",
+  by = NULL
+)
+
+yield_site_test_b3 <- test(
+  yield_site_contrasts_b3,
+  joint = TRUE
+)
+
+yield_site_test_b3
+```
+# Noninferiority and equivalence testing
+
+Exploratory noninferiority and equivalence tests were conducted to
+determine whether soybean yield in rolled systems was agronomically
+comparable to yield in tilled systems.
+
+A fixed working margin of 450 kg/ha, representing approximately 10%
+of a reference yield of 4,500 kg/ha, was used. This margin was
+revisited after examining the yield results; therefore, the analyses
+are exploratory rather than confirmatory.
+
+The contrast compares the average of the three observed rolled
+treatments with the average of the two observed tilled treatments,
+with site-years weighted equally. Because supplemental management
+tactics differ between systems, this comparison does not isolate
+the effect of termination method.
+
+```{r noninferiority-equivalence}
+
+# Working margin (kg/ha)
+margin_kg_ha <- 450
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+yield_ni_weights <- list(
+  "Rolled - Tilled (all treatments)" = c(1/3, 1/3, 1/3, -1/2, -1/2)
+)
+
+# Model B1
+yield_ni_contrast_b1 <- contrast(
+  yield_means_b1,
+  method = yield_ni_weights,
+  adjust = "none"
+)
+
+# Model B3
+yield_ni_contrast_b3 <- contrast(
+  yield_means_b3,
+  method = yield_ni_weights,
+  adjust = "none"
+)
+
+yield_ni_contrast_b1
+yield_ni_contrast_b3
+
+# Noninferiority test: Model B1
+yield_ni_b1 <- summary(
+  yield_ni_contrast_b1,
+  infer = c(TRUE, TRUE),
+  level = 0.95,
+  side = ">",
+  delta = margin_kg_ha,
+  adjust = "none"
+)
+
+# Noninferiority test: Model B3
+yield_ni_b3 <- summary(
+  yield_ni_contrast_b3,
+  infer = c(TRUE, TRUE),
+  level = 0.95,
+  side = ">",
+  delta = margin_kg_ha,
+  adjust = "none"
+)
+
+yield_ni_b1
+yield_ni_b3
+
+# Equivalence test: Model B1
+yield_eq_b1 <- summary(
+  yield_ni_contrast_b1,
+  infer = c(TRUE, TRUE),
+  level = 0.90,
+  side = "equivalence",
+  delta = margin_kg_ha,
+  adjust = "none"
+)
+
+# Equivalence test: Model B3
+yield_eq_b3 <- summary(
+  yield_ni_contrast_b3,
+  infer = c(TRUE, TRUE),
+  level = 0.90,
+  side = "equivalence",
+  delta = margin_kg_ha,
+  adjust = "none"
+)
+
+yield_eq_b1
+yield_eq_b3
+```
+## Sensitivity to the selected margin
+
+To assess whether conclusions depend on the selected working margin,
+noninferiority and equivalence tests were repeated using margins of
+225, 450 and 675 kg/ha, corresponding to approximately 5%, 10% and
+15% of the reference soybean yield of 4,500 kg/ha.
+
+These represent alternative margin scenarios rather than independent
+research hypotheses. The fitted models and treatment contrasts remain
+unchanged.
+
+```{r margin-sensitivity}
+
+# Reference yield and alternative margins (kg/ha)
+reference_yield <- 4500
+yield_margins <- c(225, 450, 675)
+
+# Calculate noninferiority and equivalence at each margin
+margin_tests <- function(model_contrast) {
+  map_dfr(yield_margins, function(margin) {
+
+    ni <- as.data.frame(test(
+      model_contrast,
+      side = ">",
+      delta = margin,
+      adjust = "none"
+    ))
+
+    eq <- as.data.frame(test(
+      model_contrast,
+      side = "equivalence",
+      delta = margin,
+      adjust = "none"
+    ))
+
+    tibble(
+      margin_kg_ha = margin,
+      margin_pct = margin / reference_yield * 100,
+      noninferiority_p = ni$p.value,
+      equivalence_p = eq$p.value,
+      noninferiority_supported = ni$p.value < 0.05,
+      equivalence_supported = eq$p.value < 0.05
+    )
+  })
+}
+
+# Apply to both models
+yield_margin_sensitivity <- bind_rows(
+  B1 = margin_tests(yield_ni_contrast_b1),
+  B3 = margin_tests(yield_ni_contrast_b3),
+  .id = "approach"
+)
+
+yield_margin_sensitivity
+```
+## Individual treatment comparisons against tilled cultivation
+
+Each management treatment was compared with the tilled cultivation
+treatment (TIC) using the fixed equivalence margin of ±450 kg/ha.
+These secondary, exploratory comparisons evaluate whether individual
+management treatments achieved yields comparable to TIC.
+
+Unadjusted 90% confidence intervals and both unadjusted and
+Holm-adjusted equivalence P-values are reported to account for
+multiple comparisons against a common reference treatment.
+
+```{r equivalence-vs-tic}
+
+# Model B1
+yield_vs_tic_b1 <- contrast(
+  yield_means_b1,
+  method = "trt.vs.ctrl",
+  ref = which(treatment_levels == "TIC")
+)
+
+# Model B3
+yield_vs_tic_b3 <- contrast(
+  yield_means_b3,
+  method = "trt.vs.ctrl",
+  ref = which(treatment_levels == "TIC")
+)
+
+yield_vs_tic_b1
+yield_vs_tic_b3
+
+# Equivalence tests and multiplicity adjustment
+tic_equivalence <- function(model_contrast) {
+  as.data.frame(summary(
+    model_contrast,
+    infer = c(TRUE, TRUE),
+    level = 0.90,
+    side = "equivalence",
+    delta = margin_kg_ha,
+    adjust = "none"
+  )) |>
+    rename(p_equiv = p.value) |>
+    mutate(
+      p_equiv_holm = p.adjust(p_equiv, method = "holm"),
+      equivalence_supported = p_equiv < 0.05,
+      equivalence_supported_holm = p_equiv_holm < 0.05
+    )
+}
+
+# Apply to both models
+yield_equivalence_tic <- bind_rows(
+  B1 = tic_equivalence(yield_vs_tic_b1),
+  B3 = tic_equivalence(yield_vs_tic_b3),
+  .id = "approach"
+)
+
+yield_equivalence_tic
+```
+# Raw means
+
+Arithmetic means, standard deviations and standard errors are calculated
+from the observed subplot data. These descriptive summaries are shared
+by Models B1 and B3.
+
+```{r raw-means}
+
+# Overall site-year means
+yield_raw_site <- yield_dat |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_yield_adj_kg_ha),
+    sd = sd(bean_yield_adj_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Overall treatment means
+yield_raw <- yield_dat |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_yield_adj_kg_ha),
+    sd = sd(bean_yield_adj_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Treatment means within site-years
+yield_raw_interaction <- yield_dat |>
+  group_by(site_year, weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_yield_adj_kg_ha),
+    sd = sd(bean_yield_adj_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+yield_raw_site
+yield_raw
+yield_raw_interaction
+```
+# Compact letter displays
+
+Compact letter displays are presented for site-year because the
+overall site-year effect was significant. Letters are based on
+unadjusted model-based pairwise comparisons using Model B3 at
+alpha = 0.05.
+
+```{r compact-letter-displays}
+
+# Overall site-year
+yield_cld_site <- multcomp::cld(
+  yield_means_site_b3,
+  by = NULL,
+  adjust = "none",
+  Letters = letters,
+  reversed = TRUE
+)
+
+yield_cld_site
+```
+# Compare raw and model-based means
+
+Observed arithmetic means and descriptive standard errors are presented
+alongside Model B3 estimated marginal means, model-based standard
+errors and 95% confidence intervals. Compact letter displays are
+presented for site-year only.
+
+```{r combined-means}
+
+# Overall site-year means
+yield_site_year <- yield_raw_site |>
+  left_join(
+    as.data.frame(confint(yield_means_site_b3)),
+    by = "site_year"
+  ) |>
+  left_join(
+    as.data.frame(yield_cld_site) |>
+      select(site_year, .group),
+    by = "site_year"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = estimate,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL,
+    cld = .group
+  ) |>
+  mutate(cld = str_trim(cld))
+
+# Overall treatment means
+yield_management <- yield_raw |>
+  left_join(
+    as.data.frame(yield_means_b3) |>
+      mutate(
+        weed_management = factor(
+          paste0(termination_method, supplemental_weed_management),
+          levels = treatment_levels
+        )
+      ),
+    by = "weed_management"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = emmean,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+# Treatment means within site-years
+yield_interaction <- yield_raw_interaction |>
+  left_join(
+    as.data.frame(yield_means_interaction_b3) |>
+      mutate(
+        weed_management = factor(
+          paste0(termination_method, supplemental_weed_management),
+          levels = treatment_levels
+        )
+      ),
+    by = c("site_year", "weed_management")
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = emmean,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+yield_site_year
+yield_management
+yield_interaction
+```
+# Figure
+
+Bars show observed arithmetic means ± descriptive SE across the five
+weed management treatments, pooled across site-years. Compact letter
+displays are omitted because the overall management treatment effect
+was not significant.
+
+```{r yield-figure}
+
+yield_fig <- ggplot(
+  yield_management,
+  aes(x = weed_management, y = raw_mean, fill = weed_management)
+) +
+  geom_col() +
+  geom_errorbar(
+    aes(ymin = raw_mean - raw_se, ymax = raw_mean + raw_se),
+    width = 0.2
+  ) +
+  scale_fill_manual(values = treatment_colors, guide = "none") +
+  labs(
+    x = "Weed management system",
+    y = expression("Soybean yield (kg " * ha^{-1} * ")")
+  )
+
+yield_fig
+
+ggsave(
+  filename = here("working", "soybean_yield.png"),
+  plot = yield_fig,
+  width = 7,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
+```
+# Export results
+
+Model information, diagnostics, variance components, fixed-effect tests,
+model fit, pairwise comparisons, specific contrasts, noninferiority,
+equivalence and margin sensitivity results are exported for both model
+parameterizations.
+
+Combined raw and model-based mean tables are presented using Model B3.
+The corresponding means, pairwise comparisons and specific contrasts
+from Model B1 have been verified to agree for soybean yield.
+
+```{r export-results}
+
+# Combine overall treatment comparisons
+yield_pairs_all <- bind_rows(
+  B1 = as.data.frame(yield_pairs_b1),
+  B3 = as.data.frame(yield_pairs_b3),
+  .id = "approach"
+)
+
+# Combine site-year comparisons
+yield_pairs_site_all <- bind_rows(
+  B1 = as.data.frame(yield_pairs_site_b1),
+  B3 = as.data.frame(yield_pairs_site_b3),
+  .id = "approach"
+)
+
+# Combine treatment comparisons within site-years
+yield_pairs_interaction_all <- bind_rows(
+  B1 = as.data.frame(yield_pairs_interaction_b1),
+  B3 = as.data.frame(yield_pairs_interaction_b3),
+  .id = "approach"
+)
+
+# Combine noninferiority results
+yield_ni_all <- bind_rows(
+  B1 = as.data.frame(yield_ni_b1),
+  B3 = as.data.frame(yield_ni_b3),
+  .id = "approach"
+) |>
+  mutate(
+    margin_kg_ha = margin_kg_ha,
+    noninferiority_supported = p.value < 0.05
+  ) |>
+  select(-upper.CL)
+
+# Combine equivalence results
+yield_eq_all <- bind_rows(
+  B1 = as.data.frame(yield_eq_b1),
+  B3 = as.data.frame(yield_eq_b3),
+  .id = "approach"
+) |>
+  mutate(
+    margin_kg_ha = margin_kg_ha,
+    equivalence_supported = p.value < 0.05
+  )
+
+# Export results
+writexl::write_xlsx(
+  list(
+    "Model information" = yield_model_info,
+    "Diagnostics" = yield_diagnostics,
+    "Variance components" = yield_var,
+    "ANOVA" = yield_anova,
+    "Model fit" = yield_fit,
+    "Site-year means" = yield_site_year,
+    "Management means" = yield_management,
+    "Interaction means" = yield_interaction,
+    "Site-year comparisons" = yield_pairs_site_all,
+    "Management comparisons" = yield_pairs_all,
+    "Interaction comparisons" = yield_pairs_interaction_all,
+    "Specific contrasts" = yield_contrasts,
+    "Joint site-year test" = as.data.frame(yield_site_test_b3),
+    "Noninferiority" = yield_ni_all,
+    "Equivalence" = yield_eq_all,
+    "Margin sensitivity" = yield_margin_sensitivity,
+    "Equivalence vs TIC" = yield_equivalence_tic |>
+      mutate(margin_kg_ha = margin_kg_ha)
+  ),
+  path = here("working", "soybean_yield_results.xlsx")
+)
+```
+

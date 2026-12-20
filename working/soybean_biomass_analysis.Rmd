@@ -120,7 +120,7 @@ bio_dat <- dat |>
   mutate(
     treatment = factor(treatment, levels = treatment_levels),
     termination_method = factor(str_sub(treatment, 1, 1)),
-    management_tactic = factor(str_sub(treatment, 2, 3)),
+    supplemental_weed_management = factor(str_sub(treatment, 2, 3)),
     site_year = factor(site_year)
   ) |>
   rename(weed_management = treatment)
@@ -129,7 +129,7 @@ glimpse(bio_dat)
 
 levels(bio_dat$weed_management)
 levels(bio_dat$termination_method)
-levels(bio_dat$management_tactic)
+levels(bio_dat$supplemental_weed_management)
 ```
 
 
@@ -147,7 +147,7 @@ bio_dat |>
   count(site_year, weed_management)
 
 # Verify termination method and management tactic combinations
-table(bio_dat$termination_method, bio_dat$management_tactic)
+table(bio_dat$termination_method, bio_dat$supplemental_weed_management)
 
 # Missing data and duplicate subplot IDs
 sum(is.na(bio_dat$bean_biomass_kg_ha))
@@ -173,7 +173,7 @@ bio_model_b1 <- lmerTest::lmer(
 
 # Model B3: Separate termination and management tactic factors
 bio_model_b3 <- lmerTest::lmer(
-  bean_biomass_kg_ha ~ termination_method * management_tactic * site_year +
+  bean_biomass_kg_ha ~ termination_method * supplemental_weed_management * site_year +
     (1 | site_year:block) +
     (1 | site_year:block:termination_method),
   data = bio_dat,
@@ -238,9 +238,7 @@ bio_model_info
 
 
 
-# Model diagnostics
 
-The residual normality test and Q-Q plot assess the residual distribution. The heteroscedasticity test and residual plots assess whether a common residual variance is reasonable.
 
 # Model diagnostics
 
@@ -411,7 +409,7 @@ bio_means_b1 <- emmeans(
 # Model B3
 bio_means_b3_all <- emmeans(
   bio_model_b3,
-  ~ termination_method * management_tactic,
+  ~ termination_method * supplemental_weed_management,
   weights = "equal"
 )
 
@@ -420,7 +418,7 @@ b3_grid <- as.data.frame(bio_means_b3_all)
 
 b3_treatments <- paste0(
   b3_grid$termination_method,
-  b3_grid$management_tactic
+  b3_grid$supplemental_weed_management
 )
 
 bio_means_b3 <- bio_means_b3_all[
@@ -444,7 +442,7 @@ bio_means_interaction_b1 <- emmeans(
 # Model B3
 bio_means_interaction_b3_all <- emmeans(
   bio_model_b3,
-  ~ termination_method * management_tactic | site_year
+  ~ termination_method * supplemental_weed_management | site_year
 )
 
 # Identify treatment and site-year combinations
@@ -460,7 +458,7 @@ b3_keys <- paste(
   b3_interaction_grid$site_year,
   paste0(
     b3_interaction_grid$termination_method,
-    b3_interaction_grid$management_tactic
+    b3_interaction_grid$supplemental_weed_management
   )
 )
 
@@ -541,6 +539,8 @@ bio_pairs_site_b3 <- pairs(
   adjust = "none"
 )
 
+
+
 # Display results
 bio_pairs_b1
 bio_pairs_b3
@@ -596,6 +596,21 @@ bio_contrasts <- bind_rows(
 )
 
 bio_contrasts
+
+# Overall site-year test with equal treatment weights
+
+bio_site_contrasts_b3 <- contrast(
+  bio_means_site_b3,
+  method = "consec",
+  by = NULL
+)
+
+bio_site_test_b3 <- test(
+  bio_site_contrasts_b3,
+  joint = TRUE
+)
+
+bio_site_test_b3
 ```
 
 # Raw means
@@ -688,7 +703,7 @@ bio_cld <- bio_cld |>
   as.data.frame() |>
   mutate(
     weed_management = factor(
-      paste0(termination_method, management_tactic),
+      paste0(termination_method, supplemental_weed_management),
       levels = treatment_levels
     )
   )
@@ -697,7 +712,7 @@ bio_cld_interaction <- bio_cld_interaction |>
   as.data.frame() |>
   mutate(
     weed_management = factor(
-      paste0(termination_method, management_tactic),
+      paste0(termination_method, supplemental_weed_management),
       levels = treatment_levels
     )
   )
