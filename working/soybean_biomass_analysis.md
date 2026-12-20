@@ -4,8 +4,6 @@ Soybean biomass analysis
 - [Research question and experimental
   design](#research-question-and-experimental-design)
 - [Setup](#setup)
-- [Research question and experimental
-  design](#research-question-and-experimental-design-1)
 - [Import data](#import-data)
 - [Prepare data](#prepare-data)
 - [Verify experimental design](#verify-experimental-design)
@@ -116,21 +114,6 @@ experiment_colors <- setNames(
 theme_set(theme_classic(base_size = 16))
 options(scipen = 999)
 ```
-
-# Research question and experimental design
-
-Does soybean biomass differ among the five weed-management treatments,
-among site-years, or in the treatment response across site-years?
-
-The split-plot randomized complete block design includes three
-site-years, four blocks per site-year, and two termination methods per
-block. Each main plot contains two tilled or three rolled treatment
-subplots. Biomass subsamples were averaged to one observation per
-subplot (60 observations).
-
-The provisional model retains the treatment-by-site-year interaction and
-both design-based random intercepts, regardless of the estimated
-variance components.
 
 # Import data
 
