@@ -3,14 +3,17 @@ Soybean 100-seed weight analysis
 
 - [Research question and experimental
   design](#research-question-and-experimental-design)
+- [Setup](#setup)
 - [Import data](#import-data)
 - [Prepare data](#prepare-data)
 - [Verify experimental design](#verify-experimental-design)
 - [Fit models](#fit-models)
 - [Compare models](#compare-models)
 - [Model information](#model-information)
+- [Model diagnostics](#model-diagnostics)
 - [Variance components and model
   fit](#variance-components-and-model-fit)
+- [Fixed-effect tests (ANOVA)](#fixed-effect-tests-anova)
 - [Estimated marginal means](#estimated-marginal-means)
   - [Overall treatment means](#overall-treatment-means)
   - [Treatment means within
@@ -65,7 +68,7 @@ estimated variance components.
 Model B3 is provisionally designated as the primary analytical
 framework, pending confirmation from statistical consulting.
 
-\#Setup
+# Setup
 
 ``` r
 # Packages
@@ -303,10 +306,8 @@ table(seed_dat$termination_method, seed_dat$supplemental_weed_management)
 
 ``` r
 # Missing data and duplicate subplot IDs
-sum(is.na(seed_dat$bseed_weight_13pct_g_100))
+sum(is.na(seed_dat$seed_weight_13pct_g_100))
 ```
-
-    ## Warning: Unknown or uninitialised column: `bseed_weight_13pct_g_100`.
 
     ## [1] 0
 
@@ -631,6 +632,13 @@ seed_model_info
     ## # ℹ 7 more variables: formula <chr>, observations <int>, site_years <int>,
     ## #   blocks <int>, main_plots <int>, df_method <chr>, status <chr>
 
+# Model diagnostics
+
+Models B1 and B3 produce numerically equivalent fitted values and
+residuals. Residual diagnostics are therefore presented for Model B3,
+while convergence and singularity are assessed for both models. Both
+random-effect variances were estimated at zero.
+
 ``` r
 # Residuals versus fitted values
 plot(seed_model_b3)
@@ -730,8 +738,8 @@ seed_var
 
 ``` r
 # Marginal and conditional R-squared
-# Set tolerance to zero to include random-effect variances
-# despite the zero block-level variance estimate.
+# Set tolerance to zero to retain both random-effect
+# variance estimates despite the singular fit.
 seed_r2_b1 <- r2_nakagawa(seed_model_b1, tolerance = 0)
 seed_r2_b3 <- r2_nakagawa(seed_model_b3, tolerance = 0)
 
@@ -756,7 +764,7 @@ seed_fit
     ## 1 B1             0.720          0.720
     ## 2 B3             0.720          0.720
 
-Fixed-effect tests (ANOVA)
+# Fixed-effect tests (ANOVA)
 
 Type III fixed-effect tests are conducted using Satterthwaite’s
 approximation for denominator degrees of freedom. Models B1 and B3

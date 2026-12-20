@@ -41,7 +41,7 @@ estimated variance components.
 Model B3 is provisionally designated as the primary analytical framework,
 pending confirmation from statistical consulting.
 
-#Setup
+# Setup
 
 ```{r setup, message=FALSE}
 
@@ -146,7 +146,7 @@ seed_dat |>
 table(seed_dat$termination_method, seed_dat$supplemental_weed_management)
 
 # Missing data and duplicate subplot IDs
-sum(is.na(seed_dat$bseed_weight_13pct_g_100))
+sum(is.na(seed_dat$seed_weight_13pct_g_100))
 sum(is.na(seed_dat$weed_management))
 sum(duplicated(seed_dat$id))
 summary(seed_dat$seed_weight_13pct_g_100)
@@ -228,6 +228,8 @@ seed_model_info <- tibble(
 
 seed_model_info
 ```
+# Model diagnostics
+Models B1 and B3 produce numerically equivalent fitted values and residuals. Residual diagnostics are therefore presented for Model B3, while convergence and singularity are assessed for both models. Both random-effect variances were estimated at zero.
 
 ```{r model-diagnostics}
 # Residuals versus fitted values
@@ -289,8 +291,8 @@ seed_var <- bind_rows(
 seed_var
 
 # Marginal and conditional R-squared
-# Set tolerance to zero to include random-effect variances
-# despite the zero block-level variance estimate.
+# Set tolerance to zero to retain both random-effect
+# variance estimates despite the singular fit.
 seed_r2_b1 <- r2_nakagawa(seed_model_b1, tolerance = 0)
 seed_r2_b3 <- r2_nakagawa(seed_model_b3, tolerance = 0)
 
@@ -311,7 +313,7 @@ seed_fit
 
 ```
 
- Fixed-effect tests (ANOVA)
+# Fixed-effect tests (ANOVA)
 
 Type III fixed-effect tests are conducted using Satterthwaite's
 approximation for denominator degrees of freedom. Models B1 and B3
