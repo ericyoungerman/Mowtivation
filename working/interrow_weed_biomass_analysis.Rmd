@@ -22,9 +22,9 @@ were equally replicated across blocks and site-years, but the
 treatment structure was not fully factorial because a tilled
 treatment without supplemental weed management was not included.
 
-Inter-row weed biomass represents the sum of inter-row and in-row
-weed biomass, standardized to kg/ha based on the entire sampled
-quadrat area. Each subplot contributes one observation.
+Inter-row weed biomass was standardized to kg/ha based on
+the entire sampled quadrat area. Each subplot contributes
+one observation.
 
 The primary analysis uses management as implemented. The original
 randomized layout was reused across three physically separate field
@@ -174,15 +174,6 @@ summary(interrow_dat$interrow_weed_biomass_kg_ha)
 sum(interrow_dat$interrow_weed_biomass_kg_ha < 0)
 sum(!is.finite(interrow_dat$interrow_weed_biomass_kg_ha))
 
-# Verify that weed biomass components sum to total biomass
-zone_discrepancy <- with(
-  dat,
-  interrow_weed_biomass_kg_ha -
-    inrow_weed_biomass_kg_ha -
-    interrow_weed_biomass_kg_ha
-)
-
-max(abs(zone_discrepancy))
 
 ```
 # Explore response distribution
@@ -411,9 +402,9 @@ Given the numerical agreement between Models B1 and B3,
 residual diagnostics are presented for Model B3, while optimizer
 convergence and Hessian checks are conducted for both models.
 
-Both design-based random-effect variances approached zero.
-Asymptotic Wald inference should therefore be interpreted with
-caution given the limited number of main-plot replicates.
+The block-level random-effect variance approached zero,
+while the main-plot variance remained nonzero. Both random
+effects were retained to reflect the experimental design.
 
 ```{r model-diagnostics}
 
@@ -1014,7 +1005,7 @@ interrow_termination_interaction_test_b3 <- test(
 # 6. Supplemental management within rolled systems
 interrow_supplemental_contrasts_b3 <- contrast(
   interrow_means_b3,
-  method = interrow_contrast_weights[4:5],
+  method = interrow_contrast_weights[3:5],
   adjust = "none"
 )
 
@@ -1026,7 +1017,7 @@ interrow_supplemental_test_b3 <- test(
 # 7. Supplemental management × site-year
 interrow_supplemental_by_site_b3 <- contrast(
   interrow_means_interaction_b3,
-  method = interrow_contrast_weights[4:5],
+  method = interrow_contrast_weights[3:5],
   by = "site_year",
   adjust = "none"
 )
@@ -1056,16 +1047,16 @@ interrow_joint_tests_b3 <- bind_rows(
     as.data.frame(interrow_termination_test_b3),
   "Termination method × site-year" =
     as.data.frame(interrow_termination_interaction_test_b3),
-  "Supplemental management (rolled systems)" =
+  "Supplemental management (within termination systems)" =
     as.data.frame(interrow_supplemental_test_b3),
-  "Supplemental management × site-year (rolled systems)" =
+  "Supplemental management × site-year (within termination systems)" =
     as.data.frame(interrow_supplemental_interaction_test_b3),
   .id = "effect"
 )
 
 # Verify expected numerator degrees of freedom
 stopifnot(
-  all(interrow_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 2, 4))
+  all(interrow_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 3, 6))
 )
 
 interrow_joint_tests_b3
@@ -1364,7 +1355,7 @@ Compact letter displays are based on unadjusted Model B3
 pairwise Wald tests within site-years where the overall
 management effect is significant.
 
-```{r total-weed-biomass-figure}
+```{r interrow-weed-biomass-figure}
 
 # Prepare figure data
 interrow_fig_dat <- interrow_interaction |>
@@ -1436,7 +1427,58 @@ ggsave(
 )
 
 ```
-# Export results
+# Dispersion sensitivity analysis
+
+Residual diagnostics indicated remaining differences in variability
+among site-years and management treatments. A model allowing
+dispersion to vary additively with both factors was evaluated
+as a sensitivity analysis.
+
+```{r dispersion-sensitivity}
+
+# Alternative dispersion structure
+interrow_model_disp_check <- update(
+  interrow_model_b1,
+  dispformula = ~ site_year + weed_management
+)
+
+# Alternative optimizer
+interrow_model_disp_check_bfgs <- update(
+  interrow_model_disp_check,
+  control = glmmTMBControl(
+    optimizer = optim,
+    optArgs = list(method = "BFGS")
+  )
+)
+
+# Compare models
+AIC(
+  interrow_model_b1,
+  interrow_model_disp_check,
+  interrow_model_disp_check_bfgs
+)
+
+interrow_model_disp_check$fit$convergence
+interrow_model_disp_check_bfgs$fit$convergence
+interrow_model_disp_check_bfgs$sdr$pdHess
+
+# Compare fixed-effect tests
+car::Anova(
+  interrow_model_disp_check_bfgs,
+  type = 3,
+  component = "cond"
+)
+
+```
+
+The expanded dispersion model improved AIC and grouped residual
+diagnostics, although optimizer results differed. Overall
+management, site-year, and interaction effects remained significant
+under both dispersion structures, but the interaction P-value
+was sensitive to dispersion specification.
+
+The original model with site-year-specific dispersion was
+provisionally retained pending statistical consultation.# Export results
 
 Model information, diagnostics, variance components, model fit,
 fixed-effect tests, pairwise comparisons and specific contrasts

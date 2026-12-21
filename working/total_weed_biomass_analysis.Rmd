@@ -1014,7 +1014,7 @@ total_termination_interaction_test_b3 <- test(
 # 6. Supplemental management within rolled systems
 total_supplemental_contrasts_b3 <- contrast(
   total_means_b3,
-  method = total_contrast_weights[4:5],
+  method = total_contrast_weights[3:5],
   adjust = "none"
 )
 
@@ -1026,7 +1026,7 @@ total_supplemental_test_b3 <- test(
 # 7. Supplemental management × site-year
 total_supplemental_by_site_b3 <- contrast(
   total_means_interaction_b3,
-  method = total_contrast_weights[4:5],
+  method = total_contrast_weights[3:5],
   by = "site_year",
   adjust = "none"
 )
@@ -1056,16 +1056,16 @@ total_joint_tests_b3 <- bind_rows(
     as.data.frame(total_termination_test_b3),
   "Termination method × site-year" =
     as.data.frame(total_termination_interaction_test_b3),
-  "Supplemental management (rolled systems)" =
+  "Supplemental management (within termination systems)" =
     as.data.frame(total_supplemental_test_b3),
-  "Supplemental management × site-year (rolled systems)" =
+  "Supplemental management × site-year (within termination systems)" =
     as.data.frame(total_supplemental_interaction_test_b3),
   .id = "effect"
 )
 
 # Verify expected numerator degrees of freedom
 stopifnot(
-  all(total_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 2, 4))
+  all(total_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 3, 6))
 )
 
 total_joint_tests_b3

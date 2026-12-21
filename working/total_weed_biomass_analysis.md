@@ -1993,7 +1993,7 @@ total_termination_interaction_test_b3 <- test(
 # 6. Supplemental management within rolled systems
 total_supplemental_contrasts_b3 <- contrast(
   total_means_b3,
-  method = total_contrast_weights[4:5],
+  method = total_contrast_weights[3:5],
   adjust = "none"
 )
 
@@ -2005,7 +2005,7 @@ total_supplemental_test_b3 <- test(
 # 7. Supplemental management × site-year
 total_supplemental_by_site_b3 <- contrast(
   total_means_interaction_b3,
-  method = total_contrast_weights[4:5],
+  method = total_contrast_weights[3:5],
   by = "site_year",
   adjust = "none"
 )
@@ -2035,37 +2035,37 @@ total_joint_tests_b3 <- bind_rows(
     as.data.frame(total_termination_test_b3),
   "Termination method × site-year" =
     as.data.frame(total_termination_interaction_test_b3),
-  "Supplemental management (rolled systems)" =
+  "Supplemental management (within termination systems)" =
     as.data.frame(total_supplemental_test_b3),
-  "Supplemental management × site-year (rolled systems)" =
+  "Supplemental management × site-year (within termination systems)" =
     as.data.frame(total_supplemental_interaction_test_b3),
   .id = "effect"
 )
 
 # Verify expected numerator degrees of freedom
 stopifnot(
-  all(total_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 2, 4))
+  all(total_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 3, 6))
 )
 
 total_joint_tests_b3
 ```
 
-    ##  effect                                               df1 df2 F.ratio  Chisq
-    ##  Overall weed management                                4 Inf   3.637 14.550
-    ##  Site-year (equal treatment weights)                    2 Inf  30.433 60.866
-    ##  Weed management × site-year                            8 Inf   2.187 17.493
-    ##  Termination method (shared tactics)                    1 Inf   4.178  4.178
-    ##  Termination method × site-year                         2 Inf   3.120  6.240
-    ##  Supplemental management (rolled systems)               2 Inf   4.158  8.316
-    ##  Supplemental management × site-year (rolled systems)   4 Inf   1.510  6.040
-    ##  p.value
-    ##   0.0057
-    ##   <.0001
-    ##   0.0254
-    ##   0.0409
-    ##   0.0442
-    ##   0.0156
-    ##   0.1961
+    ##  effect                                                           df1 df2
+    ##  Overall weed management                                            4 Inf
+    ##  Site-year (equal treatment weights)                                2 Inf
+    ##  Weed management × site-year                                        8 Inf
+    ##  Termination method (shared tactics)                                1 Inf
+    ##  Termination method × site-year                                     2 Inf
+    ##  Supplemental management (within termination systems)               3 Inf
+    ##  Supplemental management × site-year (within termination systems)   6 Inf
+    ##  F.ratio  Chisq p.value
+    ##    3.637 14.550  0.0057
+    ##   30.433 60.866  <.0001
+    ##    2.187 17.493  0.0254
+    ##    4.178  4.178  0.0409
+    ##    3.120  6.240  0.0442
+    ##    4.431 13.293  0.0040
+    ##    1.718 10.309  0.1122
 
 ``` r
 # Overall management effect within each site-year

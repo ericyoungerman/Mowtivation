@@ -34,7 +34,7 @@ Inter-row weed biomass analysis
 - [Compare raw and model-based
   means](#compare-raw-and-model-based-means)
 - [Figure](#figure)
-- [Export results](#export-results)
+- [Dispersion sensitivity analysis](#dispersion-sensitivity-analysis)
 
 # Research question and experimental design
 
@@ -53,9 +53,8 @@ replicated across blocks and site-years, but the treatment structure was
 not fully factorial because a tilled treatment without supplemental weed
 management was not included.
 
-Inter-row weed biomass represents the sum of inter-row and in-row weed
-biomass, standardized to kg/ha based on the entire sampled quadrat area.
-Each subplot contributes one observation.
+Inter-row weed biomass was standardized to kg/ha based on the entire
+sampled quadrat area. Each subplot contributes one observation.
 
 The primary analysis uses management as implemented. The original
 randomized layout was reused across three physically separate field
@@ -357,20 +356,6 @@ sum(!is.finite(interrow_dat$interrow_weed_biomass_kg_ha))
 ```
 
     ## [1] 0
-
-``` r
-# Verify that weed biomass components sum to total biomass
-zone_discrepancy <- with(
-  dat,
-  interrow_weed_biomass_kg_ha -
-    inrow_weed_biomass_kg_ha -
-    interrow_weed_biomass_kg_ha
-)
-
-max(abs(zone_discrepancy))
-```
-
-    ## [1] 1308.5
 
 # Explore response distribution
 
@@ -930,9 +915,9 @@ Given the numerical agreement between Models B1 and B3, residual
 diagnostics are presented for Model B3, while optimizer convergence and
 Hessian checks are conducted for both models.
 
-Both design-based random-effect variances approached zero. Asymptotic
-Wald inference should therefore be interpreted with caution given the
-limited number of main-plot replicates.
+The block-level random-effect variance approached zero, while the
+main-plot variance remained nonzero. Both random effects were retained
+to reflect the experimental design.
 
 ``` r
 # Simulate residuals
@@ -1994,7 +1979,7 @@ interrow_termination_interaction_test_b3 <- test(
 # 6. Supplemental management within rolled systems
 interrow_supplemental_contrasts_b3 <- contrast(
   interrow_means_b3,
-  method = interrow_contrast_weights[4:5],
+  method = interrow_contrast_weights[3:5],
   adjust = "none"
 )
 
@@ -2006,7 +1991,7 @@ interrow_supplemental_test_b3 <- test(
 # 7. Supplemental management × site-year
 interrow_supplemental_by_site_b3 <- contrast(
   interrow_means_interaction_b3,
-  method = interrow_contrast_weights[4:5],
+  method = interrow_contrast_weights[3:5],
   by = "site_year",
   adjust = "none"
 )
@@ -2036,37 +2021,37 @@ interrow_joint_tests_b3 <- bind_rows(
     as.data.frame(interrow_termination_test_b3),
   "Termination method × site-year" =
     as.data.frame(interrow_termination_interaction_test_b3),
-  "Supplemental management (rolled systems)" =
+  "Supplemental management (within termination systems)" =
     as.data.frame(interrow_supplemental_test_b3),
-  "Supplemental management × site-year (rolled systems)" =
+  "Supplemental management × site-year (within termination systems)" =
     as.data.frame(interrow_supplemental_interaction_test_b3),
   .id = "effect"
 )
 
 # Verify expected numerator degrees of freedom
 stopifnot(
-  all(interrow_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 2, 4))
+  all(interrow_joint_tests_b3$df1 == c(4, 2, 8, 1, 2, 3, 6))
 )
 
 interrow_joint_tests_b3
 ```
 
-    ##  effect                                               df1 df2 F.ratio  Chisq
-    ##  Overall weed management                                4 Inf  15.723 62.893
-    ##  Site-year (equal treatment weights)                    2 Inf   4.366  8.732
-    ##  Weed management × site-year                            8 Inf   2.878 23.027
-    ##  Termination method (shared tactics)                    1 Inf   0.110  0.110
-    ##  Termination method × site-year                         2 Inf   2.467  4.933
-    ##  Supplemental management (rolled systems)               2 Inf   7.559 15.118
-    ##  Supplemental management × site-year (rolled systems)   4 Inf   2.825 11.298
-    ##  p.value
-    ##   <.0001
-    ##   0.0127
-    ##   0.0033
-    ##   0.7403
-    ##   0.0849
-    ##   0.0005
-    ##   0.0234
+    ##  effect                                                           df1 df2
+    ##  Overall weed management                                            4 Inf
+    ##  Site-year (equal treatment weights)                                2 Inf
+    ##  Weed management × site-year                                        8 Inf
+    ##  Termination method (shared tactics)                                1 Inf
+    ##  Termination method × site-year                                     2 Inf
+    ##  Supplemental management (within termination systems)               3 Inf
+    ##  Supplemental management × site-year (within termination systems)   6 Inf
+    ##  F.ratio  Chisq p.value
+    ##   15.723 62.893  <.0001
+    ##    4.366  8.732  0.0127
+    ##    2.878 23.027  0.0033
+    ##    0.110  0.110  0.7403
+    ##    2.467  4.933  0.0849
+    ##   20.674 62.022  <.0001
+    ##    3.513 21.079  0.0018
 
 ``` r
 # Overall management effect within each site-year
@@ -2562,7 +2547,7 @@ interrow_fig <- ggplot(
 interrow_fig
 ```
 
-![](interrow_weed_biomass_analysis_files/figure-gfm/total-weed-biomass-figure-1.png)<!-- -->
+![](interrow_weed_biomass_analysis_files/figure-gfm/interrow-weed-biomass-figure-1.png)<!-- -->
 
 ``` r
 ggsave(
@@ -2575,7 +2560,94 @@ ggsave(
 )
 ```
 
-# Export results
+# Dispersion sensitivity analysis
+
+Residual diagnostics indicated remaining differences in variability
+among site-years and management treatments. A model allowing dispersion
+to vary additively with both factors was evaluated as a sensitivity
+analysis.
+
+``` r
+# Alternative dispersion structure
+interrow_model_disp_check <- update(
+  interrow_model_b1,
+  dispformula = ~ site_year + weed_management
+)
+```
+
+    ## Warning in finalizeTMB(TMBStruc, obj, fit, h, data.tmb.old): Model convergence
+    ## problem; false convergence (8). See vignette('troubleshooting'),
+    ## help('diagnose')
+
+``` r
+# Alternative optimizer
+interrow_model_disp_check_bfgs <- update(
+  interrow_model_disp_check,
+  control = glmmTMBControl(
+    optimizer = optim,
+    optArgs = list(method = "BFGS")
+  )
+)
+
+# Compare models
+AIC(
+  interrow_model_b1,
+  interrow_model_disp_check,
+  interrow_model_disp_check_bfgs
+)
+```
+
+    ##                                df      AIC
+    ## interrow_model_b1              21 607.8032
+    ## interrow_model_disp_check      25 597.1975
+    ## interrow_model_disp_check_bfgs 25 599.6081
+
+``` r
+interrow_model_disp_check$fit$convergence
+```
+
+    ## [1] 1
+
+``` r
+interrow_model_disp_check_bfgs$fit$convergence
+```
+
+    ## [1] 0
+
+``` r
+interrow_model_disp_check_bfgs$sdr$pdHess
+```
+
+    ## [1] TRUE
+
+``` r
+# Compare fixed-effect tests
+car::Anova(
+  interrow_model_disp_check_bfgs,
+  type = 3,
+  component = "cond"
+)
+```
+
+    ## Analysis of Deviance Table (Type III Wald chisquare tests)
+    ## 
+    ## Response: interrow_weed_biomass_kg_ha
+    ##                             Chisq Df Pr(>Chisq)    
+    ## (Intercept)               319.775  1  < 2.2e-16 ***
+    ## weed_management            53.279  4  7.451e-11 ***
+    ## site_year                  10.280  2   0.005858 ** 
+    ## weed_management:site_year  15.710  8   0.046719 *  
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+The expanded dispersion model improved AIC and grouped residual
+diagnostics, although optimizer results differed. Overall management,
+site-year, and interaction effects remained significant under both
+dispersion structures, but the interaction P-value was sensitive to
+dispersion specification.
+
+The original model with site-year-specific dispersion was provisionally
+retained pending statistical consultation.# Export results
 
 Model information, diagnostics, variance components, model fit,
 fixed-effect tests, pairwise comparisons and specific contrasts are
