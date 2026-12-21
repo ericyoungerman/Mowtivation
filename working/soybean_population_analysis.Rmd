@@ -1,0 +1,1070 @@
+---
+title: "Final soybean population analysis"
+output:
+  github_document:
+    toc: true
+---
+
+# Research question and experimental design
+
+How do cereal rye termination method and supplemental weed management
+affect final soybean population, and do these effects vary among site-years?
+
+The experiment was conducted as a split-plot randomized complete block
+design with three site-years and four blocks per site-year. Cereal rye
+termination method was assigned to main plots, and supplemental weed
+management was assigned to subplots.
+
+Each rolled main plot contained three subplots, and each tilled main plot
+contained two subplots. The five management treatments were equally
+replicated across blocks and site-years, but the treatment structure was
+not fully factorial because a tilled treatment without supplemental weed
+management was not included.
+
+Final soybean population was standardized to plants per hectare, with
+one observation per subplot.
+
+The primary analysis uses management as implemented. The original
+randomized layout was reused across three physically separate field
+areas, so independent randomization across site-years cannot be assumed.
+
+Two mixed-model parameterizations are evaluated:
+
+- **Model B1:** Weed management as a five-level fixed effect.
+- **Model B3:** Termination method and management tactic as separate
+  fixed effects.
+
+Both models retain interactions with site-year and random intercepts for
+blocks within site-years and main plots within blocks, regardless of the
+estimated variance components.
+
+Model B3 is provisionally designated as the primary analytical framework,
+pending confirmation from statistical consulting.
+
+# Setup
+
+```{r setup, message=FALSE}
+
+# Packages
+library(tidyverse)
+library(here)
+library(conflicted)
+library(WrensBookshelf)
+library(lmerTest)
+library(performance)
+library(multcomp)
+library(multcompView)
+library(emmeans)
+
+# Function preferences
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(dplyr::select)
+conflicts_prefer(lmerTest::lmer)
+
+# Consistent degrees-of-freedom method
+emm_options(lmer.df = "satterthwaite")
+
+# Treatment levels
+treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+
+# Site-year levels and labels
+experiment_labels <- c(
+  V_2023 = "2023 – Field V",
+  O2E_2024 = "2024 – Field O2 East",
+  O2W_2024 = "2024 – Field O2 West"
+)
+
+# Color palette
+palette_colors <- WB_brewer(
+  name = "WhatWellBuild",
+  n = 5,
+  type = "discrete"
+)
+
+treatment_colors <- setNames(
+  palette_colors,
+  treatment_levels
+)
+
+experiment_colors <- setNames(
+  palette_colors[c(1, 3, 5)],
+  names(experiment_labels)
+)
+
+# Display conventions
+theme_set(theme_classic(base_size = 16))
+options(scipen = 999)
+
+```
+
+# Import data
+
+```{r import-data}
+
+dat <- readRDS(
+  here("data", "processed", "combined_processed.rds")
+)
+
+glimpse(dat)
+
+```
+
+# Prepare data
+
+```{r prepare-data}
+
+pop_dat <- dat |>
+  select(
+    bean_population_plants_ha,
+    treatment,
+    site_year,
+    block,
+    plot,
+    id
+  ) |>
+  mutate(
+    treatment = factor(treatment, levels = treatment_levels),
+    termination_method = factor(str_sub(treatment, 1, 1)),
+    supplemental_weed_management = factor(str_sub(treatment, 2, 3)),
+    site_year = factor(site_year),
+    block = factor(block)
+  ) |>
+  rename(weed_management = treatment)
+
+glimpse(pop_dat)
+
+levels(pop_dat$weed_management)
+levels(pop_dat$termination_method)
+levels(pop_dat$supplemental_weed_management)
+
+```
+# Verify experimental design
+
+```{r verify-design}
+
+# Verify main-plot structure
+pop_dat |>
+  count(site_year, block, termination_method)
+
+# Verify treatment replication within blocks
+pop_dat |>
+  count(site_year, block, weed_management)
+
+# Verify treatment replication by site-year
+pop_dat |>
+  count(site_year, weed_management)
+
+# Verify termination method and management tactic combinations
+table(
+  pop_dat$termination_method,
+  pop_dat$supplemental_weed_management
+)
+
+# Check missing values
+colSums(is.na(pop_dat))
+
+# Check duplicate subplot IDs
+sum(duplicated(pop_dat$id))
+
+# Check range of population observations
+summary(pop_dat$bean_population_plants_ha)
+
+```
+
+# Fit models
+
+Both models retain the full design-based random-effects structure and
+interactions with site-year. Model B3 is expected to be rank deficient
+because the tilled treatment without supplemental weed management was
+not included.
+
+```{r fit-model}
+
+# Model B1: Five-level weed management factor
+pop_model_b1 <- lmer(
+  bean_population_plants_ha ~ weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  data = pop_dat,
+  REML = TRUE
+)
+
+# Model B3: Separate termination and management tactic factors
+pop_model_b3 <- lmer(
+  bean_population_plants_ha ~
+    termination_method * supplemental_weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  data = pop_dat,
+  REML = TRUE
+)
+
+summary(pop_model_b1)
+summary(pop_model_b3)
+
+```
+# Compare models
+
+```{r model-comparison}
+
+# Compare fitted values
+all.equal(
+  fitted(pop_model_b1),
+  fitted(pop_model_b3)
+)
+
+# Compare residuals
+all.equal(
+  residuals(pop_model_b1),
+  residuals(pop_model_b3)
+)
+
+# Compare variance components
+all.equal(
+  VarCorr(pop_model_b1),
+  VarCorr(pop_model_b3),
+  tolerance = 1e-5
+)
+
+# Check for singularity
+lme4::isSingular(pop_model_b1)
+lme4::isSingular(pop_model_b3)
+
+# Examine random effects
+VarCorr(pop_model_b1)
+VarCorr(pop_model_b3)
+
+```
+# Model information
+
+```{r model-information}
+
+pop_model_info <- tibble(
+  response = "Final soybean population",
+  units = "plants/ha",
+  approach = c("B1", "B3"),
+  model_type = "Linear mixed-effects model",
+  distribution = "Gaussian",
+  transformation = "None",
+  estimation = "REML",
+  formula = c(
+    paste(deparse(formula(pop_model_b1)), collapse = " "),
+    paste(deparse(formula(pop_model_b3)), collapse = " ")
+  ),
+  observations = c(
+    nobs(pop_model_b1),
+    nobs(pop_model_b3)
+  ),
+  site_years = n_distinct(pop_dat$site_year),
+  blocks = n_distinct(pop_dat$site_year, pop_dat$block),
+  main_plots = n_distinct(
+    pop_dat$site_year,
+    pop_dat$block,
+    pop_dat$termination_method
+  ),
+  df_method = "Satterthwaite",
+  status = c("Reference", "Provisional primary")
+)
+
+pop_model_info
+
+```
+
+# Model diagnostics
+
+Models B1 and B3 produce numerically equivalent fitted values and
+residuals. Residual diagnostics are therefore presented for Model B3,
+while convergence and singularity are assessed for both models.
+
+Both models estimated the block-level random-effect variance at zero.
+
+```{r model-diagnostics}
+
+# Residuals versus fitted values
+plot(pop_model_b3)
+
+# Normal Q-Q plot
+qqnorm(residuals(pop_model_b3))
+qqline(residuals(pop_model_b3), col = "red")
+
+# Numerical residual diagnostics
+pop_normality <- check_normality(pop_model_b3)
+pop_heteroscedasticity <- check_heteroscedasticity(pop_model_b3)
+pop_outliers <- check_outliers(pop_model_b3)
+
+pop_normality
+pop_heteroscedasticity
+pop_outliers
+
+# Diagnostic summary
+pop_diagnostics <- tibble(
+  approach = c("B1", "B3"),
+  converged = c(
+    as.logical(check_convergence(pop_model_b1)),
+    as.logical(check_convergence(pop_model_b3))
+  ),
+  singular = c(
+    lme4::isSingular(pop_model_b1),
+    lme4::isSingular(pop_model_b3)
+  ),
+  normality_p = as.numeric(pop_normality),
+  heteroscedasticity_p = as.numeric(pop_heteroscedasticity)
+)
+
+pop_diagnostics
+
+```
+## Investigate residual variance
+
+```{r residual-variance}
+
+pop_diag <- pop_dat |>
+  mutate(
+    fitted = fitted(pop_model_b3),
+    residual = residuals(pop_model_b3)
+  )
+
+# Residual SD by site-year
+pop_resid_site <- pop_diag |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    residual_sd = sd(residual),
+    .groups = "drop"
+  )
+
+# Residual SD by weed management
+pop_resid_treatment <- pop_diag |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    residual_sd = sd(residual),
+    .groups = "drop"
+  )
+
+# Display results
+pop_resid_site
+pop_resid_treatment
+
+```
+# Variance components and model fit
+
+Variance percentages describe the contribution of the random intercepts
+and residual variance, excluding fixed-effect variance.
+
+Marginal R² describes the proportion of variance explained by fixed
+effects, whereas conditional R² describes the proportion explained by
+fixed and random effects combined.
+
+```{r model-fit}
+
+# Variance components
+pop_var_b1 <- as.data.frame(VarCorr(pop_model_b1)) |>
+  mutate(variance_pct = vcov / sum(vcov) * 100)
+
+pop_var_b3 <- as.data.frame(VarCorr(pop_model_b3)) |>
+  mutate(variance_pct = vcov / sum(vcov) * 100)
+
+pop_var <- bind_rows(
+  B1 = pop_var_b1,
+  B3 = pop_var_b3,
+  .id = "approach"
+)
+
+pop_var
+
+# Marginal and conditional R-squared
+# Retain zero-valued random-effect variance estimates
+pop_r2_b1 <- r2_nakagawa(pop_model_b1, tolerance = 0)
+pop_r2_b3 <- r2_nakagawa(pop_model_b3, tolerance = 0)
+
+pop_fit <- tibble(
+  approach = c("B1", "B3"),
+  marginal_r2 = c(
+    pop_r2_b1$R2_marginal,
+    pop_r2_b3$R2_marginal
+  ),
+  conditional_r2 = c(
+    pop_r2_b1$R2_conditional,
+    pop_r2_b3$R2_conditional
+  )
+)
+
+pop_fit
+
+```
+# Fixed-effect tests (ANOVA)
+
+Type III fixed-effect tests are conducted using Satterthwaite's
+approximation for denominator degrees of freedom. Models B1 and B3
+evaluate different hypotheses within the same estimable treatment-mean
+space.
+
+```{r fixed-effect-tests}
+
+# Model B1
+pop_anova_b1 <- anova(
+  pop_model_b1,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column("effect")
+
+# Model B3
+pop_anova_b3 <- anova(
+  pop_model_b3,
+  type = 3,
+  ddf = "Satterthwaite"
+) |>
+  as.data.frame() |>
+  rownames_to_column("effect")
+
+# Combine ANOVA results
+pop_anova <- bind_rows(
+  B1 = pop_anova_b1,
+  B3 = pop_anova_b3,
+  .id = "approach"
+)
+
+pop_anova
+
+```
+# Estimated marginal means
+
+Overall treatment means are averaged equally across site-years.
+Only the five observed treatment combinations are retained from Model
+B3, and their order is aligned with Model B1.
+
+## Overall treatment means
+
+```{r treatment-means}
+
+# Model B1
+pop_means_b1 <- emmeans(
+  pop_model_b1,
+  ~ weed_management,
+  weights = "equal"
+)
+
+# Model B3
+pop_means_b3_all <- emmeans(
+  pop_model_b3,
+  ~ termination_method * supplemental_weed_management,
+  weights = "equal"
+)
+
+# Select and order observed treatments
+b3_grid <- as.data.frame(pop_means_b3_all)
+
+b3_treatments <- paste0(
+  b3_grid$termination_method,
+  b3_grid$supplemental_weed_management
+)
+
+pop_means_b3 <- pop_means_b3_all[
+  match(treatment_levels, b3_treatments)
+]
+
+pop_means_b1
+pop_means_b3
+
+```
+## Treatment means within site-years
+
+```{r treatment-means-by-site}
+
+# Model B1
+pop_means_interaction_b1 <- emmeans(
+  pop_model_b1,
+  ~ weed_management | site_year
+)
+
+# Model B3
+pop_means_interaction_b3_all <- emmeans(
+  pop_model_b3,
+  ~ termination_method * supplemental_weed_management | site_year
+)
+
+# Identify treatment and site-year combinations
+b1_grid <- as.data.frame(pop_means_interaction_b1)
+b3_interaction_grid <- as.data.frame(pop_means_interaction_b3_all)
+
+b1_keys <- paste(
+  b1_grid$site_year,
+  b1_grid$weed_management
+)
+
+b3_keys <- paste(
+  b3_interaction_grid$site_year,
+  paste0(
+    b3_interaction_grid$termination_method,
+    b3_interaction_grid$supplemental_weed_management
+  )
+)
+
+# Select and order observed treatment combinations
+pop_means_interaction_b3 <- pop_means_interaction_b3_all[
+  match(b1_keys, b3_keys)
+]
+
+pop_means_interaction_b1
+summary(pop_means_interaction_b3, by = "site_year")
+
+```
+## Overall site-year means
+
+Site-year means are calculated by weighting the five observed
+management treatments equally.
+
+```{r site-year-means}
+
+# Model B1
+pop_means_site_b1 <- emmeans(
+  pop_model_b1,
+  ~ site_year,
+  weights = "equal"
+)
+
+# Model B3
+pop_means_site_b3 <- contrast(
+  pop_means_interaction_b3,
+  method = list(
+    "Equal treatment weights" = rep(1/5, 5)
+  ),
+  by = "site_year"
+)
+
+pop_means_site_b1
+summary(pop_means_site_b3, infer = c(TRUE, FALSE))
+
+```
+## Termination method means
+
+Termination method means are calculated by equally weighting the two
+shared supplemental weed management categories (IM and IC), with
+site-years weighted equally.
+
+```{r termination-means}
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+pop_means_term_b3 <- contrast(
+  pop_means_b3,
+  method = list(
+    "Rolled" = c(0, 1/2, 1/2, 0, 0),
+    "Tilled" = c(0, 0, 0, 1/2, 1/2)
+  ),
+  adjust = "none"
+)
+
+confint(pop_means_term_b3)
+
+```
+## Supplemental weed management means
+
+Supplemental weed management means are presented within rolled systems,
+the only termination method containing all three management tactics.
+
+```{r supplemental-management-means}
+
+pop_means_supp_b3 <- emmeans(
+  pop_model_b3,
+  ~ supplemental_weed_management,
+  at = list(termination_method = "R"),
+  weights = "equal"
+)
+
+pop_means_supp_b3
+
+```
+# Pairwise comparisons
+
+Overall treatment comparisons are retained for descriptive and
+exploratory purposes. Site-year comparisons follow Fisher's LSD
+approach because the overall site-year effect was significant.
+
+```{r pairwise-comparisons}
+
+# Overall treatment comparisons
+pop_pairs_b1 <- pairs(
+  pop_means_b1,
+  adjust = "none"
+)
+
+pop_pairs_b3 <- pairs(
+  pop_means_b3,
+  adjust = "none"
+)
+
+# Overall site-year comparisons
+pop_pairs_site_b1 <- pairs(
+  pop_means_site_b1,
+  adjust = "none"
+)
+
+pop_pairs_site_b3 <- pairs(
+  pop_means_site_b3,
+  by = NULL,
+  adjust = "none"
+)
+
+# Display results
+pop_pairs_b1
+pop_pairs_b3
+
+pop_pairs_site_b1
+pop_pairs_site_b3
+
+```
+## Specific contrasts
+
+Termination methods are compared using both shared management tactics
+and all observed treatments. Within-system contrasts address the
+original hypotheses regarding supplemental weed management.
+
+```{r specific-contrasts}
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+pop_contrast_weights <- list(
+  "Tilled - Rolled (shared tactics)" = c(0, -1/2, -1/2, 1/2, 1/2),
+  "Tilled - Rolled (all treatments)" = c(-1/3, -1/3, -1/3, 1/2, 1/2),
+  "TIC - TIM" = c(0, 0, 0, -1, 1),
+  "RIM - RNO" = c(-1, 1, 0, 0, 0),
+  "RIC - RNO" = c(-1, 0, 1, 0, 0)
+)
+
+# Model B1
+pop_contrasts_b1 <- contrast(
+  pop_means_b1,
+  method = pop_contrast_weights,
+  adjust = "none"
+)
+
+# Model B3
+pop_contrasts_b3 <- contrast(
+  pop_means_b3,
+  method = pop_contrast_weights,
+  adjust = "none"
+)
+
+# Combine results with confidence intervals and hypothesis tests
+pop_contrasts <- bind_rows(
+  B1 = as.data.frame(
+    summary(pop_contrasts_b1, infer = c(TRUE, TRUE))
+  ),
+  B3 = as.data.frame(
+    summary(pop_contrasts_b3, infer = c(TRUE, TRUE))
+  ),
+  .id = "approach"
+)
+
+pop_contrasts
+
+```
+# Additional joint tests (Model B3)
+
+Joint tests evaluate explicitly defined hypotheses using the existing
+Model B3 estimated marginal means. Overall management compares the five
+observed treatment combinations with site-years weighted equally.
+
+The management-by-site-year joint test evaluates whether those treatment
+differences vary among site-years. The site-year joint test weights the
+five observed treatments equally. No models are refitted.
+
+```{r joint-tests}
+
+# Overall weed management: four independent treatment contrasts
+pop_management_contrasts_b3 <- contrast(
+  pop_means_b3,
+  method = "consec",
+  adjust = "none"
+)
+
+pop_management_test_b3 <- test(
+  pop_management_contrasts_b3,
+  joint = TRUE
+)
+
+# Overall site-year: equal treatment weights
+pop_site_contrasts_b3 <- contrast(
+  pop_means_site_b3,
+  method = "consec",
+  by = NULL
+)
+
+pop_site_test_b3 <- test(
+  pop_site_contrasts_b3,
+  joint = TRUE
+)
+
+# Overall weed management by site-year
+pop_management_by_site_b3 <- contrast(
+  pop_means_interaction_b3,
+  method = "consec",
+  by = "site_year",
+  adjust = "none"
+)
+
+pop_management_interaction_b3 <- contrast(
+  pop_management_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+pop_management_interaction_test_b3 <- test(
+  pop_management_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# Combine the three B3 joint tests
+pop_joint_tests_b3 <- bind_rows(
+  "Overall weed management" =
+    as.data.frame(pop_management_test_b3),
+  "Site-year (equal treatment weights)" =
+    as.data.frame(pop_site_test_b3),
+  "Overall management × site-year" =
+    as.data.frame(pop_management_interaction_test_b3),
+  .id = "effect"
+)
+
+# Verify expected numerator degrees of freedom
+stopifnot(all(pop_joint_tests_b3$df1 == c(4, 2, 8)))
+
+pop_joint_tests_b3
+
+```
+
+# Raw means
+
+Arithmetic means, standard deviations and descriptive standard errors
+are calculated from observed subplot data.
+
+```{r raw-means}
+
+# Overall site-year means
+pop_raw_site <- pop_dat |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_population_plants_ha),
+    sd = sd(bean_population_plants_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Overall treatment means
+pop_raw <- pop_dat |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_population_plants_ha),
+    sd = sd(bean_population_plants_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Treatment means within site-years
+pop_raw_interaction <- pop_dat |>
+  group_by(site_year, weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_population_plants_ha),
+    sd = sd(bean_population_plants_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Termination method means (shared tactics only)
+pop_raw_term <- pop_dat |>
+  filter(supplemental_weed_management %in% c("IM", "IC")) |>
+  group_by(termination_method) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_population_plants_ha),
+    sd = sd(bean_population_plants_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Supplemental management means within rolled systems
+pop_raw_supp <- pop_dat |>
+  filter(termination_method == "R") |>
+  group_by(supplemental_weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(bean_population_plants_ha),
+    sd = sd(bean_population_plants_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Display results
+pop_raw_site
+pop_raw
+pop_raw_interaction
+pop_raw_term
+pop_raw_supp
+
+```
+# Compact letter displays
+
+Letters are based on unadjusted model-based pairwise comparisons
+using Model B3 at alpha = 0.05.
+
+Shared letters indicate that no significant difference was detected,
+rather than statistical equivalence.
+
+Letters are assigned only to site-year means because the overall
+management and termination effects and their interactions were not
+significant.
+
+```{r compact-letter-displays}
+
+# Overall site-year
+pop_cld_site <- multcomp::cld(
+  pop_means_site_b3,
+  by = NULL,
+  adjust = "none",
+  Letters = letters,
+  reversed = TRUE
+) |>
+  as_tibble() |>
+  mutate(.group = str_trim(.group))
+
+pop_cld_site
+
+```
+# Compare raw and model-based means
+
+Observed arithmetic means and descriptive standard errors are presented
+alongside Model B3 estimated marginal means, model-based standard
+errors and 95% confidence intervals.
+
+Compact letter displays are presented for site-year only. Termination
+method means are restricted to shared management tactics. Supplemental
+weed management means are restricted to rolled systems.
+
+```{r combined-means}
+
+# Overall site-year means
+pop_site_year <- pop_raw_site |>
+  left_join(
+    as.data.frame(confint(pop_means_site_b3)),
+    by = "site_year"
+  ) |>
+  left_join(
+    pop_cld_site |>
+      select(site_year, .group),
+    by = "site_year"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = estimate,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL,
+    cld = .group
+  ) |>
+  mutate(cld = str_trim(cld))
+
+# Overall treatment means
+pop_management <- pop_raw |>
+  left_join(
+    as.data.frame(confint(pop_means_b3)) |>
+      mutate(
+        weed_management = factor(
+          paste0(
+            termination_method,
+            supplemental_weed_management
+          ),
+          levels = treatment_levels
+        )
+      ),
+    by = "weed_management"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = emmean,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+# Treatment means within site-years
+pop_interaction <- pop_raw_interaction |>
+  left_join(
+    as.data.frame(
+      confint(pop_means_interaction_b3, by = "site_year")
+    ) |>
+      mutate(
+        weed_management = factor(
+          paste0(
+            termination_method,
+            supplemental_weed_management
+          ),
+          levels = treatment_levels
+        )
+      ),
+    by = c("site_year", "weed_management")
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = emmean,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+# Termination method means (shared tactics)
+pop_termination <- pop_raw_term |>
+  mutate(
+    termination_method = recode(
+      as.character(termination_method),
+      R = "Rolled",
+      T = "Tilled"
+    )
+  ) |>
+  left_join(
+    as.data.frame(confint(pop_means_term_b3)),
+    by = c("termination_method" = "contrast")
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = estimate,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+# Supplemental management means within rolled systems
+pop_supplemental <- pop_raw_supp |>
+  left_join(
+    as.data.frame(confint(pop_means_supp_b3)),
+    by = "supplemental_weed_management"
+  ) |>
+  rename(
+    raw_mean = mean,
+    raw_sd = sd,
+    raw_se = se,
+    model_mean = emmean,
+    model_se = SE,
+    lower_ci = lower.CL,
+    upper_ci = upper.CL
+  )
+
+# Display results
+pop_site_year
+pop_management
+pop_interaction
+pop_termination
+pop_supplemental
+
+```
+# Figure
+
+Bars show observed arithmetic means ± descriptive SE across the five
+weed management treatments, pooled across site-years. Compact letter
+displays are omitted because the overall weed management effect was
+not significant.
+
+```{r population-figure}
+
+pop_fig <- ggplot(
+  pop_management,
+  aes(
+    x = weed_management,
+    y = raw_mean,
+    fill = weed_management
+  )
+) +
+  geom_col() +
+  geom_errorbar(
+    aes(
+      ymin = raw_mean - raw_se,
+      ymax = raw_mean + raw_se
+    ),
+    width = 0.2
+  ) +
+  scale_fill_manual(
+    values = treatment_colors,
+    guide = "none"
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = expansion(mult = c(0, 0.08))
+  ) +
+  labs(
+    x = "Weed management",
+    y = expression("Final soybean population (plants ha"^{-1}*")")
+  )
+
+pop_fig
+
+ggsave(
+  filename = here("working", "soybean_population.png"),
+  plot = pop_fig,
+  width = 7,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
+
+```
+# Export results
+
+Model information, diagnostics, variance components, model fit,
+fixed-effect tests, pairwise comparisons and specific contrasts
+are exported for both model parameterizations.
+
+Combined raw and model-based mean tables are presented using Model B3.
+
+```{r export-results}
+
+# Combine overall treatment comparisons
+pop_pairs_all <- bind_rows(
+  B1 = as.data.frame(pop_pairs_b1),
+  B3 = as.data.frame(pop_pairs_b3),
+  .id = "approach"
+)
+
+# Combine site-year comparisons
+pop_pairs_site_all <- bind_rows(
+  B1 = as.data.frame(pop_pairs_site_b1),
+  B3 = as.data.frame(pop_pairs_site_b3),
+  .id = "approach"
+)
+
+# Export results
+writexl::write_xlsx(
+  list(
+    "Model information" = pop_model_info,
+    "Diagnostics" = pop_diagnostics,
+    "Residual SD by site-year" = pop_resid_site,
+    "Residual SD by treatment" = pop_resid_treatment,
+    "Variance components" = pop_var,
+    "Model fit" = pop_fit,
+    "ANOVA" = pop_anova,
+    "Joint tests B3" = pop_joint_tests_b3,
+    "Site-year means" = pop_site_year,
+    "Management means" = pop_management,
+    "Interaction means" = pop_interaction,
+    "Termination means" = pop_termination,
+    "Supplemental means" = pop_supplemental,
+    "Treatment comparisons" = pop_pairs_all,
+    "Site-year comparisons" = pop_pairs_site_all,
+    "Specific contrasts" = pop_contrasts
+  ),
+  path = here("working", "soybean_population_results.xlsx")
+)
+
+```
