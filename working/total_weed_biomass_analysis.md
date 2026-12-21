@@ -123,7 +123,6 @@ experiment_colors <- setNames(
 
 # Display conventions
 theme_set(theme_classic(base_size = 16))
-options(scipen = 999)
 ```
 
 # Import data
@@ -370,7 +369,7 @@ zone_discrepancy <- with(
 max(abs(zone_discrepancy))
 ```
 
-    ## [1] 0.0000000000002273737
+    ## [1] 2.273737e-13
 
 # Explore response distribution
 
@@ -530,47 +529,31 @@ summary(total_model_b1_common)
     ## Random effects:
     ## 
     ## Conditional model:
-    ##  Groups                             Name        Variance     Std.Dev. 
-    ##  site_year:block                    (Intercept) 0.1874803774 0.4329900
-    ##  site_year:block:termination_method (Intercept) 0.0000001655 0.0004068
+    ##  Groups                             Name        Variance  Std.Dev. 
+    ##  site_year:block                    (Intercept) 1.875e-01 0.4329900
+    ##  site_year:block:termination_method (Intercept) 1.655e-07 0.0004068
     ## Number of obs: 60, groups:  
     ## site_year:block, 12; site_year:block:termination_method, 24
     ## 
     ## Dispersion parameter for tweedie family (): 6.38 
     ## 
     ## Conditional model:
-    ##                                   Estimate     Std. Error z value
-    ## (Intercept)                  4.85401647720  0.21600430810  22.472
-    ## weed_management1             0.57049424841  0.27392526073   2.083
-    ## weed_management2            -0.55843516174  0.30096535944  -1.855
-    ## weed_management3            -0.57870813796  0.31610397469  -1.831
-    ## weed_management4             0.94190940985  0.29273655580   3.218
-    ## site_year1                  -1.00569498095  0.28600644033  -3.516
-    ## site_year2                  -0.44822263194  0.29042390875  -1.543
-    ## weed_management1:site_year1  0.06656093538  0.41142282174   0.162
-    ## weed_management2:site_year1 -0.11275283678  0.47760140725  -0.236
-    ## weed_management3:site_year1 -0.93965291699  0.52301603344  -1.797
-    ## weed_management4:site_year1  0.16184459307  0.38734813669   0.418
-    ## weed_management1:site_year2  0.80599422523  0.35716726659   2.257
-    ## weed_management2:site_year2  0.32044644413  0.43936667867   0.729
-    ## weed_management3:site_year2  0.51494789936  0.44517832965   1.157
-    ## weed_management4:site_year2  0.00000003193  0.38914723882   0.000
-    ##                                         Pr(>|z|)    
-    ## (Intercept)                 < 0.0000000000000002 ***
-    ## weed_management1                        0.037282 *  
-    ## weed_management2                        0.063528 .  
-    ## weed_management3                        0.067137 .  
-    ## weed_management4                        0.001293 ** 
-    ## site_year1                              0.000438 ***
-    ## site_year2                              0.122748    
-    ## weed_management1:site_year1             0.871477    
-    ## weed_management2:site_year1             0.813369    
-    ## weed_management3:site_year1             0.072398 .  
-    ## weed_management4:site_year1             0.676073    
-    ## weed_management1:site_year2             0.024031 *  
-    ## weed_management2:site_year2             0.465795    
-    ## weed_management3:site_year2             0.247386    
-    ## weed_management4:site_year2             1.000000    
+    ##                               Estimate Std. Error z value Pr(>|z|)    
+    ## (Intercept)                  4.854e+00  2.160e-01  22.472  < 2e-16 ***
+    ## weed_management1             5.705e-01  2.739e-01   2.083 0.037282 *  
+    ## weed_management2            -5.584e-01  3.010e-01  -1.855 0.063528 .  
+    ## weed_management3            -5.787e-01  3.161e-01  -1.831 0.067137 .  
+    ## weed_management4             9.419e-01  2.927e-01   3.218 0.001293 ** 
+    ## site_year1                  -1.006e+00  2.860e-01  -3.516 0.000438 ***
+    ## site_year2                  -4.482e-01  2.904e-01  -1.543 0.122748    
+    ## weed_management1:site_year1  6.656e-02  4.114e-01   0.162 0.871477    
+    ## weed_management2:site_year1 -1.128e-01  4.776e-01  -0.236 0.813369    
+    ## weed_management3:site_year1 -9.397e-01  5.230e-01  -1.797 0.072398 .  
+    ## weed_management4:site_year1  1.618e-01  3.873e-01   0.418 0.676073    
+    ## weed_management1:site_year2  8.060e-01  3.572e-01   2.257 0.024031 *  
+    ## weed_management2:site_year2  3.204e-01  4.394e-01   0.729 0.465795    
+    ## weed_management3:site_year2  5.149e-01  4.452e-01   1.157 0.247386    
+    ## weed_management4:site_year2  3.193e-08  3.891e-01   0.000 1.000000    
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
@@ -591,53 +574,37 @@ summary(total_model_b1)
     ## Random effects:
     ## 
     ## Conditional model:
-    ##  Groups                             Name        Variance        Std.Dev.  
-    ##  site_year:block                    (Intercept) 0.0000000007411 0.00002722
-    ##  site_year:block:termination_method (Intercept) 0.0000000012176 0.00003489
+    ##  Groups                             Name        Variance  Std.Dev. 
+    ##  site_year:block                    (Intercept) 7.411e-10 2.722e-05
+    ##  site_year:block:termination_method (Intercept) 1.218e-09 3.489e-05
     ## Number of obs: 60, groups:  
     ## site_year:block, 12; site_year:block:termination_method, 24
     ## 
     ## Conditional model:
-    ##                             Estimate Std. Error z value             Pr(>|z|)
-    ## (Intercept)                   4.9475     0.1647  30.046 < 0.0000000000000002
-    ## weed_management1              0.6605     0.2944   2.244             0.024860
-    ## weed_management2             -0.5428     0.3405  -1.594             0.110894
-    ## weed_management3             -0.5649     0.3547  -1.592             0.111295
-    ## weed_management4              0.7989     0.2996   2.667             0.007659
-    ## site_year1                   -1.0013     0.2623  -3.817             0.000135
-    ## site_year2                   -0.3624     0.2510  -1.444             0.148730
-    ## weed_management1:site_year1   0.1510     0.4749   0.318             0.750472
-    ## weed_management2:site_year1  -0.2160     0.5525  -0.391             0.695845
-    ## weed_management3:site_year1  -1.0251     0.5931  -1.728             0.083904
-    ## weed_management4:site_year1   0.1442     0.4746   0.304             0.761298
-    ## weed_management1:site_year2   0.7815     0.4383   1.783             0.074537
-    ## weed_management2:site_year2   0.4325     0.5069   0.853             0.393572
-    ## weed_management3:site_year2   0.6330     0.5118   1.237             0.216166
-    ## weed_management4:site_year2  -0.1110     0.4589  -0.242             0.808902
-    ##                                
-    ## (Intercept)                 ***
-    ## weed_management1            *  
-    ## weed_management2               
-    ## weed_management3               
-    ## weed_management4            ** 
-    ## site_year1                  ***
-    ## site_year2                     
-    ## weed_management1:site_year1    
-    ## weed_management2:site_year1    
-    ## weed_management3:site_year1 .  
-    ## weed_management4:site_year1    
-    ## weed_management1:site_year2 .  
-    ## weed_management2:site_year2    
-    ## weed_management3:site_year2    
-    ## weed_management4:site_year2    
+    ##                             Estimate Std. Error z value Pr(>|z|)    
+    ## (Intercept)                   4.9475     0.1647  30.046  < 2e-16 ***
+    ## weed_management1              0.6605     0.2944   2.244 0.024860 *  
+    ## weed_management2             -0.5428     0.3405  -1.594 0.110894    
+    ## weed_management3             -0.5649     0.3547  -1.592 0.111295    
+    ## weed_management4              0.7989     0.2996   2.667 0.007659 ** 
+    ## site_year1                   -1.0013     0.2623  -3.817 0.000135 ***
+    ## site_year2                   -0.3624     0.2510  -1.444 0.148730    
+    ## weed_management1:site_year1   0.1510     0.4749   0.318 0.750472    
+    ## weed_management2:site_year1  -0.2160     0.5525  -0.391 0.695845    
+    ## weed_management3:site_year1  -1.0251     0.5931  -1.728 0.083904 .  
+    ## weed_management4:site_year1   0.1442     0.4746   0.304 0.761298    
+    ## weed_management1:site_year2   0.7815     0.4383   1.783 0.074537 .  
+    ## weed_management2:site_year2   0.4325     0.5069   0.853 0.393572    
+    ## weed_management3:site_year2   0.6330     0.5118   1.237 0.216166    
+    ## weed_management4:site_year2  -0.1110     0.4589  -0.242 0.808902    
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
     ## 
     ## Dispersion model:
-    ##             Estimate Std. Error z value      Pr(>|z|)    
-    ## (Intercept)   1.3501     0.2275   5.935 0.00000000293 ***
-    ## site_year1    0.5819     0.2226   2.615       0.00894 ** 
-    ## site_year2    0.5857     0.2155   2.719       0.00656 ** 
+    ##             Estimate Std. Error z value Pr(>|z|)    
+    ## (Intercept)   1.3501     0.2275   5.935 2.93e-09 ***
+    ## site_year1    0.5819     0.2226   2.615  0.00894 ** 
+    ## site_year2    0.5857     0.2155   2.719  0.00656 ** 
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
@@ -658,9 +625,9 @@ summary(total_model_b3)
     ## Random effects:
     ## 
     ## Conditional model:
-    ##  Groups                             Name        Variance        Std.Dev.  
-    ##  site_year:block                    (Intercept) 0.0000000016674 0.00004083
-    ##  site_year:block:termination_method (Intercept) 0.0000000009682 0.00003112
+    ##  Groups                             Name        Variance  Std.Dev. 
+    ##  site_year:block                    (Intercept) 1.667e-09 4.083e-05
+    ##  site_year:block:termination_method (Intercept) 9.682e-10 3.112e-05
     ## Number of obs: 60, groups:  
     ## site_year:block, 12; site_year:block:termination_method, 24
     ## 
@@ -703,52 +670,33 @@ summary(total_model_b3)
     ## termination_method1:supplemental_weed_management2:site_year1         NA      NA
     ## termination_method1:supplemental_weed_management1:site_year2    0.58298   1.566
     ## termination_method1:supplemental_weed_management2:site_year2         NA      NA
-    ##                                                                          Pr(>|z|)
-    ## (Intercept)                                                  < 0.0000000000000002
-    ## termination_method1                                                      0.007573
-    ## supplemental_weed_management1                                            0.000844
-    ## supplemental_weed_management2                                            0.201681
-    ## site_year1                                                               0.002839
-    ## site_year2                                                               0.959382
-    ## termination_method1:supplemental_weed_management1                        0.137906
-    ## termination_method1:supplemental_weed_management2                              NA
-    ## termination_method1:site_year1                                           0.656241
-    ## termination_method1:site_year2                                           0.471374
-    ## supplemental_weed_management1:site_year1                                 0.748920
-    ## supplemental_weed_management2:site_year1                                 0.771065
-    ## supplemental_weed_management1:site_year2                                 0.055257
-    ## supplemental_weed_management2:site_year2                                 0.685315
-    ## termination_method1:supplemental_weed_management1:site_year1             0.182387
-    ## termination_method1:supplemental_weed_management2:site_year1                   NA
-    ## termination_method1:supplemental_weed_management1:site_year2             0.117401
-    ## termination_method1:supplemental_weed_management2:site_year2                   NA
-    ##                                                                 
-    ## (Intercept)                                                  ***
-    ## termination_method1                                          ** 
-    ## supplemental_weed_management1                                ***
-    ## supplemental_weed_management2                                   
-    ## site_year1                                                   ** 
-    ## site_year2                                                      
-    ## termination_method1:supplemental_weed_management1               
-    ## termination_method1:supplemental_weed_management2               
-    ## termination_method1:site_year1                                  
-    ## termination_method1:site_year2                                  
-    ## supplemental_weed_management1:site_year1                        
-    ## supplemental_weed_management2:site_year1                        
-    ## supplemental_weed_management1:site_year2                     .  
-    ## supplemental_weed_management2:site_year2                        
-    ## termination_method1:supplemental_weed_management1:site_year1    
-    ## termination_method1:supplemental_weed_management2:site_year1    
-    ## termination_method1:supplemental_weed_management1:site_year2    
-    ## termination_method1:supplemental_weed_management2:site_year2    
+    ##                                                              Pr(>|z|)    
+    ## (Intercept)                                                   < 2e-16 ***
+    ## termination_method1                                          0.007573 ** 
+    ## supplemental_weed_management1                                0.000844 ***
+    ## supplemental_weed_management2                                0.201681    
+    ## site_year1                                                   0.002839 ** 
+    ## site_year2                                                   0.959382    
+    ## termination_method1:supplemental_weed_management1            0.137906    
+    ## termination_method1:supplemental_weed_management2                  NA    
+    ## termination_method1:site_year1                               0.656241    
+    ## termination_method1:site_year2                               0.471374    
+    ## supplemental_weed_management1:site_year1                     0.748920    
+    ## supplemental_weed_management2:site_year1                     0.771065    
+    ## supplemental_weed_management1:site_year2                     0.055257 .  
+    ## supplemental_weed_management2:site_year2                     0.685315    
+    ## termination_method1:supplemental_weed_management1:site_year1 0.182387    
+    ## termination_method1:supplemental_weed_management2:site_year1       NA    
+    ## termination_method1:supplemental_weed_management1:site_year2 0.117401    
+    ## termination_method1:supplemental_weed_management2:site_year2       NA    
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
     ## 
     ## Dispersion model:
-    ##             Estimate Std. Error z value      Pr(>|z|)    
-    ## (Intercept)   1.3501     0.2275   5.935 0.00000000293 ***
-    ## site_year1    0.5819     0.2226   2.615       0.00894 ** 
-    ## site_year2    0.5857     0.2155   2.719       0.00656 ** 
+    ##             Estimate Std. Error z value Pr(>|z|)    
+    ## (Intercept)   1.3501     0.2275   5.935 2.93e-09 ***
+    ## site_year1    0.5819     0.2226   2.615  0.00894 ** 
+    ## site_year2    0.5857     0.2155   2.719  0.00656 ** 
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
@@ -888,9 +836,9 @@ VarCorr(total_model_b1)
 
     ## 
     ## Conditional model:
-    ##  Groups                             Name        Std.Dev.   
-    ##  site_year:block                    (Intercept) 0.000027223
-    ##  site_year:block:termination_method (Intercept) 0.000034894
+    ##  Groups                             Name        Std.Dev.  
+    ##  site_year:block                    (Intercept) 2.7223e-05
+    ##  site_year:block:termination_method (Intercept) 3.4894e-05
 
 ``` r
 VarCorr(total_model_b3)
@@ -898,9 +846,9 @@ VarCorr(total_model_b3)
 
     ## 
     ## Conditional model:
-    ##  Groups                             Name        Std.Dev.   
-    ##  site_year:block                    (Intercept) 0.000040833
-    ##  site_year:block:termination_method (Intercept) 0.000031115
+    ##  Groups                             Name        Std.Dev.  
+    ##  site_year:block                    (Intercept) 4.0833e-05
+    ##  site_year:block:termination_method (Intercept) 3.1115e-05
 
 ``` r
 # Compare Tweedie power parameters
@@ -981,6 +929,10 @@ Given the numerical agreement between Models B1 and B3, residual
 diagnostics are presented for Model B3, while optimizer convergence and
 Hessian checks are conducted for both models.
 
+Both design-based random-effect variances approached zero. Asymptotic
+Wald inference should therefore be interpreted with caution given the
+limited number of main-plot replicates.
+
 ``` r
 # Simulate residuals
 total_resid <- DHARMa::simulateResiduals(
@@ -1048,7 +1000,18 @@ total_diagnostics <- tibble(
 
 total_diagnostics <- total_diagnostics |>
   mutate(residual_diagnostics_from = "B3")
+
+total_diagnostics
 ```
+
+    ## # A tibble: 2 × 9
+    ##   approach converged positive_definite_hess…¹ singular uniformity_p dispersion_p
+    ##   <chr>    <lgl>     <lgl>                    <lgl>           <dbl>        <dbl>
+    ## 1 B1       TRUE      TRUE                     TRUE            0.975        0.314
+    ## 2 B3       TRUE      TRUE                     TRUE            0.975        0.314
+    ## # ℹ abbreviated name: ¹​positive_definite_hessian
+    ## # ℹ 3 more variables: zero_inflation_p <dbl>, outlier_p <dbl>,
+    ## #   residual_diagnostics_from <chr>
 
 ## Investigate residual patterns
 

@@ -95,7 +95,7 @@ experiment_colors <- setNames(
 
 # Display conventions
 theme_set(theme_classic(base_size = 16))
-options(scipen = 999)
+
 
 ```
 # Import data
@@ -411,6 +411,10 @@ Given the numerical agreement between Models B1 and B3,
 residual diagnostics are presented for Model B3, while optimizer
 convergence and Hessian checks are conducted for both models.
 
+Both design-based random-effect variances approached zero.
+Asymptotic Wald inference should therefore be interpreted with
+caution given the limited number of main-plot replicates.
+
 ```{r model-diagnostics}
 
 # Simulate residuals
@@ -453,6 +457,7 @@ total_diagnostics <- tibble(
 total_diagnostics <- total_diagnostics |>
   mutate(residual_diagnostics_from = "B3")
 
+total_diagnostics
 ```
 ## Investigate residual patterns
 
