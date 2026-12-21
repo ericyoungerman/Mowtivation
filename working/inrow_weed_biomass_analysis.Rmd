@@ -1,0 +1,1746 @@
+---
+title: "In-row weed biomass analysis"
+output:
+  github_document:
+    toc: true
+---
+
+# Research question and experimental design
+
+How do cereal rye termination method and supplemental weed
+management affect In-row weed biomass, and do these effects vary
+among site-years?
+
+The experiment was conducted as a split-plot randomized complete
+block design with three site-years and four blocks per site-year.
+Cereal rye termination method was assigned to main plots, and
+supplemental weed management was assigned to subplots.
+
+Each rolled main plot contained three subplots, and each tilled
+main plot contained two subplots. The five management treatments
+were equally replicated across blocks and site-years, but the
+treatment structure was not fully factorial because a tilled
+treatment without supplemental weed management was not included.
+
+In-row weed biomass was standardized to kg/ha based on
+the entire sampled quadrat area. Each subplot contributes
+one observation.
+
+The dataset contains zero biomass observations, including
+one treatment-by-site-year combination for which all four
+observations are zero.
+
+Alternative analytical approaches are evaluated to determine
+whether reliable inference is possible. All original observations
+are retained for descriptive summaries regardless of the
+analytical approach selected.
+
+The primary analysis uses management as implemented. The original
+randomized layout was reused across three physically separate field
+areas, so independent randomization across site-years cannot be
+assumed.
+
+Two mixed-model parameterizations are evaluated:
+
+- **Model B1:** Weed management as a five-level fixed effect.
+- **Model B3:** Termination method and management tactic as separate
+  fixed effects.
+
+Both models retain interactions with site-year and random intercepts
+for blocks within site-years and main plots within blocks, regardless
+of the estimated variance components.
+
+
+
+# Setup
+
+```{r setup, message=FALSE}
+
+# Packages
+library(tidyverse)
+library(here)
+library(conflicted)
+library(WrensBookshelf)
+library(glmmTMB)
+library(DHARMa)
+library(car)
+library(performance)
+library(multcomp)
+library(multcompView)
+library(emmeans)
+
+# Function preferences
+conflicts_prefer(dplyr::filter)
+conflicts_prefer(dplyr::select)
+conflicts_prefer(dplyr::recode)
+
+# Treatment levels
+treatment_levels <- c("RNO", "RIM", "RIC", "TIM", "TIC")
+
+# Site-year levels and labels
+experiment_labels <- c(
+  V_2023 = "2023 – Field V",
+  O2E_2024 = "2024 – Field O2 East",
+  O2W_2024 = "2024 – Field O2 West"
+)
+
+# Color palette
+palette_colors <- WB_brewer(
+  name = "WhatWellBuild",
+  n = 5,
+  type = "discrete"
+)
+
+treatment_colors <- setNames(
+  palette_colors,
+  treatment_levels
+)
+
+experiment_colors <- setNames(
+  palette_colors[c(1, 3, 5)],
+  names(experiment_labels)
+)
+
+# Display conventions
+theme_set(theme_classic(base_size = 16))
+
+
+```
+# Import data
+
+```{r import-data}
+
+dat <- readRDS(
+  here("data", "processed", "combined_processed.rds")
+)
+
+glimpse(dat)
+
+```
+
+# Prepare data
+
+```{r prepare-data}
+
+inrow_dat <- dat |>
+  select(
+    inrow_weed_biomass_kg_ha,
+    treatment,
+    site_year,
+    block,
+    plot,
+    id
+  ) |>
+  mutate(
+    treatment = factor(treatment, levels = treatment_levels),
+    termination_method = factor(str_sub(treatment, 1, 1)),
+    supplemental_weed_management = factor(str_sub(treatment, 2, 3)),
+    site_year = factor(site_year),
+    block = factor(block)
+  ) |>
+  rename(weed_management = treatment)
+
+glimpse(inrow_dat)
+
+levels(inrow_dat$weed_management)
+levels(inrow_dat$termination_method)
+levels(inrow_dat$supplemental_weed_management)
+
+```
+# Verify experimental design
+
+```{r verify-design}
+
+# Verify main-plot structure
+inrow_dat |>
+  count(site_year, block, termination_method)
+
+# Verify treatment replication within blocks
+inrow_dat |>
+  count(site_year, block, weed_management)
+
+# Verify treatment replication by site-year
+inrow_dat |>
+  count(site_year, weed_management)
+
+# Verify termination method and management tactic combinations
+table(
+  inrow_dat$termination_method,
+  inrow_dat$supplemental_weed_management
+)
+
+# Check missing values
+colSums(is.na(inrow_dat))
+
+# Check duplicate subplot IDs
+sum(duplicated(inrow_dat$id))
+
+# Check range of In-row weed biomass observations
+summary(inrow_dat$inrow_weed_biomass_kg_ha)
+
+# Check for negative and non-finite values
+sum(inrow_dat$inrow_weed_biomass_kg_ha < 0)
+sum(!is.finite(inrow_dat$inrow_weed_biomass_kg_ha))
+
+
+```
+# Explore response distribution
+
+```{r explore-distribution}
+
+# Zero observations and variability by site-year
+inrow_distribution_site <- inrow_dat |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    n_zeros = sum(inrow_weed_biomass_kg_ha == 0),
+    percent_zeros = 100 * n_zeros / n,
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    .groups = "drop"
+  )
+
+# Zero observations within treatment and site-year
+inrow_distribution_treatment <- inrow_dat |>
+  group_by(site_year, weed_management) |>
+  summarise(
+    n = n(),
+    n_zeros = sum(inrow_weed_biomass_kg_ha == 0),
+    all_zero = all(inrow_weed_biomass_kg_ha == 0),
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    .groups = "drop"
+  )
+
+inrow_distribution_site
+inrow_distribution_treatment
+
+# Identify entirely zero treatment-by-site-year combinations
+inrow_distribution_treatment |>
+  filter(all_zero)
+
+```
+
+
+# Fit models using all observations
+
+Tweedie mixed-effects models with common and site-year-specific
+dispersion are initially evaluated using all 60 observed values.
+
+Particular attention is given to the reliability of estimates
+and standard errors for treatment-by-site-year combinations
+containing few or no positive observations.
+
+```{r fit-full-models}
+
+# Sum contrasts
+contrasts(inrow_dat$weed_management) <- contr.sum(5)
+contrasts(inrow_dat$site_year) <- contr.sum(3)
+
+# Model B1: Common dispersion
+inrow_model_full_common <- glmmTMB(
+  inrow_weed_biomass_kg_ha ~ weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  family = tweedie(link = "log"),
+  dispformula = ~ 1,
+  data = inrow_dat
+)
+
+# Model B1: Site-year-specific dispersion
+inrow_model_full_disp <- glmmTMB(
+  inrow_weed_biomass_kg_ha ~ weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  family = tweedie(link = "log"),
+  dispformula = ~ site_year,
+  data = inrow_dat
+)
+
+summary(inrow_model_full_common)
+summary(inrow_model_full_disp)
+
+```
+# Assess full-data model stability
+
+```{r assess-full-models}
+
+# Optimizer convergence
+inrow_model_full_common$fit$convergence
+inrow_model_full_disp$fit$convergence
+
+# Positive-definite Hessian
+inrow_model_full_common$sdr$pdHess
+inrow_model_full_disp$sdr$pdHess
+
+# Optimizer messages
+inrow_model_full_common$fit$message
+inrow_model_full_disp$fit$message
+
+# Estimated marginal means on the link scale
+inrow_means_full_common <- emmeans(
+  inrow_model_full_common,
+  ~ weed_management | site_year,
+  component = "cond"
+)
+
+inrow_means_full_disp <- emmeans(
+  inrow_model_full_disp,
+  ~ weed_management | site_year,
+  component = "cond"
+)
+
+summary(inrow_means_full_common, type = "link")
+summary(inrow_means_full_disp, type = "link")
+
+```
+Both full-data models satisfied optimizer convergence and
+Hessian checks. However, the all-zero RNO treatment in O2 East
+produced extreme log-scale estimates and standard errors,
+indicating unstable inference for hypotheses involving
+this treatment-by-site-year combination.
+
+Consequently, the full-data factorial models were not
+retained for conventional Wald-based inference.
+
+# Two-site-year sensitivity analysis
+
+An alternative analysis excludes O2 East, which contains an
+entirely zero treatment-by-site-year combination. This retains
+the complete treatment structure within the remaining two
+site-years without modifying observed biomass values.
+
+Because site-year exclusion is motivated by the observed
+response distribution, inference is exploratory and restricted
+to Field V in 2023 and Field O2 West in 2024.
+
+```{r prepare-reduced-data}
+
+# Restrict the dataset to two site-years
+inrow_dat_reduced <- inrow_dat |>
+  filter(site_year != "O2E_2024") |>
+  droplevels()
+
+# Verify remaining observations
+inrow_dat_reduced |>
+  count(site_year, weed_management)
+
+# Verify design
+inrow_dat_reduced |>
+  count(site_year, block, termination_method)
+
+nrow(inrow_dat_reduced)
+
+# Reset sum contrasts
+contrasts(inrow_dat_reduced$weed_management) <- contr.sum(5)
+contrasts(inrow_dat_reduced$site_year) <- contr.sum(2)
+
+```
+
+## Fit reduced-data models
+
+```{r fit-reduced-models}
+
+# Model B1: Common dispersion
+inrow_model_reduced_common <- glmmTMB(
+  inrow_weed_biomass_kg_ha ~ weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  family = tweedie(link = "log"),
+  dispformula = ~ 1,
+  data = inrow_dat_reduced
+)
+
+# Model B1: Site-year-specific dispersion
+inrow_model_reduced_disp <- glmmTMB(
+  inrow_weed_biomass_kg_ha ~ weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  family = tweedie(link = "log"),
+  dispformula = ~ site_year,
+  data = inrow_dat_reduced
+)
+
+summary(inrow_model_reduced_common)
+summary(inrow_model_reduced_disp)
+
+# Check convergence
+inrow_model_reduced_common$fit$convergence
+inrow_model_reduced_disp$fit$convergence
+
+# Check Hessian
+inrow_model_reduced_common$sdr$pdHess
+inrow_model_reduced_disp$sdr$pdHess
+
+# Compare dispersion structures
+AIC(
+  inrow_model_reduced_common,
+  inrow_model_reduced_disp
+)
+
+```
+## Reduced-data model diagnostics
+
+```{r reduced-model-diagnostics}
+
+# Likelihood ratio test for dispersion structure
+anova(
+  inrow_model_reduced_common,
+  inrow_model_reduced_disp
+)
+
+# Simulate residuals
+inrow_resid_reduced_common <- DHARMa::simulateResiduals(
+  inrow_model_reduced_common,
+  n = 1000,
+  seed = 123
+)
+
+inrow_resid_reduced_disp <- DHARMa::simulateResiduals(
+  inrow_model_reduced_disp,
+  n = 1000,
+  seed = 123
+)
+
+# Standard diagnostic plots
+plot(inrow_resid_reduced_common)
+plot(inrow_resid_reduced_disp)
+
+# Zero-inflation tests
+DHARMa::testZeroInflation(inrow_resid_reduced_common)
+DHARMa::testZeroInflation(inrow_resid_reduced_disp)
+
+# Residuals by site-year
+DHARMa::plotResiduals(
+  inrow_resid_reduced_common,
+  form = inrow_dat_reduced$site_year
+)
+
+DHARMa::plotResiduals(
+  inrow_resid_reduced_disp,
+  form = inrow_dat_reduced$site_year
+)
+
+# Residuals by weed management
+DHARMa::plotResiduals(
+  inrow_resid_reduced_common,
+  form = inrow_dat_reduced$weed_management
+)
+
+DHARMa::plotResiduals(
+  inrow_resid_reduced_disp,
+  form = inrow_dat_reduced$weed_management
+)
+
+```
+
+## Assess reduced-data estimates
+
+```{r assess-reduced-models}
+
+# Estimated marginal means on the link scale
+inrow_means_reduced_common <- emmeans(
+  inrow_model_reduced_common,
+  ~ weed_management | site_year
+)
+
+inrow_means_reduced_disp <- emmeans(
+  inrow_model_reduced_disp,
+  ~ weed_management | site_year
+)
+
+summary(inrow_means_reduced_common, type = "link")
+summary(inrow_means_reduced_disp, type = "link")
+
+```
+
+## Reduced-data B1 and B3 parameterizations
+
+```{r reduced-parameterizations}
+
+# Retain site-year-specific dispersion for Model B1
+inrow_model_b1 <- inrow_model_reduced_disp
+
+# Sum contrasts for Model B3
+contrasts(inrow_dat_reduced$termination_method) <- contr.sum(2)
+
+contrasts(
+  inrow_dat_reduced$supplemental_weed_management
+) <- contr.sum(3)
+
+# Model B3
+inrow_model_b3 <- glmmTMB(
+  inrow_weed_biomass_kg_ha ~
+    termination_method * supplemental_weed_management * site_year +
+    (1 | site_year:block) +
+    (1 | site_year:block:termination_method),
+  family = tweedie(link = "log"),
+  dispformula = ~ site_year,
+  data = inrow_dat_reduced,
+  control = glmmTMBControl(rank_check = "adjust")
+)
+
+# Model comparison
+AIC(inrow_model_b1, inrow_model_b3)
+
+all.equal(
+  fitted(inrow_model_b1),
+  fitted(inrow_model_b3),
+  tolerance = 1e-4
+)
+
+all.equal(
+  residuals(inrow_model_b1, type = "pearson"),
+  residuals(inrow_model_b3, type = "pearson"),
+  tolerance = 1e-4
+)
+
+# Convergence and Hessian
+inrow_model_b3$fit$convergence
+inrow_model_b3$sdr$pdHess
+
+# Random effects
+VarCorr(inrow_model_b1)
+VarCorr(inrow_model_b3)
+
+```
+# Small-positive-value sensitivity analysis
+
+A sensitivity analysis evaluates the influence of substituting
+small, varying positive values for the four zero observations
+in the O2 East RNO treatment.
+
+Two magnitudes of substitution are evaluated relative to the
+smallest observed positive biomass value. These artificial
+values are used only to assess model sensitivity and are not
+included in observed biomass summaries.
+
+```{r zero-sensitivity}
+
+# Identify the four observations
+zero_index <- which(
+  inrow_dat$site_year == "O2E_2024" &
+    inrow_dat$weed_management == "RNO" &
+    inrow_dat$inrow_weed_biomass_kg_ha == 0
+)
+
+stopifnot(length(zero_index) == 4)
+
+# Smallest observed positive biomass
+min_positive <- min(
+  inrow_dat$inrow_weed_biomass_kg_ha[
+    inrow_dat$inrow_weed_biomass_kg_ha > 0
+  ]
+)
+
+# Generate reproducible variation among substituted values
+set.seed(123)
+
+zero_multipliers <- runif(4, min = 0.5, max = 1.5)
+
+# Create separate sensitivity datasets
+inrow_dat_sens_small <- inrow_dat
+inrow_dat_sens_large <- inrow_dat
+
+# Substitute values around 1% of the smallest positive value
+inrow_dat_sens_small$inrow_weed_biomass_kg_ha[zero_index] <-
+  min_positive * 0.01 * zero_multipliers
+
+# Substitute values around 10% of the smallest positive value
+inrow_dat_sens_large$inrow_weed_biomass_kg_ha[zero_index] <-
+  min_positive * 0.10 * zero_multipliers
+
+# Document substituted values
+inrow_substituted_values <- tibble(
+  id = inrow_dat$id[zero_index],
+  original = inrow_dat$inrow_weed_biomass_kg_ha[zero_index],
+  small = inrow_dat_sens_small$inrow_weed_biomass_kg_ha[zero_index],
+  large = inrow_dat_sens_large$inrow_weed_biomass_kg_ha[zero_index]
+)
+
+inrow_substituted_values
+
+```
+## Fit sensitivity models
+
+```{r fit-sensitivity-models}
+
+# Smaller substituted values
+inrow_model_sens_small <- update(
+  inrow_model_full_disp,
+  data = inrow_dat_sens_small
+)
+
+# Larger substituted values
+inrow_model_sens_large <- update(
+  inrow_model_full_disp,
+  data = inrow_dat_sens_large
+)
+
+# Convergence
+inrow_model_sens_small$fit$convergence
+inrow_model_sens_large$fit$convergence
+
+# Hessian
+inrow_model_sens_small$sdr$pdHess
+inrow_model_sens_large$sdr$pdHess
+
+# Estimated means on the log-link scale
+emmeans(
+  inrow_model_sens_small,
+  ~ weed_management | site_year
+)
+
+emmeans(
+  inrow_model_sens_large,
+  ~ weed_management | site_year
+)
+
+```
+Both perturbation models converged successfully and produced
+finite standard errors. Estimates for treatment-by-site-year
+combinations unaffected by substitution were generally similar
+between the two models.
+
+However, the estimated mean of the O2 East RNO treatment and
+ratios involving this treatment were sensitive to the
+magnitude of the substituted values. Consequently, neither
+perturbation model was retained for primary inference.
+
+
+# Model information
+
+```{r model-information}
+
+inrow_model_info <- tibble(
+  response = "In-row weed biomass",
+  units = "kg/ha",
+  approach = c("B1", "B3"),
+  model_type = "Generalized linear mixed-effects model",
+  distribution = "Tweedie",
+  link = "Log",
+  transformation = "None",
+  estimation = "Maximum likelihood",
+  dispersion = "Site-year specific",
+  tweedie_power = c(
+    glmmTMB::family_params(inrow_model_b1),
+    glmmTMB::family_params(inrow_model_b3)
+  ),
+  formula = c(
+    paste(deparse(formula(inrow_model_b1)), collapse = " "),
+    paste(deparse(formula(inrow_model_b3)), collapse = " ")
+  ),
+  observations = c(
+    nobs(inrow_model_b1),
+    nobs(inrow_model_b3)
+  ),
+  site_years = n_distinct(inrow_dat_reduced$site_year),
+  blocks = n_distinct(
+    inrow_dat_reduced$site_year,
+    inrow_dat_reduced$block
+  ),
+  main_plots = n_distinct(
+    inrow_dat_reduced$site_year,
+    inrow_dat_reduced$block,
+    inrow_dat_reduced$termination_method
+  ),
+  df_method = "Asymptotic",
+  excluded_site_year = "O2E_2024",
+  status = c("Exploratory reference", "Exploratory primary")
+)
+
+inrow_model_info
+
+```
+
+
+# Model diagnostics
+
+Residual diagnostics are obtained from the previously fitted
+reduced-data B1 model with site-year-specific dispersion.
+Models B1 and B3 produce numerically equivalent fitted values
+and Pearson residuals.
+
+```{r model-diagnostics}
+
+# Reuse existing simulated residuals
+inrow_resid <- inrow_resid_reduced_disp
+
+# Numerical diagnostic tests
+inrow_uniformity <- DHARMa::testUniformity(inrow_resid, plot = FALSE)
+inrow_dispersion <- DHARMa::testDispersion(inrow_resid, plot = FALSE)
+inrow_zero_inflation <- DHARMa::testZeroInflation(inrow_resid, plot = FALSE)
+inrow_outliers <- DHARMa::testOutliers(inrow_resid, plot = FALSE)
+
+# Diagnostic summary
+inrow_diagnostics <- tibble(
+  approach = c("B1", "B3"),
+  converged = c(
+    inrow_model_b1$fit$convergence == 0,
+    inrow_model_b3$fit$convergence == 0
+  ),
+  positive_definite_hessian = c(
+    inrow_model_b1$sdr$pdHess,
+    inrow_model_b3$sdr$pdHess
+  ),
+  singular = c(
+    as.logical(check_singularity(inrow_model_b1)),
+    as.logical(check_singularity(inrow_model_b3))
+  ),
+  uniformity_p = inrow_uniformity$p.value,
+  dispersion_p = inrow_dispersion$p.value,
+  zero_inflation_p = inrow_zero_inflation$p.value,
+  outlier_p = inrow_outliers$p.value,
+  residual_diagnostics_from = "B1"
+)
+
+inrow_diagnostics
+
+```
+
+
+# Variance components and model fit
+
+Random-effect variances are reported on the log-link scale.
+
+Marginal and conditional R² are not reported because the
+current implementation of Nakagawa's R² does not reliably
+account for site-year-specific Tweedie dispersion.
+
+```{r model-fit}
+
+# Extract random-effect variances
+inrow_var_b1 <- tibble(
+  grp = names(VarCorr(inrow_model_b1)$cond),
+  vcov = sapply(
+    VarCorr(inrow_model_b1)$cond,
+    function(x) x[1, 1]
+  ),
+  sdcor = sqrt(vcov)
+)
+
+inrow_var_b3 <- tibble(
+  grp = names(VarCorr(inrow_model_b3)$cond),
+  vcov = sapply(
+    VarCorr(inrow_model_b3)$cond,
+    function(x) x[1, 1]
+  ),
+  sdcor = sqrt(vcov)
+)
+
+inrow_var <- bind_rows(
+  B1 = inrow_var_b1,
+  B3 = inrow_var_b3,
+  .id = "approach"
+)
+
+inrow_var
+
+# Likelihood-based model fit
+inrow_fit <- tibble(
+  approach = c("B1 common", "B1", "B3"),
+  AIC = c(
+    AIC(inrow_model_reduced_common),
+    AIC(inrow_model_b1),
+    AIC(inrow_model_b3)
+  ),
+  BIC = c(
+    BIC(inrow_model_reduced_common),
+    BIC(inrow_model_b1),
+    BIC(inrow_model_b3)
+  ),
+  log_likelihood = c(
+    as.numeric(logLik(inrow_model_reduced_common)),
+    as.numeric(logLik(inrow_model_b1)),
+    as.numeric(logLik(inrow_model_b3))
+  )
+)
+
+inrow_fit
+
+```
+
+
+# Fixed-effect tests (ANOVA)
+
+Type III Wald chi-square tests are used to evaluate fixed effects
+in Model B1.
+
+Type III ANOVA is not reported for Model B3 because the incomplete
+factorial treatment structure results in aliased fixed-effect
+coefficients. Instead, estimable hypotheses are evaluated using
+explicitly defined joint tests and contrasts.
+
+```{r fixed-effect-tests}
+
+# Model B1
+inrow_anova_b1 <- car::Anova(
+  inrow_model_b1,
+  type = 3,
+  component = "cond"
+) |>
+  as.data.frame() |>
+  rownames_to_column("effect")
+
+inrow_anova <- inrow_anova_b1 |>
+  mutate(approach = "B1", .before = 1)
+
+inrow_anova |>
+  knitr::kable(digits = 3)
+
+```
+
+# Estimated marginal means
+
+Overall treatment means are averaged equally across site-years
+on the log-link scale. Back-transformed overall means represent
+geometric averages of site-year-specific estimated means.
+
+Only the five observed treatment combinations are retained from
+Model B3, and their order is aligned with Model B1.
+
+## Overall treatment means
+
+```{r treatment-means}
+
+# Model B1
+inrow_means_b1 <- emmeans(
+  inrow_model_b1,
+  ~ weed_management,
+  component = "cond",
+  weights = "equal"
+)
+
+# Model B3
+inrow_means_b3_all <- emmeans(
+  inrow_model_b3,
+  ~ termination_method * supplemental_weed_management,
+  component = "cond",
+  weights = "equal"
+)
+
+# Select and order observed treatment combinations
+b3_grid <- as.data.frame(inrow_means_b3_all)
+
+b3_treatments <- paste0(
+  b3_grid$termination_method,
+  b3_grid$supplemental_weed_management
+)
+
+inrow_means_b3 <- inrow_means_b3_all[
+  match(treatment_levels, b3_treatments)
+]
+
+# Display back-transformed means
+summary(inrow_means_b1, type = "response")
+summary(inrow_means_b3, type = "response")
+
+```
+## Treatment means within site-years
+
+```{r treatment-means-by-site}
+
+# Model B1
+inrow_means_interaction_b1 <- emmeans(
+  inrow_model_b1,
+  ~ weed_management | site_year,
+  component = "cond"
+)
+
+# Model B3
+inrow_means_interaction_b3_all <- emmeans(
+  inrow_model_b3,
+  ~ termination_method * supplemental_weed_management | site_year,
+  component = "cond"
+)
+
+# Identify treatment and site-year combinations
+b1_grid <- as.data.frame(inrow_means_interaction_b1)
+b3_interaction_grid <- as.data.frame(inrow_means_interaction_b3_all)
+
+b1_keys <- paste(
+  b1_grid$site_year,
+  b1_grid$weed_management
+)
+
+b3_keys <- paste(
+  b3_interaction_grid$site_year,
+  paste0(
+    b3_interaction_grid$termination_method,
+    b3_interaction_grid$supplemental_weed_management
+  )
+)
+
+# Select and order observed treatment combinations
+inrow_means_interaction_b3 <- inrow_means_interaction_b3_all[
+  match(b1_keys, b3_keys)
+]
+
+# Display back-transformed means
+summary(
+  inrow_means_interaction_b1,
+  type = "response"
+)
+
+summary(
+  inrow_means_interaction_b3,
+  by = "site_year",
+  type = "response"
+)
+
+```
+## Overall site-year means
+
+Site-year means are calculated by equally weighting the five
+observed management treatments on the log-link scale.
+
+```{r site-year-means}
+
+# Model B1
+inrow_means_site_b1 <- emmeans(
+  inrow_model_b1,
+  ~ site_year,
+  component = "cond",
+  weights = "equal"
+)
+
+# Model B3
+inrow_means_site_b3 <- contrast(
+  inrow_means_interaction_b3,
+  method = list(
+    "Equal treatment weights" = rep(1/5, 5)
+  ),
+  by = "site_year"
+)
+
+# Retain log transformation for back-transformation of means
+inrow_means_site_b3 <- update(
+  inrow_means_site_b3,
+  tran = "log",
+  inv.lbl = "response"
+)
+
+summary(inrow_means_site_b1, type = "response")
+
+summary(
+  inrow_means_site_b3,
+  type = "response",
+  infer = c(TRUE, FALSE)
+)
+
+```
+
+## Termination method means
+
+Termination method means are calculated by equally weighting
+the two shared supplemental management tactics and the three
+site-years on the log-link scale.
+
+```{r termination-means}
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+inrow_term_weights <- list(
+  "Rolled" = c(0, 1/2, 1/2, 0, 0),
+  "Tilled" = c(0, 0, 0, 1/2, 1/2)
+)
+
+# Model B3
+inrow_means_term_b3 <- contrast(
+  inrow_means_b3,
+  method = inrow_term_weights
+)
+
+inrow_means_term_b3 <- update(
+  inrow_means_term_b3,
+  tran = "log",
+  inv.lbl = "response"
+)
+
+summary(
+  inrow_means_term_b3,
+  type = "response",
+  infer = c(TRUE, FALSE)
+)
+
+```
+## Supplemental management means within rolled systems
+
+```{r supplemental-means}
+
+# Model B3
+inrow_means_supp_b3 <- inrow_means_b3[1:3]
+
+summary(
+  inrow_means_supp_b3,
+  type = "response"
+)
+
+```
+# Pairwise comparisons and specific contrasts
+
+## Pairwise comparisons
+
+Pairwise comparisons are conducted using unadjusted, two-sided
+Wald tests. Differences on the log-link scale are back-transformed
+to ratios.
+
+Given the significant management-by-site-year interaction,
+within-site-year comparisons are emphasized.
+
+```{r pairwise-comparisons}
+
+# Overall treatment comparisons
+inrow_pairs_b1 <- pairs(
+  inrow_means_b1,
+  adjust = "none"
+)
+
+inrow_pairs_b3 <- pairs(
+  inrow_means_b3,
+  adjust = "none"
+)
+
+# Treatment comparisons within site-years
+inrow_pairs_interaction_b1 <- pairs(
+  inrow_means_interaction_b1,
+  by = "site_year",
+  adjust = "none"
+)
+
+inrow_pairs_interaction_b3 <- pairs(
+  inrow_means_interaction_b3,
+  by = "site_year",
+  adjust = "none"
+)
+
+# Overall site-year comparisons
+inrow_pairs_site_b1 <- pairs(
+  inrow_means_site_b1,
+  adjust = "none"
+)
+
+inrow_pairs_site_b3 <- pairs(
+  inrow_means_site_b3,
+  by = NULL,
+  adjust = "none"
+)
+
+# Display overall treatment comparisons
+summary(inrow_pairs_b1, type = "response")
+summary(inrow_pairs_b3, type = "response")
+
+# Display within-site-year treatment comparisons
+summary(inrow_pairs_interaction_b1, type = "response")
+summary(inrow_pairs_interaction_b3, type = "response")
+
+# Display overall site-year comparisons
+summary(inrow_pairs_site_b1, type = "response")
+summary(inrow_pairs_site_b3, type = "response")
+
+```
+
+## Specific contrasts
+
+Termination methods are compared using both shared management
+tactics and all observed treatments. Within-system contrasts
+address the original hypotheses regarding supplemental weed
+management.
+
+Contrasts are calculated on the log-link scale and back-transformed
+to ratios. Tests are conducted overall and within site-years using
+unadjusted two-sided Wald tests.
+
+```{r specific-contrasts}
+
+# Treatment order: RNO, RIM, RIC, TIM, TIC
+inrow_contrast_weights <- list(
+  "Tilled / Rolled (shared tactics)" =
+    c(0, -1/2, -1/2, 1/2, 1/2),
+  "Tilled / Rolled (all treatments)" =
+    c(-1/3, -1/3, -1/3, 1/2, 1/2),
+  "TIC / TIM" = c(0, 0, 0, -1, 1),
+  "RIM / RNO" = c(-1, 1, 0, 0, 0),
+  "RIC / RNO" = c(-1, 0, 1, 0, 0)
+)
+
+# Overall contrasts: Model B1
+inrow_contrasts_b1 <- contrast(
+  inrow_means_b1,
+  method = inrow_contrast_weights,
+  adjust = "none"
+)
+
+# Overall contrasts: Model B3
+inrow_contrasts_b3 <- contrast(
+  inrow_means_b3,
+  method = inrow_contrast_weights,
+  adjust = "none"
+)
+
+# Within-site-year contrasts: Model B1
+inrow_contrasts_site_b1 <- contrast(
+  inrow_means_interaction_b1,
+  method = inrow_contrast_weights,
+  by = "site_year",
+  adjust = "none"
+)
+
+# Within-site-year contrasts: Model B3
+inrow_contrasts_site_b3 <- contrast(
+  inrow_means_interaction_b3,
+  method = inrow_contrast_weights,
+  by = "site_year",
+  adjust = "none"
+)
+
+# Combine overall contrasts
+inrow_contrasts <- bind_rows(
+  B1 = as.data.frame(
+    summary(
+      inrow_contrasts_b1,
+      type = "response",
+      infer = c(TRUE, TRUE)
+    )
+  ),
+  B3 = as.data.frame(
+    summary(
+      inrow_contrasts_b3,
+      type = "response",
+      infer = c(TRUE, TRUE)
+    )
+  ),
+  .id = "approach"
+)
+
+# Combine within-site-year contrasts
+inrow_contrasts_site <- bind_rows(
+  B1 = as.data.frame(
+    summary(
+      inrow_contrasts_site_b1,
+      type = "response",
+      infer = c(TRUE, TRUE)
+    )
+  ),
+  B3 = as.data.frame(
+    summary(
+      inrow_contrasts_site_b3,
+      type = "response",
+      infer = c(TRUE, TRUE)
+    )
+  ),
+  .id = "approach"
+)
+
+inrow_contrasts
+inrow_contrasts_site
+
+```
+
+# Additional joint tests (Model B3)
+
+Joint tests evaluate explicitly defined, estimable hypotheses
+using the Model B3 estimated marginal means on the log-link
+scale.
+
+Overall comparisons weight site-years equally. Termination
+method comparisons are restricted to shared management tactics,
+and supplemental management comparisons are restricted to
+rolled systems.
+
+```{r joint-tests}
+
+# 1. Overall weed management
+inrow_management_contrasts_b3 <- contrast(
+  inrow_means_b3,
+  method = "consec",
+  adjust = "none"
+)
+
+inrow_management_test_b3 <- test(
+  inrow_management_contrasts_b3,
+  joint = TRUE
+)
+
+# 2. Overall site-year
+inrow_site_contrasts_b3 <- contrast(
+  inrow_means_site_b3,
+  method = "consec",
+  by = NULL,
+  adjust = "none"
+)
+
+inrow_site_test_b3 <- test(
+  inrow_site_contrasts_b3,
+  joint = TRUE
+)
+
+# 3. Weed management × site-year
+inrow_management_by_site_b3 <- contrast(
+  inrow_means_interaction_b3,
+  method = "consec",
+  by = "site_year",
+  adjust = "none"
+)
+
+inrow_management_interaction_b3 <- contrast(
+  inrow_management_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+inrow_management_interaction_test_b3 <- test(
+  inrow_management_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# 4. Overall termination method (shared tactics)
+inrow_termination_contrast_b3 <- contrast(
+  inrow_means_b3,
+  method = inrow_contrast_weights[1],
+  adjust = "none"
+)
+
+inrow_termination_test_b3 <- test(
+  inrow_termination_contrast_b3,
+  joint = TRUE
+)
+
+# 5. Termination method × site-year
+inrow_termination_by_site_b3 <- contrast(
+  inrow_means_interaction_b3,
+  method = inrow_contrast_weights[1],
+  by = "site_year",
+  adjust = "none"
+)
+
+inrow_termination_interaction_b3 <- contrast(
+  inrow_termination_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+inrow_termination_interaction_test_b3 <- test(
+  inrow_termination_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# 6. Supplemental management within rolled systems
+inrow_supplemental_contrasts_b3 <- contrast(
+  inrow_means_b3,
+  method = inrow_contrast_weights[3:5],
+  adjust = "none"
+)
+
+inrow_supplemental_test_b3 <- test(
+  inrow_supplemental_contrasts_b3,
+  joint = TRUE
+)
+
+# 7. Supplemental management × site-year
+inrow_supplemental_by_site_b3 <- contrast(
+  inrow_means_interaction_b3,
+  method = inrow_contrast_weights[3:5],
+  by = "site_year",
+  adjust = "none"
+)
+
+inrow_supplemental_interaction_b3 <- contrast(
+  inrow_supplemental_by_site_b3,
+  method = "consec",
+  by = "contrast",
+  adjust = "none"
+)
+
+inrow_supplemental_interaction_test_b3 <- test(
+  inrow_supplemental_interaction_b3,
+  joint = TRUE,
+  by = NULL
+)
+
+# Combine joint tests
+inrow_joint_tests_b3 <- bind_rows(
+  "Overall weed management" =
+    as.data.frame(inrow_management_test_b3),
+  "Site-year (equal treatment weights)" =
+    as.data.frame(inrow_site_test_b3),
+  "Weed management × site-year" =
+    as.data.frame(inrow_management_interaction_test_b3),
+  "Termination method (shared tactics)" =
+    as.data.frame(inrow_termination_test_b3),
+  "Termination method × site-year" =
+    as.data.frame(inrow_termination_interaction_test_b3),
+  "Supplemental management (within termination systems)" =
+    as.data.frame(inrow_supplemental_test_b3),
+  "Supplemental management × site-year (within termination systems)" =
+    as.data.frame(inrow_supplemental_interaction_test_b3),
+  .id = "effect"
+)
+
+
+# Verify expected numerator degrees of freedom
+stopifnot(
+  all(inrow_joint_tests_b3$df1 == c(4, 1, 4, 1, 1, 3, 3))
+)
+
+inrow_joint_tests_b3
+
+# Overall management effect within each site-year
+inrow_simple_effects_b3 <- test(
+  inrow_management_by_site_b3,
+  joint = TRUE,
+  by = "site_year"
+)
+
+inrow_simple_effects_b3
+
+```
+# Raw means
+
+## Full-data descriptive summaries
+
+All original observations are retained for descriptive purposes,
+including O2 East. These summaries are not restricted to the
+site-years included in the exploratory inferential analysis.
+
+```{r full-data-raw-means}
+
+inrow_raw_interaction_all <- inrow_dat |>
+  group_by(site_year, weed_management) |>
+  summarise(
+    n = n(),
+    raw_mean = mean(inrow_weed_biomass_kg_ha),
+    raw_sd = sd(inrow_weed_biomass_kg_ha),
+    raw_se = raw_sd / sqrt(n),
+    .groups = "drop"
+  )
+
+inrow_raw_interaction_all
+
+```
+
+## Reduced-data summaries
+
+Raw means for the reduced dataset are calculated separately
+to allow direct comparison with the model-based summaries
+of the same two site-years.
+
+```{r raw-means}
+
+# Overall site-year means
+inrow_raw_site <- inrow_dat_reduced |>
+  group_by(site_year) |>
+  summarise(
+    n = n(),
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Overall treatment means
+inrow_raw <- inrow_dat_reduced |>
+  group_by(weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Treatment means within site-years
+inrow_raw_interaction <- inrow_dat_reduced |>
+  group_by(site_year, weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Termination method means (shared tactics only)
+inrow_raw_term <- inrow_dat_reduced |>
+  filter(supplemental_weed_management %in% c("IM", "IC")) |>
+  group_by(termination_method) |>
+  summarise(
+    n = n(),
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Supplemental management means within rolled systems
+inrow_raw_supp <- inrow_dat_reduced |>
+  filter(termination_method == "R") |>
+  group_by(supplemental_weed_management) |>
+  summarise(
+    n = n(),
+    mean = mean(inrow_weed_biomass_kg_ha),
+    sd = sd(inrow_weed_biomass_kg_ha),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+# Display results
+inrow_raw_site
+inrow_raw
+inrow_raw_interaction
+inrow_raw_term
+inrow_raw_supp
+
+```
+
+# Compact letter displays
+
+Compact letter displays are based on unadjusted model-based
+pairwise Wald tests using Model B3 at alpha = 0.05.
+
+Given the significant management-by-site-year interaction,
+letters are assigned within site-years. Letters are presented
+only for site-years where the overall management effect is
+significant.
+
+Shared letters indicate that no significant difference was
+detected, rather than statistical equivalence.
+
+Compact letter displays are exploratory and restricted to
+site-years included in the reduced-data analysis. No
+inferential comparisons are presented for O2 East.
+
+```{r compact-letter-displays}
+
+# Identify site-years with significant management effects
+significant_sites <- inrow_simple_effects_b3 |>
+  as.data.frame() |>
+  filter(p.value < 0.05) |>
+  pull(site_year) |>
+  as.character()
+
+# Identify corresponding estimated marginal means
+inrow_interaction_grid <- as.data.frame(
+  inrow_means_interaction_b3
+)
+
+inrow_means_cld <- inrow_means_interaction_b3[
+  which(inrow_interaction_grid$site_year %in% significant_sites)
+]
+
+# Within-site-year compact letter displays
+inrow_cld_interaction <- multcomp::cld(
+  inrow_means_cld,
+  by = "site_year",
+  adjust = "none",
+  Letters = letters,
+  reversed = TRUE,
+  type = "response"
+) |>
+  as_tibble() |>
+  mutate(
+    weed_management = factor(
+      paste0(
+        termination_method,
+        supplemental_weed_management
+      ),
+      levels = treatment_levels
+    ),
+    .group = str_trim(.group)
+  )
+
+inrow_cld_interaction
+
+```
+
+# Compare raw and model-based means
+
+Observed arithmetic means and descriptive standard errors are
+presented alongside Model B3 back-transformed estimated marginal
+means, model-based standard errors and 95% confidence intervals.
+
+Overall model-based means represent averages on the log-link
+scale, back-transformed to the response scale.
+
+Compact letter displays are presented within site-years where
+the overall management effect is significant.
+
+```{r combined-means}
+
+# Helper function: Standardize raw mean columns
+format_raw_means <- function(x) {
+  x |>
+    rename(
+      raw_mean = mean,
+      raw_sd = sd,
+      raw_se = se
+    )
+}
+
+# Helper function: Standardize model-based mean columns
+format_model_means <- function(x) {
+  summary(
+    x,
+    type = "response",
+    infer = c(TRUE, FALSE)
+  ) |>
+    as_tibble() |>
+    rename(
+      model_mean = response,
+      model_se = SE,
+      lower_ci = asymp.LCL,
+      upper_ci = asymp.UCL
+    )
+}
+
+# Overall site-year means
+inrow_site_year <- inrow_raw_site |>
+  format_raw_means() |>
+  left_join(
+    format_model_means(inrow_means_site_b3) |>
+      select(site_year, model_mean, model_se, lower_ci, upper_ci),
+    by = "site_year"
+  )
+
+# Overall treatment means
+inrow_management <- inrow_raw |>
+  format_raw_means() |>
+  left_join(
+    format_model_means(inrow_means_b3) |>
+      mutate(
+        weed_management = factor(
+          paste0(
+            termination_method,
+            supplemental_weed_management
+          ),
+          levels = treatment_levels
+        )
+      ) |>
+      select(
+        weed_management,
+        model_mean,
+        model_se,
+        lower_ci,
+        upper_ci
+      ),
+    by = "weed_management"
+  )
+
+# Treatment means within site-years
+inrow_interaction <- inrow_raw_interaction |>
+  format_raw_means() |>
+  left_join(
+    format_model_means(inrow_means_interaction_b3) |>
+      mutate(
+        weed_management = factor(
+          paste0(
+            termination_method,
+            supplemental_weed_management
+          ),
+          levels = treatment_levels
+        )
+      ) |>
+      select(
+        site_year,
+        weed_management,
+        model_mean,
+        model_se,
+        lower_ci,
+        upper_ci
+      ),
+    by = c("site_year", "weed_management")
+  ) |>
+  left_join(
+    inrow_cld_interaction |>
+      select(site_year, weed_management, .group),
+    by = c("site_year", "weed_management")
+  ) |>
+  rename(cld = .group)
+
+# Termination method means (shared tactics)
+inrow_termination <- inrow_raw_term |>
+  format_raw_means() |>
+  mutate(
+    termination_method = recode(
+      as.character(termination_method),
+      R = "Rolled",
+      T = "Tilled"
+    )
+  ) |>
+  left_join(
+    format_model_means(inrow_means_term_b3) |>
+      select(contrast, model_mean, model_se, lower_ci, upper_ci),
+    by = c("termination_method" = "contrast")
+  )
+
+# Supplemental management means within rolled systems
+inrow_supplemental <- inrow_raw_supp |>
+  format_raw_means() |>
+  left_join(
+    format_model_means(inrow_means_supp_b3) |>
+      select(
+        supplemental_weed_management,
+        model_mean,
+        model_se,
+        lower_ci,
+        upper_ci
+      ),
+    by = "supplemental_weed_management"
+  )
+
+# Display results
+inrow_site_year
+inrow_management
+inrow_interaction
+inrow_termination
+inrow_supplemental
+
+```
+
+# Figure
+
+Bars show observed arithmetic means ± descriptive SE for all
+three site-years. No compact letter displays are presented
+because inferential results are exploratory and restricted to
+two site-years.
+
+```{r inrow-weed-biomass-figure}
+
+# Prepare full-data figure
+inrow_fig_dat <- inrow_raw_interaction_all |>
+  mutate(
+    site_year = factor(
+      site_year,
+      levels = names(experiment_labels)
+    )
+  )
+
+# Figure
+inrow_fig <- ggplot(
+  inrow_fig_dat,
+  aes(
+    x = weed_management,
+    y = raw_mean,
+    fill = weed_management
+  )
+) +
+  geom_col() +
+  geom_errorbar(
+    aes(
+      ymin = pmax(0, raw_mean - raw_se),
+      ymax = raw_mean + raw_se
+    ),
+    width = 0.2
+  ) +
+  facet_wrap(
+    ~ site_year,
+    nrow = 1,
+    labeller = as_labeller(experiment_labels)
+  ) +
+  scale_fill_manual(
+    values = treatment_colors,
+    guide = "none"
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma(),
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    x = "Weed management",
+    y = expression("In-row weed biomass (kg ha"^{-1}*")")
+  )
+
+inrow_fig
+
+ggsave(
+  filename = here("working", "inrow_weed_biomass.png"),
+  plot = inrow_fig,
+  width = 11,
+  height = 5,
+  dpi = 300,
+  bg = "white"
+)
+
+```
+
+
+
+# Export results
+
+Full-data descriptive means are reported for all three site-years.
+All model-based results and corresponding raw mean summaries
+are restricted to the two-site-year exploratory analysis.
+
+Substituted values are exported separately to document the
+small-positive-value sensitivity analysis.
+
+```{r export-results}
+
+# Helper function for combining back-transformed comparisons
+combine_comparisons <- function(b1, b3) {
+  bind_rows(
+    B1 = as.data.frame(summary(
+      b1, type = "response", infer = c(TRUE, TRUE)
+    )),
+    B3 = as.data.frame(summary(
+      b3, type = "response", infer = c(TRUE, TRUE)
+    )),
+    .id = "approach"
+  )
+}
+
+# Combine pairwise comparisons
+inrow_pairs_all <- combine_comparisons(
+  inrow_pairs_b1,
+  inrow_pairs_b3
+)
+
+inrow_pairs_site_all <- combine_comparisons(
+  inrow_pairs_site_b1,
+  inrow_pairs_site_b3
+)
+
+inrow_pairs_interaction_all <- combine_comparisons(
+  inrow_pairs_interaction_b1,
+  inrow_pairs_interaction_b3
+)
+
+# Dispersion model comparison
+inrow_dispersion_comparison <- anova(
+  inrow_model_reduced_common,
+  inrow_model_b1
+) |>
+  as.data.frame() |>
+  rownames_to_column("model")
+
+# Export results
+writexl::write_xlsx(
+  list(
+    "Model information" = inrow_model_info,
+    "Diagnostics" = inrow_diagnostics,
+    "Variance components" = inrow_var,
+    "ANOVA" = inrow_anova,
+    "Model fit" = inrow_fit,
+    "Dispersion comparison" = inrow_dispersion_comparison,
+    "Full-data descriptive means" = inrow_raw_interaction_all,
+    "Site-year means" = inrow_site_year,
+    "Management means" = inrow_management,
+    "Interaction means" = inrow_interaction,
+    "Termination means" = inrow_termination,
+    "Supplemental means" = inrow_supplemental,
+    "Site-year comparisons" = inrow_pairs_site_all,
+    "Management comparisons" = inrow_pairs_all,
+    "Interaction comparisons" = inrow_pairs_interaction_all,
+    "Specific contrasts" = inrow_contrasts,
+    "Within-site contrasts" = inrow_contrasts_site,
+    "Joint tests B3" = inrow_joint_tests_b3,
+    "Simple effects B3" = as.data.frame(inrow_simple_effects_b3),
+    "Substituted values" = inrow_substituted_values
+  ),
+  path = here("working", "inrow_weed_biomass_results.xlsx")
+)
+
+```
